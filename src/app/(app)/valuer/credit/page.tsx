@@ -70,6 +70,7 @@ interface CreditFormLine {
   cabinetId: string;
   weightG: string;
   quantity: number;
+  patternFee: string;
   sellPrice: string;
 }
 
@@ -79,6 +80,7 @@ const emptyLine = (cabinetId = ''): CreditFormLine => ({
   cabinetId,
   weightG: '',
   quantity: 1,
+  patternFee: '',
   sellPrice: '',
 });
 
@@ -138,6 +140,32 @@ const resolveProductSellPricePerPiece = (
   } catch {
     return null;
   }
+};
+
+const parsePatternFeeLak = (raw: string) => {
+  const cleaned = clean(raw);
+  if (!cleaned || !isDecimal(cleaned)) return dec(0);
+  try {
+    const value = dec(cleaned);
+    return value.isFinite() && !value.isNegative() ? value : dec(0);
+  } catch {
+    return dec(0);
+  }
+};
+
+/**
+ * ຄິດໄລ່ລາຄາຂາຍແຖວນີ້ (LAK): (ລາຄາ Product/ຊິ້ນ + ຄ່າລາຍ/ຊິ້ນ) × ຈຳນວນ.
+ */
+const calcLineSellPrice = (
+  pricing: CurrentPriceBoard | undefined,
+  sku: Sku | undefined,
+  weightG: string,
+  quantity: number,
+  patternFee: string,
+): string => {
+  const unitSell = resolveProductSellPricePerPiece(pricing, categoryForSku(sku), weightG);
+  if (!unitSell) return '';
+  return unitSell.plus(parsePatternFeeLak(patternFee)).mul(quantity).toFixed(0);
 };
 
 const isLineReady = (line: CreditFormLine): boolean =>
@@ -286,10 +314,10 @@ export default function CreditPage() {
       const next = prev.map((l) => {
         if (!l.goldSkuId || l.sellPrice.trim() !== '' || !l.weightG) return l;
         const sku = skus.find((s) => s.id === l.goldSkuId);
-        const unitSell = resolveProductSellPricePerPiece(pricing, categoryForSku(sku), l.weightG);
-        if (!unitSell) return l;
+        const nextSell = calcLineSellPrice(pricing, sku, l.weightG, l.quantity, l.patternFee);
+        if (!nextSell) return l;
         changed = true;
-        return { ...l, sellPrice: unitSell.mul(l.quantity).toFixed(0) };
+        return { ...l, sellPrice: nextSell };
       });
       return changed ? next : prev;
     });
@@ -370,12 +398,14 @@ export default function CreditPage() {
             const itemId = l.goldItemId ?? l.goldItem?.id ?? '';
             const cleanW = toCleanDecimalInput(l.weightG);
             const matchedSku = findMatchingSku(skus, itemId, cleanW);
+            const cleanPattern = toCleanDecimalInput(l.patternFee);
             return {
               goldSkuId: matchedSku?.id ?? '',
               goldItemId: itemId,
               cabinetId: l.cabinetId ?? l.cabinet?.id ?? row.cabinetId ?? '',
               weightG: cleanW,
               quantity: l.quantity,
+              patternFee: cleanPattern && Number(cleanPattern) > 0 ? cleanPattern : '',
               sellPrice: toCleanDecimalInput(l.sellPrice),
             };
           })
@@ -383,6 +413,10 @@ export default function CreditPage() {
             const itemId = row.goldItemId ?? row.goldItem?.id ?? '';
             const cleanW = toCleanDecimalInput(row.weightG);
             const matchedSku = findMatchingSku(skus, itemId, cleanW);
+            const rawUnitPattern =
+              row.patternFee && row.quantity > 0
+                ? dec(row.patternFee).div(row.quantity).toFixed(0)
+                : '';
             return [
               {
                 goldSkuId: matchedSku?.id ?? '',
@@ -390,6 +424,7 @@ export default function CreditPage() {
                 cabinetId: row.cabinetId ?? row.cabinet?.id ?? '',
                 weightG: cleanW,
                 quantity: row.quantity,
+                patternFee: rawUnitPattern && Number(rawUnitPattern) > 0 ? rawUnitPattern : '',
                 sellPrice: toCleanDecimalInput(row.sellPrice),
               },
             ];
@@ -433,6 +468,7 @@ export default function CreditPage() {
   const lineTotals = useMemo(() => {
     let totalWeight = dec(0);
     let totalQty = 0;
+    let totalPatternFee = dec(0);
     let totalSell = dec(0);
 
     for (const l of lines) {
@@ -442,6 +478,7 @@ export default function CreditPage() {
       }
       if (Number.isInteger(l.quantity) && l.quantity >= 1) {
         totalQty += l.quantity;
+        totalPatternFee = totalPatternFee.plus(parsePatternFeeLak(l.patternFee).mul(l.quantity));
       }
       const sp = clean(l.sellPrice);
       if (isPositive(sp)) {
@@ -452,6 +489,7 @@ export default function CreditPage() {
     return {
       weightG: totalWeight.toFixed(),
       quantity: totalQty,
+      patternFee: totalPatternFee.toFixed(),
       sellPrice: totalSell.toFixed(),
       hasSellPrice: totalSell.gt(0),
     };
@@ -510,6 +548,7 @@ export default function CreditPage() {
         cabinetId: l.cabinetId,
         weightG: clean(l.weightG),
         quantity: l.quantity,
+        patternFee: clean(l.patternFee) || '0',
         sellPrice: clean(l.sellPrice),
       }));
       const payload = {
@@ -840,6 +879,8 @@ export default function CreditPage() {
                     categoryForSku(selectedSku),
                     line.weightG,
                   );
+                  const linePatternFee = parsePatternFeeLak(line.patternFee);
+                  const linePatternTotal = linePatternFee.mul(line.quantity);
 
                   return (
                     <div
@@ -889,6 +930,7 @@ export default function CreditPage() {
                                   goldSkuId: '',
                                   goldItemId: '',
                                   weightG: '',
+                                  patternFee: '',
                                   sellPrice: '',
                                 });
                                 return;
@@ -896,16 +938,17 @@ export default function CreditPage() {
                               const sku = skuById.get(selected.id);
                               if (!sku) return;
                               const nextWeight = toCleanDecimalInput(sku.weightG);
-                              const unitSell = resolveProductSellPricePerPiece(
-                                pricing,
-                                categoryForSku(sku),
-                                nextWeight,
-                              );
                               setLine(i, {
                                 goldSkuId: sku.id,
                                 goldItemId: sku.goldItemId,
                                 weightG: nextWeight,
-                                sellPrice: unitSell ? unitSell.mul(line.quantity).toFixed(0) : '',
+                                sellPrice: calcLineSellPrice(
+                                  pricing,
+                                  sku,
+                                  nextWeight,
+                                  line.quantity,
+                                  line.patternFee,
+                                ),
                               });
                             }}
                           />
@@ -930,9 +973,9 @@ export default function CreditPage() {
                         </div>
                       </div>
 
-                      {/* Row 2: Weight/piece, Qty, Line Sell Price */}
+                      {/* Row 2: Weight/piece, Qty, Pattern Fee, Line Sell Price */}
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                        <div className="sm:col-span-4">
+                        <div className="sm:col-span-3">
                           <div className="mb-1 flex items-center justify-between gap-1">
                             <label className="label mb-0 text-xs" htmlFor={`line-weight-${i}`}>
                               ນ້ຳໜັກ/ຊິ້ນ (g) <span className="text-danger">*</span>
@@ -955,7 +998,7 @@ export default function CreditPage() {
                           />
                         </div>
 
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-2">
                           <label className="label mb-1 text-xs" htmlFor={`line-qty-${i}`}>
                             ຈຳນວນ (ຊິ້ນ)
                           </label>
@@ -968,20 +1011,54 @@ export default function CreditPage() {
                             value={line.quantity}
                             onChange={(e) => {
                               const nextQty = Math.max(1, Math.trunc(Number(e.target.value) || 1));
-                              const unitSell = resolveProductSellPricePerPiece(
-                                pricing,
-                                categoryForSku(selectedSku),
-                                line.weightG,
-                              );
                               setLine(i, {
                                 quantity: nextQty,
-                                sellPrice: unitSell ? unitSell.mul(nextQty).toFixed(0) : '',
+                                sellPrice: calcLineSellPrice(
+                                  pricing,
+                                  selectedSku,
+                                  line.weightG,
+                                  nextQty,
+                                  line.patternFee,
+                                ),
                               });
                             }}
                           />
                         </div>
 
-                        <div className="sm:col-span-5">
+                        <div className="sm:col-span-3">
+                          <div className="mb-1 flex items-center justify-between gap-1">
+                            <label className="label mb-0 text-xs" htmlFor={`line-pattern-${i}`}>
+                              ຄ່າລາຍ (LAK)
+                            </label>
+                            {line.quantity > 1 && linePatternFee.gt(0) && (
+                              <span className="num text-[10px] font-semibold text-gold">
+                                ລວມ {formatLak(linePatternTotal.toFixed(0))}
+                              </span>
+                            )}
+                          </div>
+                          <NumberInput
+                            decimals={0}
+                            id={`line-pattern-${i}`}
+                            className="input num font-semibold"
+                            placeholder="0"
+                            unit="LAK"
+                            value={line.patternFee}
+                            onValueChange={(v) =>
+                              setLine(i, {
+                                patternFee: v,
+                                sellPrice: calcLineSellPrice(
+                                  pricing,
+                                  selectedSku,
+                                  line.weightG,
+                                  line.quantity,
+                                  v,
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+
+                        <div className="sm:col-span-4">
                           <div className="mb-1 flex items-center justify-between gap-1">
                             <label className="label mb-0 text-xs" htmlFor={`line-sell-${i}`}>
                               ລາຄາຂາຍແຖວນີ້ (LAK) <span className="text-danger">*</span>
@@ -989,7 +1066,9 @@ export default function CreditPage() {
                             {productUnitSell !== null && (
                               <span className="num text-[10px] font-semibold text-gold">
                                 {line.quantity > 1
-                                  ? `${formatLak(productUnitSell.toFixed(0))} × ${line.quantity}`
+                                  ? `${formatLak(productUnitSell.plus(linePatternFee).toFixed(0))} × ${line.quantity}`
+                                  : linePatternFee.gt(0)
+                                  ? 'Product + ຄ່າລາຍ'
                                   : 'ອີງຕາມ Product'}
                               </span>
                             )}
@@ -1110,7 +1189,9 @@ export default function CreditPage() {
                       {lineTotals.hasSellPrice ? formatLak(lineTotals.sellPrice) : '0'}
                     </div>
                     <div className="num text-[10px] text-muted">
-                      {readyLines.length}/{lines.length} ລາຍການ
+                      {Number(lineTotals.patternFee) > 0
+                        ? `ລວມຄ່າລາຍ ${formatLak(lineTotals.patternFee)}`
+                        : `${readyLines.length}/${lines.length} ລາຍການ`}
                     </div>
                   </div>
                   <div className="border-l border-[var(--row-line)] pl-2.5">
@@ -1456,6 +1537,11 @@ export default function CreditPage() {
                 <div className="num font-semibold text-fg">
                   {formatLak(detailRow.sellPrice)} LAK
                 </div>
+                {Number(detailRow.patternFee ?? 0) > 0 && (
+                  <div className="num text-xs text-gold">
+                    ຄ່າລາຍລວມ {formatLak(detailRow.patternFee!)} LAK
+                  </div>
+                )}
                 <div className="num text-xs text-muted">
                   ວາງດາວ {formatLak(detailRow.downPayment)} LAK
                 </div>
@@ -1509,6 +1595,7 @@ export default function CreditPage() {
                       <th>ຕູ້ເຄື່ອງ</th>
                       <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
                       <th className="text-right">ຈຳນວນ</th>
+                      <th className="text-right">ຄ່າລາຍ (LAK)</th>
                       <th className="text-right">ລາຄາຂາຍ (LAK)</th>
                     </tr>
                   </thead>
@@ -1522,6 +1609,10 @@ export default function CreditPage() {
                             cabinetId: detailRow.cabinetId,
                             weightG: detailRow.weightG,
                             quantity: detailRow.quantity,
+                            patternFee:
+                              detailRow.patternFee && detailRow.quantity > 0
+                                ? dec(detailRow.patternFee).div(detailRow.quantity).toFixed()
+                                : '0',
                             sellPrice: detailRow.sellPrice,
                             sortOrder: 0,
                             goldItem: detailRow.goldItem,
@@ -1535,6 +1626,7 @@ export default function CreditPage() {
                         <td className="text-muted">{l.cabinet?.nameLo ?? '—'}</td>
                         <td className="num text-right">{formatWeight(l.weightG)}</td>
                         <td className="num text-right">{l.quantity}</td>
+                        <td className="num text-right">{formatLak(l.patternFee ?? '0')}</td>
                         <td className="num sell-price text-right">{formatLak(l.sellPrice)}</td>
                       </tr>
                     ))}

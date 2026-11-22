@@ -34,6 +34,7 @@ export interface CreditLineRow {
   cabinetId?: string | null;
   weightG: string;
   quantity: number;
+  patternFee?: string;
   sellPrice: string;
   sortOrder: number;
   goldItem: { id?: string; nameLo: string };
@@ -48,6 +49,7 @@ export interface CreditRow {
   cabinetId?: string | null;
   weightG: string;
   quantity: number;
+  patternFee?: string;
   sellPrice: string;
   downPayment: string;
   outstanding: string;
@@ -93,6 +95,7 @@ export interface CreditLinePayload {
   cabinetId: string;
   weightG: string;
   quantity: number;
+  patternFee?: string;
   sellPrice: string;
 }
 

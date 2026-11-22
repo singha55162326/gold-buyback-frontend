@@ -282,6 +282,7 @@ export default function PaymentApprovalsPage() {
     void queryClient.invalidateQueries({ queryKey: ['exchange'] });
     void queryClient.invalidateQueries({ queryKey: ['credit'] });
     void queryClient.invalidateQueries({ queryKey: ['cash'] });
+    void queryClient.invalidateQueries({ queryKey: ['stock'] });
     void queryClient.invalidateQueries({ queryKey: ['ledger'] });
     void queryClient.invalidateQueries({ queryKey: ['notifications'] });
   };

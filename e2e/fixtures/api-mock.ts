@@ -164,7 +164,7 @@ const GET: Record<string, unknown> = {
   '/orders': [order(1), order(2), order(3)],
   '/buyback': [buyback(1), buyback(2)],
   '/exchange': [{ id: 'ex1', code: 'EX-001', txnType: 'EXCHANGE', totalPayable: '12000000', outstandingAmount: '0', status: 'COMPLETED', createdAt: D, updatedBy: 'admin', customer, oldLines: [{ id: 'ol1', weightG: '15.00', quantity: 1 }], newLines: [{ id: 'nl1', weightG: '15.00', quantity: 1 }] }],
-  '/credit': [{ id: 'cd1', code: 'CD-001', weightG: '15.00', quantity: 1, sellPrice: '38500000', downPayment: '10000000', outstanding: '28500000', status: 'COMPLETED', updatedBy: 'admin', createdAt: D, customer, goldItem: { nameLo: 'ແຫວນ' } }],
+  '/credit': [{ id: 'cd1', code: 'CD-001', weightG: '15.00', quantity: 1, patternFee: '0', sellPrice: '38500000', downPayment: '10000000', outstanding: '28500000', status: 'COMPLETED', updatedBy: 'admin', createdAt: D, customer, goldItem: { nameLo: 'ແຫວນ' } }],
   '/approvals/history': {
     rows: [
       {

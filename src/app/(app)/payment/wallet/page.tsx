@@ -1,18 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { dec } from '@kpv/domain';
 import { useToast } from '@/components/toast';
 import { Pagination, usePagination } from '@/components/pagination';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, getStoredUser } from '@/lib/api';
-import { formatMoney, formatDateTime } from '@/lib/format';
+import { formatMoney, formatDateTime, formatByCurrency } from '@/lib/format';
 import { NumberInput } from '@/components/number-input';
 import { PageHead } from '@/components/page-head';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { statusClass } from '@/lib/status';
 import { StatCard } from '@/components/stat-card';
 import { useRealtime } from '@/lib/realtime';
-import { today } from '@/components/date-range';
+import { today, type PagedResult } from '@/components/date-range';
 
 interface Balance { currency: 'LAK' | 'THB' | 'USD'; inflow: string; outflow: string; balance: string }
 interface Wallet { shiftId: string | null; openedAt: string | null; balances: Balance[] }
@@ -26,6 +27,26 @@ interface Request {
   createdBy: string;
   updatedBy: string;
 }
+interface WalletMovement {
+  id: string;
+  type: string;
+  direction: 'IN' | 'OUT';
+  currency: 'LAK' | 'THB' | 'USD';
+  amount: string;
+  refType: string | null;
+  refId?: string | null;
+  note: string | null;
+  createdAt: string;
+  createdBy: string;
+}
+
+const REF_LABEL: Record<string, string> = {
+  CashRequest: 'ເບີກ / ມອບເງິນ',
+  Buyback: 'ຮັບຊື້ຄືນ (Buyback)',
+  GoldExchange: 'ປ່ຽນເປັນເງິນ',
+  GoldCredit: 'ສິນເຊື່ອ',
+  ShiftClose: 'ປິດກະ',
+};
 
 const STATUS: Record<string, { lo: string }> = {
   PENDING: { lo: 'ລໍຖ້າອະນຸມັດ' },
@@ -78,6 +99,21 @@ export default function WalletPage() {
     queryKey: ['cash', 'requests'],
     queryFn: () => api.get<Request[]>('/cash/requests'),
   });
+  const {
+    data: movementsPage,
+    isError: movementsFailed,
+    error: movementsError,
+    refetch: refetchMovements,
+  } = useQuery({
+    queryKey: ['cash', 'wallet', 'history'],
+    queryFn: () => api.get<PagedResult<WalletMovement>>('/cash/wallet/history?all=true'),
+  });
+  const movements = movementsPage?.rows ?? [];
+
+  const [txDirection, setTxDirection] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
+  const [txCurrency, setTxCurrency] = useState<'ALL' | 'LAK' | 'THB' | 'USD'>('ALL');
+  const [txRefType, setTxRefType] = useState<string>('ALL');
+  const [txSearch, setTxSearch] = useState('');
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['cash'] });
@@ -157,6 +193,61 @@ export default function WalletPage() {
   );
 
   const pager = usePagination(todayRequests);
+
+  const txInflowCount = useMemo(() => movements.filter((m) => m.direction === 'IN').length, [movements]);
+  const txOutflowCount = useMemo(() => movements.filter((m) => m.direction === 'OUT').length, [movements]);
+  const isTxFilterActive = txDirection !== 'ALL' || txCurrency !== 'ALL' || txRefType !== 'ALL' || txSearch.trim() !== '';
+
+  const filteredMovements = useMemo(() => {
+    const q = txSearch.trim().toLowerCase();
+    return movements.filter((row) => {
+      if (txDirection !== 'ALL' && row.direction !== txDirection) return false;
+      if (txCurrency !== 'ALL' && row.currency !== txCurrency) return false;
+      if (txRefType !== 'ALL' && row.refType !== txRefType) return false;
+      if (q) {
+        const refLabel = (REF_LABEL[row.refType ?? ''] ?? row.refType ?? '').toLowerCase();
+        const noteText = (row.note ?? '').toLowerCase();
+        const creator = (row.createdBy ?? '').toLowerCase();
+        const amountText = row.amount.toLowerCase();
+        if (
+          !refLabel.includes(q) &&
+          !noteText.includes(q) &&
+          !creator.includes(q) &&
+          !amountText.includes(q)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [movements, txDirection, txCurrency, txRefType, txSearch]);
+
+  const txPager = usePagination(filteredMovements);
+
+  const txSummary = useMemo(() => {
+    const inflowSums: Record<string, ReturnType<typeof dec>> = {};
+    const outflowSums: Record<string, ReturnType<typeof dec>> = {};
+    for (const row of filteredMovements) {
+      const amt = dec(row.amount || '0');
+      if (row.direction === 'IN') {
+        inflowSums[row.currency] = (inflowSums[row.currency] ?? dec(0)).plus(amt);
+      } else {
+        outflowSums[row.currency] = (outflowSums[row.currency] ?? dec(0)).plus(amt);
+      }
+    }
+    return {
+      inflows: Object.entries(inflowSums).map(([currency, sum]) => ({ currency, amount: sum.toFixed() })),
+      outflows: Object.entries(outflowSums).map(([currency, sum]) => ({ currency, amount: sum.toFixed() })),
+    };
+  }, [filteredMovements]);
+
+  const resetTxFilters = () => {
+    setTxDirection('ALL');
+    setTxCurrency('ALL');
+    setTxRefType('ALL');
+    setTxSearch('');
+    txPager.reset();
+  };
 
   const pendingApprovedCount = todayRequests.filter(
     (r) => r.status === 'APPROVED' && (!currentUser || r.requestedById === currentUser.id || ['ADMIN', 'MANAGER'].includes(currentUser.role)),
@@ -324,6 +415,178 @@ export default function WalletPage() {
           </table>
         </div>
         <Pagination {...pager} />
+      </div>
+
+      <div data-fade className="card">
+        <div className="card-header flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="card-title">History ເງິນເຂົ້າ / ອອກ ໃນກະ (To Day)</h2>
+            <p className="text-xs text-muted">
+              ລວມທຸລະກຳເງິນສົດໃນກະເປົ໋າ: ເບີກ/ມອບເງິນ, Buyback, ປ່ຽນເປັນເງິນ, ສິນເຊື່ອ ແລະ ເງິນທອນ
+            </p>
+          </div>
+          <span className="text-xs text-muted num">
+            {filteredMovements.length.toLocaleString('en-US')} ລາຍການ
+            {isTxFilterActive ? ` (ຈາກ ${movements.length.toLocaleString('en-US')})` : ''}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[var(--line)] bg-[var(--surface-solid)]">
+          <div className="seg" role="tablist" aria-label="ກັ່ນຕອງທິດທາງເງິນໃນກະເປົ໋າ">
+            <button
+              type="button"
+              role="tab"
+              className="seg-btn cursor-pointer"
+              aria-selected={txDirection === 'ALL'}
+              onClick={() => { setTxDirection('ALL'); txPager.reset(); }}
+            >
+              ທັງໝົດ
+              <span className="seg-count">{movements.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className="seg-btn cursor-pointer"
+              aria-selected={txDirection === 'IN'}
+              onClick={() => { setTxDirection('IN'); txPager.reset(); }}
+            >
+              <span>ເຂົ້າ (+)</span>
+              <span className="seg-count">{txInflowCount}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className="seg-btn cursor-pointer"
+              aria-selected={txDirection === 'OUT'}
+              onClick={() => { setTxDirection('OUT'); txPager.reset(); }}
+            >
+              <span>ອອກ (−)</span>
+              <span className="seg-count">{txOutflowCount}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="filter-date cursor-pointer text-xs h-9 min-w-[130px]"
+              value={txRefType}
+              onChange={(e) => { setTxRefType(e.target.value); txPager.reset(); }}
+              aria-label="ກັ່ນຕອງຕາມທີ່ມາ"
+            >
+              <option value="ALL">ທຸກທີ່ມາ</option>
+              <option value="CashRequest">ເບີກ / ມອບເງິນ</option>
+              <option value="Buyback">ຮັບຊື້ຄືນ (Buyback)</option>
+              <option value="GoldExchange">ປ່ຽນເປັນເງິນ</option>
+              <option value="GoldCredit">ສິນເຊື່ອ</option>
+            </select>
+
+            <select
+              className="filter-date cursor-pointer text-xs h-9 min-w-[110px]"
+              value={txCurrency}
+              onChange={(e) => { setTxCurrency(e.target.value as 'ALL' | 'LAK' | 'THB' | 'USD'); txPager.reset(); }}
+              aria-label="ກັ່ນຕອງສະກຸນເງິນ"
+            >
+              <option value="ALL">ທຸກສະກຸນ</option>
+              <option value="LAK">LAK</option>
+              <option value="THB">THB</option>
+              <option value="USD">USD</option>
+            </select>
+
+            <input
+              type="text"
+              className="filter-date text-xs h-9 min-w-[190px]"
+              placeholder="ຄົ້ນຫາ ໝາຍເຫດ, ຜູ້ບັນທຶກ..."
+              value={txSearch}
+              onChange={(e) => { setTxSearch(e.target.value); txPager.reset(); }}
+              aria-label="ຄົ້ນຫາປະຫວັດເງິນເຂົ້າອອກ"
+            />
+
+            {isTxFilterActive && (
+              <button type="button" onClick={resetTxFilters} className="filter-clear text-xs h-9 cursor-pointer">
+                ລ້າງຕົວກອງ
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-4 px-5 py-2.5 bg-[var(--recessed)] border-b border-[var(--line)] text-xs">
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted">ເຂົ້າລວມ:</span>
+            {txSummary.inflows.length > 0 ? (
+              <span className="flex flex-wrap items-center gap-2">
+                {txSummary.inflows.map((inf) => (
+                  <span key={inf.currency} className="num font-semibold text-success">
+                    (+) {formatByCurrency(inf.amount, inf.currency)} {inf.currency}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="num text-muted">0</span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted">ອອກລວມ:</span>
+            {txSummary.outflows.length > 0 ? (
+              <span className="flex flex-wrap items-center gap-2">
+                {txSummary.outflows.map((out) => (
+                  <span key={out.currency} className="num font-semibold text-danger">
+                    (−) {formatByCurrency(out.amount, out.currency)} {out.currency}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="num text-muted">0</span>
+            )}
+          </div>
+        </div>
+
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ເງິນເຂົ້າ / ອອກ ໃນກະ">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ວັນທີ & ເວລາ</th>
+                <th>ທິດທາງ</th>
+                <th>ທີ່ມາ / ອ້າງອີງ</th>
+                <th>ສະກຸນເງິນ</th>
+                <th className="text-right">ຈຳນວນເງິນ</th>
+                <th>ໝາຍເຫດ</th>
+                <th>ຜູ້ບັນທຶກ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <TableStateRow
+                colSpan={7}
+                isError={movementsFailed}
+                error={movementsError}
+                isEmpty={filteredMovements.length === 0}
+                emptyText={wallet?.shiftId ? 'ຍັງບໍ່ມີການເຄື່ອນໄຫວເງິນສົດໃນກະນີ້' : 'ຍັງບໍ່ໄດ້ເປີດກະ'}
+                onRetry={() => void refetchMovements()}
+              />
+              {txPager.pageItems.map((row) => {
+                const isInflow = row.direction === 'IN';
+                return (
+                  <tr key={row.id}>
+                    <td>{formatDateTime(row.createdAt)}</td>
+                    <td>
+                      <span className={isInflow ? 'status-success' : 'status-danger'}>
+                        {isInflow ? 'ເຂົ້າ (+)' : 'ອອກ (−)'}
+                      </span>
+                    </td>
+                    <td className="text-muted">{REF_LABEL[row.refType ?? ''] ?? row.refType ?? '—'}</td>
+                    <td>{row.currency}</td>
+                    <td className={`num text-right font-medium ${isInflow ? 'text-success' : 'text-danger'}`}>
+                      {isInflow ? '+' : '−'}
+                      {formatByCurrency(row.amount, row.currency)}
+                    </td>
+                    <td className="text-muted">{row.note ?? '—'}</td>
+                    <td className="text-muted">{row.createdBy}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <Pagination {...txPager} />
       </div>
     </div>
   );
