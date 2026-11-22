@@ -11,8 +11,9 @@ import { PageHead } from '@/components/page-head';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { statusClass } from '@/lib/status';
 import { useHistoryRange } from '@/components/date-range';
-import { MultiPayment, newPaymentLines, paymentPayload, useInsufficientFundsError } from '@/components/multi-payment';
-import type { PaymentLine } from '@/components/multi-payment';
+import { MultiPayment, calcTotalLak, newPaymentLines, paymentPayload, useInsufficientFundsError } from '@/components/multi-payment';
+import type { PaymentLine, Rates } from '@/components/multi-payment';
+import { GoldItemIdCombobox } from '@/components/gold-item-combobox';
 import { Pagination, usePagination } from '@/components/pagination';
 import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-bar';
 import { BuybackTimeline, type BuybackAuditItem } from '@/components/buyback-timeline';
@@ -256,9 +257,14 @@ export default function BuybackPage() {
     queryKey: ['catalog', 'gold-types'],
     queryFn: () => api.get<GoldType[]>('/catalog/gold-types?stockOnly=true'),
   });
-  const { data: goldItems = [], isError: goldItemsFailed, error: goldItemsError, refetch: refetchGoldItems } = useQuery({
+  const { data: goldItems = [], isLoading: goldItemsLoading, isError: goldItemsFailed, error: goldItemsError, refetch: refetchGoldItems } = useQuery({
     queryKey: ['catalog', 'gold-items'],
     queryFn: () => api.get<GoldItem[]>('/catalog/gold-items'),
+  });
+  const { data: rates } = useQuery({
+    queryKey: ['rates', 'current'],
+    queryFn: () => api.get<Rates>('/rates/current'),
+    retry: false,
   });
   const { isError: banksFailed, error: banksError, refetch: refetchBanks } = useQuery({
     queryKey: ['catalog', 'bank-accounts'],
@@ -360,6 +366,7 @@ export default function BuybackPage() {
         prev.map((l) => ({
           ...l,
           goldTypeId: boiledGoldType?.id ?? l.goldTypeId,
+          weightG: l.weightG.replace(/^(\d+\.\d{2})\d+$/, '$1'),
           deduction: '',
         })),
       );
@@ -369,6 +376,7 @@ export default function BuybackPage() {
           ...l,
           goldTypeId: boiledGoldType && l.goldTypeId === boiledGoldType.id ? '' : l.goldTypeId,
           goldPercent: '',
+          deduction: '',
         })),
       );
     }
@@ -394,7 +402,7 @@ export default function BuybackPage() {
           weightG: String(Number(l.weightG)),
           quantity: String(l.quantity),
           goldPercent: l.goldPercent ? String(Number(l.goldPercent)) : '',
-          deduction: Number(l.deduction) > 0 ? String(Number(l.deduction)) : '',
+          deduction: '',
         }))
       : [
           {
@@ -446,7 +454,6 @@ export default function BuybackPage() {
     weightG: l.weightG.trim(),
     quantity: qty(l.quantity),
     goldPercent: l.goldPercent.trim() || undefined,
-    deduction: l.deduction.trim() || undefined,
   }));
   const previewIndexByFormLine = new Map<number, number>(
     readyEntries.map((entry, previewIdx) => [entry.idx, previewIdx]),
@@ -592,7 +599,7 @@ export default function BuybackPage() {
   // ແຕ່ລະແຖວຈ່າຍຕ້ອງຄົບ: ແຖວໂອນ ຕ້ອງເລືອກທະນາຄານ ກ່ອນບັນທຶກໄດ້.
   const paymentLines = paymentPayload(payments);
   const bankLegReady = paymentLines.every((l) => l.method !== 'BANK' || Boolean(l.bankAccountId));
-  const insufficientFundsError = useInsufficientFundsError(payments, showForm, 'ຊື້ຄຳຄືນ (Buyback)');
+  const insufficientFundsError = useInsufficientFundsError(payments, showForm, 'ຊື້ຄຳຄືນ (Buyback)', 'wallet');
   const settlePaymentLines = paymentPayload(settlePayments);
   const settleBankReady = settlePaymentLines.every(
     (l) => l.method !== 'BANK' || Boolean(l.bankAccountId),
@@ -601,18 +608,43 @@ export default function BuybackPage() {
     settlePayments,
     Boolean(settlingRow && settlingRow.status === 'COMPLETED'),
     'ຊຳລະຄ້າງ Buyback',
+    'wallet',
   );
 
   const lakLegsTotal = paymentLines
     .filter((l) => l.currency === 'LAK')
     .reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
+  const totalPaymentLak = calcTotalLak(payments, rates, 'out');
+  const foreignLakTotal = totalPaymentLak - lakLegsTotal;
   const lakExceedsPayable = Boolean(
     preview && lakLegsTotal > Number(preview.payableAmount) + 0.0001,
+  );
+  const totalExceedsPayable = Boolean(
+    preview && totalPaymentLak > Number(preview.payableAmount) + 0.0001,
+  );
+  const mixedLakOverpay = Boolean(
+    preview && lakLegsTotal > 0 && foreignLakTotal >= Number(preview.payableAmount) - 0.0001,
+  );
+
+  const settleTotalLak = calcTotalLak(settlePayments, rates, 'out');
+  const settleLakTotal = settlePaymentLines
+    .filter((l) => l.currency === 'LAK')
+    .reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
+  const settleForeignLak = settleTotalLak - settleLakTotal;
+  const settleExceedsOutstanding = Boolean(
+    settlingRow &&
+      (settleTotalLak > Number(settlingRow.outstandingAmount) + 0.0001 ||
+        (settleLakTotal > 0 && settleForeignLak >= Number(settlingRow.outstandingAmount) - 0.0001)),
   );
 
   const phoneValid = /^\d{8}$/.test(phone);
   const paymentReady =
-    paymentLines.length > 0 && bankLegReady && !insufficientFundsError && !lakExceedsPayable;
+    paymentLines.length > 0 &&
+    bankLegReady &&
+    !insufficientFundsError &&
+    !lakExceedsPayable &&
+    !totalExceedsPayable &&
+    !mixedLakOverpay;
   const canSave =
     hasOpenShift &&
     phoneValid &&
@@ -864,6 +896,8 @@ export default function BuybackPage() {
                   const lineReady = isLineReady(line, isBoiled);
                   const pIdx = previewIndexByFormLine.get(i);
                   const linePreview = pIdx !== undefined ? preview?.lines?.[pIdx] : undefined;
+                  const lineTypeCode = goldTypes.find((t) => t.id === line.goldTypeId)?.code;
+                  const isHump = !isBoiled && lineTypeCode === 'HUMP';
                   const weightNum = Number(line.weightG);
                   const bahtText = weightNum > 0 ? gramsToBaht(line.weightG) : null;
 
@@ -919,22 +953,18 @@ export default function BuybackPage() {
 
                         <div>
                           <label className="label text-xs" htmlFor={`line-item-${i}`}>ຮູບປະພັນ (ທາງເລືອກ)</label>
-                          <select
+                          <GoldItemIdCombobox
                             id={`line-item-${i}`}
-                            className="input"
                             value={line.goldItemId}
-                            onChange={(e) => setLine(i, { goldItemId: e.target.value })}
-                          >
-                            <option value="">— ບໍ່ລະບຸ —</option>
-                            {goldItems.map((it) => (
-                              <option key={it.id} value={it.id}>{it.nameLo}</option>
-                            ))}
-                          </select>
+                            options={goldItems}
+                            loading={goldItemsLoading}
+                            onSelect={(nextId) => setLine(i, { goldItemId: nextId })}
+                          />
                         </div>
                       </div>
 
-                      {/* Row 2: Weight, Qty, Deduction / % */}
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      {/* Row 2: Weight, Qty, Soft Gold Deduction (HUMP) / % (BOILED) */}
+                      <div className={`grid grid-cols-1 gap-2.5 ${isBoiled || isHump ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                         <div>
                           <div className="mb-1 flex items-center justify-between gap-1">
                             <label className="label mb-0 text-xs" htmlFor={`line-weight-${i}`}>ນ້ຳໜັກ (g)</label>
@@ -944,7 +974,7 @@ export default function BuybackPage() {
                           </div>
                           <NumberInput
                             id={`line-weight-${i}`}
-                            decimals={4}
+                            decimals={isBoiled ? 2 : 4}
                             className="input num font-semibold"
                             placeholder="0.00"
                             value={line.weightG}
@@ -978,19 +1008,28 @@ export default function BuybackPage() {
                               onValueChange={(v) => setLine(i, { goldPercent: v })}
                             />
                           </div>
-                        ) : (
+                        ) : isHump ? (
                           <div>
-                            <label className="label mb-1 text-xs" htmlFor={`line-ded-${i}`}>ຄ່າຫັກ/ຊິ້ນ</label>
-                            <NumberInput
-                              id={`line-ded-${i}`}
-                              decimals={0}
-                              className="input num"
-                              placeholder="0"
-                              value={line.deduction}
-                              onValueChange={(v) => setLine(i, { deduction: v })}
-                            />
+                            <label className="label mb-1 text-xs" htmlFor={`line-ded-${i}`}>ຫັກຄ່າຄຳອ່ອນ/ຊິ້ນ</label>
+                            <div className="relative">
+                              <input
+                                id={`line-ded-${i}`}
+                                type="text"
+                                readOnly
+                                aria-readonly="true"
+                                tabIndex={-1}
+                                className="input num bg-recessed pr-12 font-semibold text-fg"
+                                value={linePreview ? formatLak(linePreview.deduction) : '0'}
+                              />
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] text-muted"
+                              >
+                                LAK
+                              </span>
+                            </div>
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   );
@@ -1081,6 +1120,9 @@ export default function BuybackPage() {
                   onChange={setPayments}
                   owedLak={preview?.payableAmount}
                   direction="out"
+                  preventOverpay
+                  settlementMode="always-500"
+                  cashSource="wallet"
                   headerSlot={
                     <div className="flex items-center gap-2">
                       <span aria-hidden="true" className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-active)] bg-[var(--gold-tint)] text-xs font-bold text-gold">
@@ -1753,6 +1795,7 @@ export default function BuybackPage() {
                 !hasOpenShift ||
                 settlePaymentLines.length === 0 ||
                 !settleBankReady ||
+                settleExceedsOutstanding ||
                 Boolean(settleInsufficientError)
               }
               onClick={() => settlingRow && settleMutation.mutate(settlingRow.id)}
@@ -1772,6 +1815,9 @@ export default function BuybackPage() {
               onChange={setSettlePayments}
               owedLak={settlingRow.outstandingAmount}
               direction="out"
+              preventOverpay
+              settlementMode="always-500"
+              cashSource="wallet"
               labelLo="ຊຳລະເພີ່ມ — ສົດ / ໂອນ"
             />
           </div>

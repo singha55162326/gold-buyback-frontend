@@ -16,12 +16,21 @@ import {
   newPaymentLines,
   paymentPayload,
   useInsufficientFundsError,
+  useWalletChangeFundsError,
 } from '@/components/multi-payment';
 import type { PaymentLine, Rates } from '@/components/multi-payment';
 import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-bar';
 import { Pagination, usePagination } from '@/components/pagination';
 import { Dialog } from '@/components/dialog';
+import { SkuCombobox } from '@/components/sku-combobox';
 import { useRealtimeInvalidate } from '@/lib/realtime';
+import {
+  deriveOldStandardWeight,
+  resolveCashLakSettlement,
+  splitWeightIntoExchangeTiers,
+  trimTrailingZeros,
+  type ExchangeGoldKind,
+} from '@kpv/domain';
 
 interface GoldType { id: string; code: string; nameLo: string }
 interface GoldItem { id: string; nameLo: string }
@@ -47,7 +56,6 @@ interface NewLine {
 }
 
 interface RemainingLine {
-  goldTypeId: string;
   weightG: string;
   quantity: string;
 }
@@ -156,7 +164,7 @@ const emptyNew = (): NewLine => ({
   goldSkuId: '', cabinetId: '', weightG: '', quantity: '1', patternFee: '',
 });
 const emptyRemaining = (): RemainingLine => ({
-  goldTypeId: '', weightG: '', quantity: '1',
+  weightG: '', quantity: '1',
 });
 
 const qty = (value: string) => Math.max(1, Math.trunc(Number(value) || 0) || 1);
@@ -167,7 +175,8 @@ const isNewLineReady = (l: NewLine) => Boolean(l.goldSkuId && Number(l.weightG) 
 const isRemainingLineReady = (l: RemainingLine) => Number(l.weightG) > 0;
 
 const REALTIME_KEYS = ['exchange', 'cash', 'notifications'] as const;
-const STANDARD_WEIGHT_PRESETS = ['15', '7.5', '3.75', '1.875', '1.125', '0.75', '0.375'] as const;
+const JEWELRY_TIER_PRESETS = ['15', '7.5', '3.75', '1.875', '1.125', '0.75', '0.375'] as const;
+const BAR_TIER_PRESETS = ['15', '7.5', '3.75', '1'] as const;
 
 /**
  * TOR §5.2 — ລາຍການປ່ຽນເປັນເງິນ (Gold Exchange & Trade-in).
@@ -228,7 +237,7 @@ export default function ExchangePage() {
     queryKey: ['catalog', 'gold-items'],
     queryFn: () => api.get<GoldItem[]>('/catalog/gold-items'),
   });
-  const { data: skus = [], isError: skusFailed, error: skusError, refetch: refetchSkus } = useQuery({
+  const { data: skus = [], isLoading: skusLoading, isError: skusFailed, error: skusError, refetch: refetchSkus } = useQuery({
     queryKey: ['skus'],
     queryFn: () => api.get<Sku[]>('/skus'),
   });
@@ -306,7 +315,6 @@ export default function ExchangePage() {
         patternFee: txnType === 'FREE_EXCHANGE' ? undefined : (l.patternFee.trim() || undefined),
       })),
       remainingLines: remainingLines.filter(isRemainingLineReady).map((l) => ({
-        goldTypeId: l.goldTypeId || undefined,
         weightG: l.weightG.trim(),
         quantity: qty(l.quantity),
       })),
@@ -400,7 +408,6 @@ export default function ExchangePage() {
     );
     setRemainingLines(
       (row.remainingLines ?? []).map((l) => ({
-        goldTypeId: '',
         weightG: String(Number(l.weightG)),
         quantity: String(l.quantity),
       })),
@@ -514,8 +521,31 @@ export default function ExchangePage() {
     retry: false,
   });
 
+  const goldKindFor = (goldTypeId: string): Exclude<ExchangeGoldKind, 'BOILED'> | null => {
+    const code = goldTypes.find((t) => t.id === goldTypeId)?.code;
+    if (code === 'GOOD' || code === 'HUMP' || code === 'BAR') return code;
+    return null;
+  };
+
   const setOld = (i: number, patch: Partial<OldLine>) =>
-    setOldLines((p) => p.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+    setOldLines((p) =>
+      p.map((l, idx) => {
+        if (idx !== i) return l;
+        const next = { ...l, ...patch };
+        if ('goldTypeId' in patch || 'weightG' in patch) {
+          const kind = goldKindFor(next.goldTypeId);
+          if (kind && Number(next.weightG) > 0) {
+            const derived = deriveOldStandardWeight(kind, next.weightG);
+            next.standardWeightG = derived.valid
+              ? trimTrailingZeros(derived.standardWeightG.toFixed())
+              : '';
+          } else {
+            next.standardWeightG = '';
+          }
+        }
+        return next;
+      }),
+    );
   const setNew = (i: number, patch: Partial<NewLine>) =>
     setNewLines((p) => p.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   const setRemaining = (i: number, patch: Partial<RemainingLine>) =>
@@ -541,15 +571,31 @@ export default function ExchangePage() {
     if (!preview) return;
     const diff = Number(preview.difference);
     if (!Number.isFinite(diff) || diff <= 0) return;
-    const diffStr = formatWeight(preview.difference);
+
+    const primaryKind = goldKindFor(oldLines[0]?.goldTypeId ?? '') ?? 'HUMP';
+    const { tiers, remainder } = splitWeightIntoExchangeTiers(preview.difference, primaryKind);
+    const weightsToFill = [
+      ...tiers.map((t) => trimTrailingZeros(t.toFixed())),
+      ...(remainder.gt(0) ? [trimTrailingZeros(remainder.toFixed())] : []),
+    ];
+    if (weightsToFill.length === 0) {
+      weightsToFill.push(formatWeight(preview.difference));
+    }
+
     setStep(3);
     setRemainingLines((prev) => {
-      const emptyIdx = prev.findIndex((l) => !l.weightG.trim() || Number(l.weightG) <= 0);
-      if (emptyIdx !== -1) {
-        return prev.map((l, idx) => (idx === emptyIdx ? { ...l, weightG: diffStr, quantity: '1' } : l));
+      const next = [...prev];
+      const added: RemainingLine[] = [];
+      for (const weightStr of weightsToFill) {
+        const emptyIdx = next.findIndex((l) => !l.weightG.trim() || Number(l.weightG) <= 0);
+        if (emptyIdx !== -1) {
+          next[emptyIdx] = { ...next[emptyIdx]!, weightG: weightStr, quantity: '1' };
+        } else {
+          added.push({ weightG: weightStr, quantity: '1' });
+        }
       }
-      scrollRemainingRef.current = true;
-      return [...prev, { goldTypeId: '', weightG: diffStr, quantity: '1' }];
+      if (added.length > 0) scrollRemainingRef.current = true;
+      return [...next, ...added];
     });
   };
 
@@ -569,7 +615,7 @@ export default function ExchangePage() {
 
   useScrollOnAdd(oldLines.length, scrollOldRef, oldListRef, 'old-type');
   useScrollOnAdd(newLines.length, scrollNewRef, newListRef, 'new-sku');
-  useScrollOnAdd(remainingLines.length, scrollRemainingRef, remainingListRef, 'rem-type');
+  useScrollOnAdd(remainingLines.length, scrollRemainingRef, remainingListRef, 'rem-weight');
 
   const paymentLines = paymentPayload(payments);
   const bankLegReady = paymentLines.every((l) => l.method !== 'BANK' || Boolean(l.bankAccountId));
@@ -577,14 +623,24 @@ export default function ExchangePage() {
     payments,
     showForm && payableNum > 0,
     'ປ່ຽນເປັນເງິນ (Exchange)',
+    'wallet',
   );
 
   const paymentDirection = isIncomingPayment ? 'in' : 'out';
+  const hasCashLakLeg = paymentLines.some((l) => l.method === 'CASH' && l.currency === 'LAK');
   const paymentTotalLak = calcTotalLak(payments, rates, paymentDirection);
-  const paymentRemaining =
-    preview !== null && !isZeroPayable ? Math.round(Math.abs(payableNum) - paymentTotalLak) : 0;
+  const paymentSettlement =
+    preview !== null && !isZeroPayable
+      ? resolveCashLakSettlement(Math.abs(payableNum), paymentTotalLak, hasCashLakLeg)
+      : null;
+  const paymentRemaining = paymentSettlement ? paymentSettlement.remainingLak.toNumber() : 0;
   // ກົງກັບ MultiPayment: ຖ້າຍອດ "ຍັງຂາດ" > 0 ຫ້າມ submit ລາຍການ.
   const hasPaymentShortfall = paymentRemaining > 0;
+  const incomingChangeWalletError = useWalletChangeFundsError(
+    paymentSettlement?.changeLak.toFixed(0) ?? '0',
+    showForm && isIncomingPayment && !hasPaymentShortfall,
+    'ເງິນທອນປ່ຽນເປັນເງິນ (LAK)',
+  );
 
   const lakLegsTotal = paymentLines
     .filter((l) => l.currency === 'LAK')
@@ -606,7 +662,9 @@ export default function ExchangePage() {
       (paymentLines.length > 0 &&
         bankLegReady &&
         !hasPaymentShortfall &&
-        (isIncomingPayment || (!insufficientFundsError && !lakExceedsPayable && !mixedLakInvalid))));
+        (isIncomingPayment
+          ? !incomingChangeWalletError
+          : !insufficientFundsError && !lakExceedsPayable && !mixedLakInvalid)));
 
   const phoneValid = /^\d{8}$/.test(phone);
   const canSave =
@@ -626,6 +684,7 @@ export default function ExchangePage() {
     settlePayments,
     Boolean(settlingRow && !settleIsIncoming),
     'ຊຳລະຄ້າງປ່ຽນເປັນເງິນ',
+    'wallet',
   );
 
   const canManageRow = (row: ExchangeRow) =>
@@ -964,6 +1023,12 @@ export default function ExchangePage() {
                   <div ref={oldListRef} className="space-y-3">
                     {oldLines.map((line, i) => {
                       const ready = isOldLineReady(line);
+                      const kind = goldKindFor(line.goldTypeId);
+                      const oldCheck =
+                        kind && Number(line.weightG) > 0
+                          ? deriveOldStandardWeight(kind, line.weightG)
+                          : null;
+                      const invalidWeight = Boolean(oldCheck && !oldCheck.valid);
                       return (
                         <div
                           key={i}
@@ -974,8 +1039,20 @@ export default function ExchangePage() {
                           <div className="flex items-center justify-between gap-2 border-b border-[var(--row-line)] pb-2">
                             <div className="flex items-center gap-2">
                               <span className="badge bg-[var(--gold-tint)] font-bold text-gold">#{i + 1}</span>
-                              <span className={ready ? 'status-success' : 'status-warning'}>
-                                {ready ? 'ພ້ອມຄຳນວນ' : 'ປ້ອນໃຫ້ຄົບ'}
+                              <span
+                                className={
+                                  invalidWeight
+                                    ? 'status-danger'
+                                    : ready
+                                      ? 'status-success'
+                                      : 'status-warning'
+                                }
+                              >
+                                {invalidWeight
+                                  ? 'ບໍ່ຕົງຕາມເງືອນໄຂ'
+                                  : ready
+                                    ? 'ພ້ອມຄຳນວນ'
+                                    : 'ປ້ອນໃຫ້ຄົບ'}
                               </span>
                             </div>
                             <button
@@ -1043,52 +1120,27 @@ export default function ExchangePage() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-                                <label className="label mb-0 text-xs" htmlFor={`old-std-${i}`}>ເກນ standard (g)</label>
-                                {Number(line.weightG) > 0 && line.standardWeightG !== line.weightG && (
-                                  <button
-                                    type="button"
-                                    className="cursor-pointer whitespace-nowrap text-[10px] font-semibold text-gold hover:underline"
-                                    onClick={() => setOld(i, { standardWeightG: line.weightG })}
-                                  >
-                                    ເທົ່ານ້ຳໜັກຈິງ
-                                  </button>
-                                )}
-                              </div>
-                              <NumberInput
+                              <span className="label mb-1 block text-xs">ເກນ standard (ອັດຕະໂນມັດ)</span>
+                              <div
                                 id={`old-std-${i}`}
-                                decimals={4}
-                                className="input num font-semibold"
-                                placeholder="15"
-                                value={line.standardWeightG}
-                                onValueChange={(v) => setOld(i, { standardWeightG: v })}
-                              />
+                                className="input num flex items-center font-semibold text-fg-strong select-none bg-recessed"
+                              >
+                                {line.standardWeightG ? `${formatWeight(line.standardWeightG)} g` : '—'}
+                              </div>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] text-muted">ເກນດ່ວນ:</span>
-                            {STANDARD_WEIGHT_PRESETS.map((preset) => (
-                              <button
-                                key={preset}
-                                type="button"
-                                onClick={() => setOld(i, { standardWeightG: preset })}
-                                className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] num transition-colors duration-150 ${
-                                  line.standardWeightG === preset
-                                    ? 'border-[var(--border-active)] bg-[var(--gold-tint)] font-semibold text-gold'
-                                    : 'border-line bg-transparent text-muted hover:border-[var(--border-hover)] hover:text-fg'
-                                }`}
-                              >
-                                {preset}g
-                              </button>
-                            ))}
-                          </div>
+                          {invalidWeight && oldCheck?.errorLo && (
+                            <p role="alert" className="text-xs font-medium text-danger">
+                              {oldCheck.errorLo}
+                            </p>
+                          )}
                         </div>
                       );
                     })}
                   </div>
                   <p className="text-xs text-muted">
-                    ຄ່າອ່ອນຄິດສະເພາະຄຳຫຍຸບຕາມນ້ຳໜັກທີ່ຫຼຸດຈາກເກນ standard (0.1g ຕໍ່ຂັ້ນ) — ຄຳດີ ແລະ ຄຳແທ່ງບໍ່ເສຍຄ່າອ່ອນ
+                    ລະບົບຄຳນວນເກນ standard ອັດຕະໂນມັດຈາກນ້ຳໜັກຈິງ: ຄຳຫຍຸບຄິດຄ່າອ່ອນ 0.1g ຕໍ່ຂັ້ນ — ຄຳດີ ແລະ ຄຳແທ່ງບໍ່ເສຍຄ່າອ່ອນ ແລະ ຕ້ອງຕົງຕາມເກນ
                   </p>
                 </section>
               </div>
@@ -1173,23 +1225,23 @@ export default function ExchangePage() {
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                               <div className="min-w-0 lg:col-span-2">
                                 <label className="label mb-1 text-xs" htmlFor={`new-sku-${i}`}>ລາຍການ (SKU)</label>
-                                <select
+                                <SkuCombobox
                                   id={`new-sku-${i}`}
-                                  className="input"
+                                  ariaLabel="ລາຍການ (SKU)"
                                   value={line.goldSkuId}
-                                  onChange={(e) => {
-                                    const sku = skus.find((s) => s.id === e.target.value);
+                                  options={skus}
+                                  loading={skusLoading}
+                                  onSelect={(sku) => {
+                                    if (!sku) {
+                                      setNew(i, { goldSkuId: '' });
+                                      return;
+                                    }
                                     setNew(i, {
-                                      goldSkuId: e.target.value,
-                                      weightG: sku ? String(Number(sku.weightG)) : line.weightG,
+                                      goldSkuId: sku.id,
+                                      weightG: String(Number(sku.weightG)),
                                     });
                                   }}
-                                >
-                                  <option value="">— ເລືອກ SKU —</option>
-                                  {skus.map((s) => (
-                                    <option key={s.id} value={s.id}>{s.fullSkuName}</option>
-                                  ))}
-                                </select>
+                                />
                               </div>
                               <div className="min-w-0">
                                 <label className="label mb-1 text-xs" htmlFor={`new-weight-${i}`}>ນ້ຳໜັກ (g)</label>
@@ -1360,21 +1412,7 @@ export default function ExchangePage() {
                               </div>
                             </div>
 
-                            <div className="grid gap-3 sm:grid-cols-3">
-                              <div className="min-w-0">
-                                <label className="label mb-1 text-xs" htmlFor={`rem-type-${i}`}>ປະເພດຄຳ</label>
-                                <select
-                                  id={`rem-type-${i}`}
-                                  className="input"
-                                  value={line.goldTypeId}
-                                  onChange={(e) => setRemaining(i, { goldTypeId: e.target.value })}
-                                >
-                                  <option value="">ຕາມຄຳເກົ່າຫຼັກ</option>
-                                  {selectableGoldTypes.map((t) => (
-                                    <option key={t.id} value={t.id}>{t.nameLo}</option>
-                                  ))}
-                                </select>
-                              </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
                               <div className="min-w-0">
                                 <label className="label mb-1 text-xs" htmlFor={`rem-weight-${i}`}>ນ້ຳໜັກ (g)</label>
                                 <NumberInput
@@ -1399,6 +1437,27 @@ export default function ExchangePage() {
                                   onBlur={(e) => setRemaining(i, { quantity: String(qty(e.target.value)) })}
                                 />
                               </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[11px] text-muted">ເກນມາດຕະຖານ:</span>
+                              {(
+                                (goldKindFor(oldLines[0]?.goldTypeId ?? '') === 'BAR'
+                                  ? BAR_TIER_PRESETS
+                                  : JEWELRY_TIER_PRESETS) as readonly string[]
+                              ).map((preset) => (
+                                <button
+                                  key={preset}
+                                  type="button"
+                                  onClick={() => setRemaining(i, { weightG: preset })}
+                                  className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] num transition-colors duration-150 ${
+                                    line.weightG === preset
+                                      ? 'border-[var(--border-active)] bg-[var(--gold-tint)] font-semibold text-gold'
+                                      : 'border-line bg-transparent text-muted hover:border-[var(--border-hover)] hover:text-fg'
+                                  }`}
+                                >
+                                  {preset}g
+                                </button>
+                              ))}
                             </div>
                           </div>
                         );
@@ -1427,6 +1486,7 @@ export default function ExchangePage() {
                         onChange={setPayments}
                         owedLak={absOwedLak}
                         direction={paymentDirection}
+                        cashSource="wallet"
                         labelLo={
                           isIncomingPayment
                             ? 'ຮັບເງິນຈາກລູກຄ້າ — ສົດ / ໂອນ (ແຍກແຖວໄດ້)'
@@ -1916,6 +1976,7 @@ export default function ExchangePage() {
               onChange={setSettlePayments}
               owedLak={settlingRow.outstandingAmount}
               direction={settleIsIncoming ? 'in' : 'out'}
+              cashSource="wallet"
             />
           </div>
         )}

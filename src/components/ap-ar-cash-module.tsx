@@ -5,7 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dec } from '@kpv/domain';
 import { api, ApiError, getStoredUser } from '@/lib/api';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
-import { formatDate, formatDateTime, formatByCurrency } from '@/lib/format';
+import { formatDate, formatDateTime, formatByCurrency, formatLak, formatWeight } from '@/lib/format';
+import { useRealtimeInvalidate } from '@/lib/realtime';
+import { statusClass } from '@/lib/status';
 import { PageHead } from './page-head';
 import { StatCard } from './stat-card';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
@@ -13,8 +15,10 @@ import { TimeSearchFilterBar, useTimeSearchFilter } from '@/components/time-sear
 import { Pagination, usePagination } from '@/components/pagination';
 import { AddApArCashModal } from './add-ap-ar-cash-modal';
 import { SettleApArCashModal, type ApArPartnerRow } from './settle-ap-ar-cash-modal';
+import { ReceiveCreditModal } from './receive-credit-modal';
 import { Dialog } from './dialog';
 import { useToast } from './toast';
+import { creditApi, creditKeys, type CreditRow } from '@/services/credit.service';
 
 interface Total {
   currency: 'LAK' | 'THB' | 'USD';
@@ -88,6 +92,8 @@ function formatRefTypeLabel(row: Pick<HistoryRow, 'refType' | 'amountIn' | 'amou
  * One parameterised component for both sides: currency totals, a per-Partner
  * breakdown with modal settlement, and filterable/paginated ledger history.
  */
+const REALTIME_KEYS = ['finance', 'credit', 'cash', 'ledger'] as const;
+
 export function ApArCashModule({
   side,
   titleLo,
@@ -98,10 +104,13 @@ export function ApArCashModule({
   descriptionLo: string;
 }) {
   const queryClient = useQueryClient();
+  useRealtimeInvalidate(REALTIME_KEYS);
   const toast = useToast();
 
   const [showAdd, setShowAdd] = useState(false);
   const [settling, setSettling] = useState<ApArPartnerRow | null>(null);
+  const [receivingCredit, setReceivingCredit] = useState<CreditRow | null>(null);
+  const [creditSearch, setCreditSearch] = useState('');
   const [viewingHistory, setViewingHistory] = useState<HistoryRow | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -157,6 +166,41 @@ export function ApArCashModule({
     queryFn: () => api.get<Bank[]>('/catalog/bank-accounts'),
   });
 
+  const {
+    data: creditPaged,
+    isLoading: creditsLoading,
+    isError: creditsFailed,
+    error: creditsError,
+    refetch: refetchCredits,
+  } = useQuery({
+    queryKey: creditKeys.list({ outstandingOnly: true, all: true }),
+    queryFn: () => creditApi.list({ outstandingOnly: true, all: true }),
+    enabled: side === 'AR',
+  });
+
+  const outstandingCredits = useMemo(() => {
+    const raw = creditPaged?.rows ?? [];
+    return raw.filter((c) => safeDec(c.outstanding).gt(0));
+  }, [creditPaged]);
+
+  const filteredCredits = useMemo(() => {
+    const q = creditSearch.trim().toLowerCase();
+    if (!q) return outstandingCredits;
+    return outstandingCredits.filter(
+      (c) =>
+        c.code.toLowerCase().includes(q) ||
+        c.customer.phone.toLowerCase().includes(q) ||
+        c.goldItem.nameLo.toLowerCase().includes(q),
+    );
+  }, [outstandingCredits, creditSearch]);
+
+  const creditPager = usePagination(filteredCredits);
+
+  const totalOutstandingCreditLak = useMemo(
+    () => outstandingCredits.reduce((sum, c) => sum.plus(safeDec(c.outstanding)), dec(0)),
+    [outstandingCredits],
+  );
+
   const uniquePartners = useMemo(() => {
     const map = new Map<string, string>();
     for (const r of partnerRows) {
@@ -199,6 +243,7 @@ export function ApArCashModule({
   const handleRefreshAll = () => {
     void refetchTotals();
     void refetchPartners();
+    if (side === 'AR') void refetchCredits();
     historyRange.refetch();
   };
 
@@ -253,6 +298,14 @@ export function ApArCashModule({
         side={side}
       />
 
+      {side === 'AR' && (
+        <ReceiveCreditModal
+          credit={receivingCredit}
+          onClose={() => setReceivingCredit(null)}
+          canReceive={canWrite || userRole === 'PAYMENT'}
+        />
+      )}
+
       {totalsFailed ? (
         <QueryErrorNotice error={totalsError} onRetry={() => void refetchTotals()} />
       ) : totalsLoading ? (
@@ -283,7 +336,7 @@ export function ApArCashModule({
                 .map((d) => `${formatByCurrency(d.amount, d.currency)} ${d.currency}`)
                 .join(' · ')}
             </strong>{' '}
-            (ຊຳຣະງວດໄດ້ທີ່ໜ້າ ລາຍການສິນເຊື່ອ)
+            (ຈັດການຮັບຄ່າງວດໄດ້ທີ່ຕາຕະລາງ &quot;ໜີ້ສິນເຊື່ອລູກຄ້າ&quot; ດ້ານລຸ່ມ)
           </span>
         </div>
       )}
@@ -388,6 +441,112 @@ export function ApArCashModule({
           </table>
         </div>
       </div>
+
+      {side === 'AR' && (
+        <div data-fade className="card">
+          <div className="card-header flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="card-title">ໜີ້ສິນເຊື່ອລູກຄ້າ — ຄ້າງຮັບ (Module Credit)</h2>
+                <span className="num badge bg-[var(--gold-tint)] text-xs font-semibold text-gold">
+                  {outstandingCredits.length} ບິນ · {formatLak(totalOutstandingCreditLak.toFixed())} LAK
+                </span>
+              </div>
+              <p className="text-xs text-muted mt-0.5">
+                ບິນສິນເຊື່ອຈາກ Valuer ທີ່ອະນຸມັດແລ້ວ ແລະ ຍັງມີຍອດຄ້າງຮັບ — ກົດ &quot;ຮັບຄ່າງວດ&quot; ເພື່ອເບິ່ງລາຍລະອຽດ ແລະ ຮັບເງິນຕັດຍອດ AR
+              </p>
+            </div>
+            <div className="w-full sm:w-64">
+              <input
+                type="search"
+                aria-label="ຄົ້ນຫາບິນສິນເຊື່ອ"
+                className="input h-9 text-xs"
+                placeholder="ຄົ້ນຫາ ລະຫັດ CR-... ຫຼື ເບີໂທ..."
+                value={creditSearch}
+                onChange={(e) => setCreditSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="ໜີ້ສິນເຊື່ອລູກຄ້າ">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>ລະຫັດ</th>
+                  <th>ວັນທີ</th>
+                  <th>ເບີໂທລູກຄ້າ</th>
+                  <th>ລາຍການຄຳ</th>
+                  <th className="text-right">ລາຄາຂາຍ</th>
+                  <th className="text-right">ຊຳຣະແລ້ວ</th>
+                  <th className="text-right">ຍອດຄ້າງຮັບ (AR)</th>
+                  <th>ສະຖານະ</th>
+                  <th className="text-right">ຈັດການ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <TableStateRow
+                  colSpan={9}
+                  isLoading={creditsLoading}
+                  isError={creditsFailed}
+                  error={creditsError}
+                  isEmpty={filteredCredits.length === 0}
+                  emptyText={creditSearch.trim() ? 'ບໍ່ພົບບິນສິນເຊື່ອທີ່ຄົ້ນຫາ' : 'ບໍ່ມີບິນສິນເຊື່ອຄ້າງຮັບ'}
+                  onRetry={() => void refetchCredits()}
+                />
+                {creditPager.pageItems.map((row) => {
+                  const rowLines = row.lines ?? [];
+                  const extraCount = Math.max(0, rowLines.length - 1);
+                  const firstItemName = rowLines[0]?.goldItem?.nameLo ?? row.goldItem.nameLo;
+                  return (
+                    <tr key={row.id}>
+                      <td className="font-mono text-xs font-medium">{row.code}</td>
+                      <td className="text-xs text-muted num">{formatDateTime(row.createdAt)}</td>
+                      <td className="num font-medium">{row.customer.phone}</td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{firstItemName}</span>
+                          {extraCount > 0 && (
+                            <span className="num badge bg-[var(--gold-tint)] text-[10px] font-semibold text-gold">
+                              +{extraCount} ລາຍການ
+                            </span>
+                          )}
+                        </div>
+                        <div className="num text-[11px] text-muted">
+                          {formatWeight(row.weightG)} g · {row.quantity} ຊິ້ນ
+                        </div>
+                      </td>
+                      <td className="num text-right">{formatLak(row.sellPrice)} LAK</td>
+                      <td className="num text-right text-success">
+                        {formatLak(row.paidAmount ?? row.downPayment)} LAK
+                      </td>
+                      <td className="num text-right font-semibold text-gold">
+                        {formatLak(row.outstanding)} LAK
+                      </td>
+                      <td>
+                        <span className={statusClass('PENDING')}>ຄ້າງຮັບ</span>
+                      </td>
+                      <td className="text-right">
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm h-8 min-h-0 px-3 text-xs cursor-pointer"
+                          aria-haspopup="dialog"
+                          onClick={() => {
+                            setReceivingCredit(row);
+                            setSettling(null);
+                            setShowAdd(false);
+                          }}
+                        >
+                          ຮັບຄ່າງວດ
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <Pagination {...creditPager} />
+        </div>
+      )}
 
       <div data-fade className="card">
         <div className="card-header flex flex-wrap items-center justify-between gap-3">
@@ -527,6 +686,25 @@ export function ApArCashModule({
               {viewingHistory ? `ID: ${viewingHistory.id}` : ''}
             </span>
             <div className="flex items-center gap-2">
+              {side === 'AR' &&
+                viewingHistory?.refId &&
+                (() => {
+                  const matched = outstandingCredits.find((c) => c.id === viewingHistory.refId);
+                  if (!matched) return null;
+                  return (
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm cursor-pointer"
+                      onClick={() => {
+                        setConfirmDeleteId(null);
+                        setViewingHistory(null);
+                        setReceivingCredit(matched);
+                      }}
+                    >
+                      ຮັບຄ່າງວດ
+                    </button>
+                  );
+                })()}
               {canDeleteViewing && viewingHistory && (
                 confirmDeleteId === viewingHistory.id ? (
                   <>

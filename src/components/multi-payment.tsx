@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { formatLak, formatByCurrency } from '@/lib/format';
+import { formatLak, formatRate, formatByCurrency } from '@/lib/format';
+import { resolveBuybackLakSettlement, resolveCashLakSettlement, roundDownCashLak } from '@kpv/domain';
 import { NumberInput } from './number-input';
 
 export type PayMethod = 'CASH' | 'BANK';
@@ -24,6 +25,22 @@ interface Bank {
 export interface CashBalance {
   currency: PayCurrency;
   balance: string;
+}
+
+export interface CounterWalletBalance {
+  currency: PayCurrency;
+  inflow: string;
+  outflow: string;
+  balance: string;
+  reserved?: string;
+  available?: string;
+}
+
+export interface CounterWallet {
+  shiftId: string | null;
+  hasOpenPaymentShift: boolean;
+  openedAt: string | null;
+  balances: CounterWalletBalance[];
 }
 
 export interface BankBalance {
@@ -49,13 +66,15 @@ const blank = (): PaymentLine => ({ method: 'CASH', currency: 'LAK', amount: '' 
 const clean = (s: string | number | undefined | null) => String(s ?? '').replace(/,/g, '').trim();
 
 /**
- * ກວດສອບວ່າລາຍການຈ່າຍເງິນອອກ (direction = 'out') ເກີນຍອດຄົງເຫຼືອໃນ Module Cash
- * ຫຼື Module Bank ຫຼືບໍ່ — ເພື່ອບລັອກປຸ່ມຢືນຢັນ ແລະ ແຈ້ງເຕືອນທັນທີກ່ອນຍິງ API.
+ * ກວດສອບວ່າລາຍການຈ່າຍເງິນອອກ (direction = 'out') ເກີນຍອດຄົງເຫຼືອໃນ
+ * `Module Cash` (`cashSource = 'cash'`) ຫຼື `ກະເປົ໋າເງິນສົດ (To Day)` (`cashSource = 'wallet'`)
+ * ແລະ Module Bank ຫຼືບໍ່ — ເພື່ອບລັອກປຸ່ມຢືນຢັນ ແລະ ແຈ້ງເຕືອນທັນທີກ່ອນຍິງ API.
  */
 export function useInsufficientFundsError(
   lines: PaymentLine[],
   enabled = true,
   actionLabelLo = 'ຈ່າຍອອກ',
+  cashSource: 'cash' | 'wallet' = 'cash',
 ): string | null {
   const { data: banks = [] } = useQuery({
     queryKey: ['catalog', 'bank-accounts'],
@@ -66,7 +85,15 @@ export function useInsufficientFundsError(
   const { data: cashBalances = [] } = useQuery({
     queryKey: ['cash', 'balances'],
     queryFn: () => api.get<CashBalance[]>('/cash/balances'),
-    enabled,
+    enabled: enabled && cashSource === 'cash',
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+
+  const { data: counterWallet } = useQuery({
+    queryKey: ['cash', 'wallet', 'counter'],
+    queryFn: () => api.get<CounterWallet>('/cash/wallet/counter'),
+    enabled: enabled && cashSource === 'wallet',
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
@@ -97,11 +124,27 @@ export function useInsufficientFundsError(
       }
     }
 
-    for (const [cur, total] of Object.entries(cashTotals)) {
-      const cb = cashBalances.find((c) => c.currency === cur);
-      const avail = Number(cb?.balance ?? 0);
-      if (total > avail + 0.0001) {
-        return `ເງິນສົດ ${cur} ໃນຮ້ານ (Module Cash) ບໍ່ພໍສຳລັບ${actionLabelLo} (ມີເຫຼືອ ${formatByCurrency(avail, cur)} ${cur}, ຕ້ອງການຈ່າຍ ${formatByCurrency(total, cur)} ${cur})`;
+    if (cashSource === 'wallet') {
+      if (Object.keys(cashTotals).length > 0 && counterWallet !== undefined) {
+        if (!counterWallet.hasOpenPaymentShift) {
+          return `ຍັງບໍ່ໄດ້ເປີດກະ Payment — ບໍ່ສາມາດຈ່າຍເງິນສົດຈາກກະເປົ໋າເງິນສົດ (To Day) ສຳລັບ${actionLabelLo}ໄດ້`;
+        }
+        const walletBalances = Array.isArray(counterWallet.balances) ? counterWallet.balances : [];
+        for (const [cur, total] of Object.entries(cashTotals)) {
+          const wb = walletBalances.find((c) => c.currency === cur);
+          const avail = Number(wb?.available ?? wb?.balance ?? 0);
+          if (total > avail + 0.0001) {
+            return `ຍອດເງິນສົດ ${cur} ໃນກະເປົ໋າເງິນສົດ (To Day) ບໍ່ພໍສຳລັບ${actionLabelLo} (ພ້ອມໃຊ້ ${formatByCurrency(avail, cur)} ${cur}, ຕ້ອງການຈ່າຍ ${formatByCurrency(total, cur)} ${cur})`;
+          }
+        }
+      }
+    } else {
+      for (const [cur, total] of Object.entries(cashTotals)) {
+        const cb = cashBalances.find((c) => c.currency === cur);
+        const avail = Number(cb?.balance ?? 0);
+        if (total > avail + 0.0001) {
+          return `ເງິນສົດ ${cur} ໃນຮ້ານ (Module Cash) ບໍ່ພໍສຳລັບ${actionLabelLo} (ມີເຫຼືອ ${formatByCurrency(avail, cur)} ${cur}, ຕ້ອງການຈ່າຍ ${formatByCurrency(total, cur)} ${cur})`;
+        }
       }
     }
 
@@ -117,7 +160,42 @@ export function useInsufficientFundsError(
     }
 
     return null;
-  }, [enabled, lines, cashBalances, bankBalances, banks, actionLabelLo]);
+  }, [enabled, cashSource, lines, cashBalances, counterWallet, bankBalances, banks, actionLabelLo]);
+}
+
+/**
+ * ກວດສອບວ່າເງິນທອນ (LAK) ເກີນຍອດ LAK ໃນກະເປົ໋າເງິນສົດ (To Day) ຫຼືບໍ່
+ * ເມື່ອຮັບເງິນຈາກລູກຄ້າໃນ Module Valuer (Credit / Exchange ຂາຮັບ).
+ */
+export function useWalletChangeFundsError(
+  changeLak: string | number,
+  enabled = true,
+  actionLabelLo = 'ເງິນທອນ (LAK)',
+): string | null {
+  const numericChange = Number(clean(changeLak)) || 0;
+  const shouldCheck = enabled && numericChange > 0.0001;
+
+  const { data: counterWallet } = useQuery({
+    queryKey: ['cash', 'wallet', 'counter'],
+    queryFn: () => api.get<CounterWallet>('/cash/wallet/counter'),
+    enabled: shouldCheck,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+
+  return useMemo(() => {
+    if (!shouldCheck || counterWallet === undefined) return null;
+    if (!counterWallet.hasOpenPaymentShift) {
+      return `ຍັງບໍ່ໄດ້ເປີດກະ Payment — ບໍ່ສາມາດຈ່າຍ${actionLabelLo}ຈາກກະເປົ໋າເງິນສົດ (To Day) ໄດ້`;
+    }
+    const walletBalances = Array.isArray(counterWallet.balances) ? counterWallet.balances : [];
+    const lakBal = walletBalances.find((b) => b.currency === 'LAK');
+    const avail = Number(lakBal?.available ?? lakBal?.balance ?? 0);
+    if (numericChange > avail + 0.0001) {
+      return `ຍອດເງິນສົດ LAK ໃນກະເປົ໋າເງິນສົດ (To Day) ບໍ່ພໍສຳລັບ${actionLabelLo} (ພ້ອມໃຊ້ ${formatLak(avail)} LAK, ຕ້ອງທອນ ${formatLak(numericChange)} LAK)`;
+    }
+    return null;
+  }, [shouldCheck, numericChange, counterWallet, actionLabelLo]);
 }
 
 /** Convert payment lines to LAK equivalent based on direction rates. */
@@ -150,10 +228,12 @@ export function validatePaymentRules(
   options?: {
     disallowLakOverpay?: boolean;
     changeLimits?: Partial<Record<PayCurrency, number>>;
+    roundCashLak?: boolean;
   },
 ): string | null {
   const disallowLakOverpay = options?.disallowLakOverpay ?? direction === 'out';
   const changeLimits = options?.changeLimits;
+  const roundCashLak = options?.roundCashLak ?? true;
 
   let lakLegsTotal = 0;
   let foreignLakTotal = 0;
@@ -161,8 +241,13 @@ export function validatePaymentRules(
   const resolved: Array<{ currency: PayCurrency; rate: number; amountLak: number }> = [];
 
   for (const l of lines) {
-    const amt = Number(clean(l.amount));
-    if (!Number.isFinite(amt) || amt <= 0) continue;
+    const rawAmt = Number(clean(l.amount));
+    if (!Number.isFinite(rawAmt) || rawAmt <= 0) continue;
+    const amt =
+      roundCashLak && l.method === 'CASH' && l.currency === 'LAK'
+        ? roundDownCashLak(rawAmt).toNumber()
+        : rawAmt;
+    if (amt <= 0) continue;
     if (l.currency === 'LAK') {
       lakLegsTotal += amt;
       resolved.push({ currency: 'LAK', rate: 1, amountLak: amt });
@@ -183,7 +268,8 @@ export function validatePaymentRules(
   }
 
   const totalLak = lakLegsTotal + foreignLakTotal;
-  const change = totalLak > owedLak + 0.0001 ? totalLak - owedLak : 0;
+  const rawChange = totalLak > owedLak + 0.0001 ? totalLak - owedLak : 0;
+  const change = roundCashLak ? roundDownCashLak(rawChange).toNumber() : rawChange;
 
   if (disallowLakOverpay) {
     if (lakLegsTotal > owedLak + 0.0001) {
@@ -241,6 +327,9 @@ export function MultiPayment({
   changeLimits,
   disallowLakOverpay,
   partialAllowed = false,
+  roundCashLak = true,
+  settlementMode = 'cash-leg',
+  cashSource = 'cash',
 }: {
   lines: PaymentLine[];
   onChange: (lines: PaymentLine[]) => void;
@@ -273,6 +362,12 @@ export function MultiPayment({
   disallowLakOverpay?: boolean;
   /** When true (e.g. credit instalment), paying less than `owedLak` is valid and styled as remaining balance rather than shortage. */
   partialAllowed?: boolean;
+  /** Round physical CASH LAK amounts & cash change DOWN to 500 LAK (true for Exchange/Buyback/Credit; false for Orders). */
+  roundCashLak?: boolean;
+  /** `'cash-leg'` waives <500 shortfall only when a CASH+LAK leg exists; `'always-500'` rounds any shortfall down in 500 LAK steps for all currencies/methods (Buyback). */
+  settlementMode?: 'cash-leg' | 'always-500';
+  /** Source of cash balance checks & display: `'cash'` = Module Cash, `'wallet'` = Payment Wallet (To Day). */
+  cashSource?: 'cash' | 'wallet';
 }) {
   const { data: banks = [] } = useQuery({
     queryKey: ['catalog', 'bank-accounts'],
@@ -290,7 +385,15 @@ export function MultiPayment({
   const { data: cashBalances = [] } = useQuery({
     queryKey: ['cash', 'balances'],
     queryFn: () => api.get<CashBalance[]>('/cash/balances'),
-    enabled: isOut,
+    enabled: isOut && cashSource === 'cash',
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+
+  const { data: counterWallet } = useQuery({
+    queryKey: ['cash', 'wallet', 'counter'],
+    queryFn: () => api.get<CounterWallet>('/cash/wallet/counter'),
+    enabled: isOut && cashSource === 'wallet',
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
@@ -303,11 +406,16 @@ export function MultiPayment({
     refetchIntervalInBackground: false,
   });
 
-  const insufficientFundsError = useInsufficientFundsError(lines, isOut);
+  const insufficientFundsError = useInsufficientFundsError(lines, isOut, labelLo, cashSource);
 
   const getAvailableForLine = (line: PaymentLine): number | null => {
     if (!isOut) return null;
     if (line.method === 'CASH') {
+      if (cashSource === 'wallet') {
+        const walletBalances = Array.isArray(counterWallet?.balances) ? counterWallet.balances : [];
+        const wb = walletBalances.find((c) => c.currency === line.currency);
+        return counterWallet ? Number(wb?.available ?? wb?.balance ?? 0) : null;
+      }
       const cb = cashBalances.find((c) => c.currency === line.currency);
       return Number(cb?.balance ?? 0);
     }
@@ -362,9 +470,40 @@ export function MultiPayment({
   }, [owedAmount, owedLak, isForeign, targetCurrency, rates, direction]);
 
   const remaining = numOwed - totalInTargetCurrency;
-  const roundedRemaining = isForeign ? Math.round(remaining * 100) / 100 : Math.round(remaining);
-
+  const hasCashLakLeg =
+    roundCashLak &&
+    lines.some(
+      (l) => l.method === 'CASH' && l.currency === 'LAK' && (Number(clean(l.amount)) || 0) > 0,
+    );
+  const cashSettlement =
+    !isForeign && hasOwed && (settlementMode === 'always-500' || roundCashLak)
+      ? settlementMode === 'always-500'
+        ? resolveBuybackLakSettlement(numOwed, totalLak)
+        : resolveCashLakSettlement(numOwed, totalLak, hasCashLakLeg)
+      : null;
   const strictPreventOverpay = preventOverpay === true;
+  const roundedRemaining = isForeign
+    ? Math.round(remaining * 100) / 100
+    : cashSettlement
+      ? remaining > 0.0001
+        ? cashSettlement.remainingLak.toNumber()
+        : remaining < -0.0001
+          ? strictPreventOverpay && cashSettlement.changeLak.eq(0)
+            ? -Math.ceil(Math.abs(remaining))
+            : -cashSettlement.changeLak.toNumber()
+          : 0
+      : Math.round(remaining);
+
+  const changeLakNeeded =
+    direction === 'in' && cashSource === 'wallet' && !isForeign && cashSettlement && cashSettlement.changeLak.gt(0)
+      ? cashSettlement.changeLak.toFixed(0)
+      : '0';
+  const walletChangeError = useWalletChangeFundsError(
+    changeLakNeeded,
+    direction === 'in' && cashSource === 'wallet' && Number(changeLakNeeded) > 0,
+    'ເງິນທອນ (LAK)',
+  );
+
   const shouldCapCurrency = (curr: PayCurrency) => {
     if (preventOverpay === false) return false;
     if (strictPreventOverpay) return true;
@@ -392,6 +531,12 @@ export function MultiPayment({
   );
   const isInvalidLakOverpay =
     direction === 'out' && hasOwed && !isForeign && lakLegsTotal > numOwed + 0.0001;
+  const isInvalidTotalOverpay =
+    direction === 'out' &&
+    hasOwed &&
+    !isForeign &&
+    strictPreventOverpay &&
+    totalLak > numOwed + 0.0001;
   const isInvalidMixedLak =
     direction === 'out' &&
     hasOwed &&
@@ -439,27 +584,32 @@ export function MultiPayment({
     return (remInTarget * tr) / lr;
   };
 
-  const getMaxForLine = (lineIndex: number, lineCurrency: PayCurrency) => {
+  const getMaxForLine = (lineIndex: number, lineCurrency: PayCurrency, lineMethod: PayMethod) => {
     const maxVal = getRawRemainingForLine(lineIndex, lineCurrency);
     if (!Number.isFinite(maxVal)) return Infinity;
-    return lineCurrency === 'LAK' ? Math.floor(maxVal) : Math.floor(maxVal * 100) / 100;
+    if (lineCurrency !== 'LAK') return Math.floor(maxVal * 100) / 100;
+    return roundCashLak && lineMethod === 'CASH'
+      ? roundDownCashLak(maxVal).toNumber()
+      : Math.floor(maxVal);
   };
 
-  /** ຈຳນວນຕ່ຳສຸດທີ່ປ້ອນໃນແຖວນີ້ ເພື່ອໃຫ້ຍອດ "ຍັງຂາດ" ເປັນ 0 (ປັດຂຶ້ນຕາມຫຼັກທົດສະນິຍົມຂອງສະກຸນ). */
-  const getExactZeroForLine = (lineIndex: number, lineCurrency: PayCurrency) => {
+  /** ຈຳນວນຕ່ຳສຸດທີ່ປ້ອນໃນແຖວນີ້ ເພື່ອໃຫ້ຍອດ "ຍັງຂາດ" ເປັນ 0 (ປັດລົງຂັ້ນ 500 ສຳລັບເງິນສົດ LAK). */
+  const getExactZeroForLine = (lineIndex: number, lineCurrency: PayCurrency, lineMethod: PayMethod) => {
     const rawVal = getRawRemainingForLine(lineIndex, lineCurrency);
     if (!Number.isFinite(rawVal) || rawVal <= 0) return 0;
-    return lineCurrency === 'LAK'
-      ? Math.ceil(rawVal - 1e-9)
-      : Math.ceil(rawVal * 100 - 1e-9) / 100;
+    if (lineCurrency !== 'LAK') return Math.ceil(rawVal * 100 - 1e-9) / 100;
+    return roundCashLak && lineMethod === 'CASH'
+      ? roundDownCashLak(rawVal).toNumber()
+      : Math.ceil(rawVal - 1e-9);
   };
 
   const handleAmountChange = (i: number, v: string) => {
     const rawClean = clean(v);
-    const curr = lines[i].currency;
+    const line = lines[i];
+    const curr = line.currency;
     if (shouldCapCurrency(curr) && hasOwed && numOwed > 0 && rawClean !== '') {
       const n = Number(rawClean);
-      const maxVal = getMaxForLine(i, curr);
+      const maxVal = getMaxForLine(i, curr, line.method);
 
       if (Number.isFinite(n) && n > maxVal) {
         const capped = curr === 'LAK' ? String(maxVal) : String(Math.round(maxVal * 100) / 100);
@@ -470,15 +620,54 @@ export function MultiPayment({
     set(i, { amount: v });
   };
 
+  const handleAmountBlur = (i: number) => {
+    if (!roundCashLak) return;
+    const line = lines[i];
+    if (line.method !== 'CASH' || line.currency !== 'LAK') return;
+    const rawClean = clean(line.amount);
+    if (rawClean === '') return;
+    const n = Number(rawClean);
+    if (!Number.isFinite(n) || n < 0) return;
+    const rounded = roundDownCashLak(n).toFixed(0);
+    if (rounded !== rawClean) {
+      set(i, { amount: rounded });
+    }
+  };
+
+  const handleMethodChange = (i: number, nextMethod: PayMethod) => {
+    const line = lines[i];
+    const patch: Partial<PaymentLine> = {
+      method: nextMethod,
+      // A cash leg has no bank; clearing it stops a stale id
+      // travelling with the request.
+      bankAccountId: nextMethod === 'CASH' ? undefined : line.bankAccountId,
+    };
+    if (roundCashLak && nextMethod === 'CASH' && line.currency === 'LAK') {
+      const rawClean = clean(line.amount);
+      if (rawClean !== '' && Number.isFinite(Number(rawClean))) {
+        patch.amount = roundDownCashLak(rawClean).toFixed(0);
+      }
+    }
+    set(i, patch);
+  };
+
   const handleCurrencyChange = (i: number, nextCurrency: PayCurrency) => {
-    const rawClean = clean(lines[i].amount);
+    const line = lines[i];
+    const rawClean = clean(line.amount);
     if (shouldCapCurrency(nextCurrency) && hasOwed && numOwed > 0 && rawClean !== '') {
       const n = Number(rawClean);
-      const maxVal = getMaxForLine(i, nextCurrency);
+      const maxVal = getMaxForLine(i, nextCurrency, line.method);
       if (Number.isFinite(n) && n > maxVal) {
         const capped =
           nextCurrency === 'LAK' ? String(maxVal) : String(Math.round(maxVal * 100) / 100);
         set(i, { currency: nextCurrency, amount: capped });
+        return;
+      }
+    }
+    if (roundCashLak && line.method === 'CASH' && nextCurrency === 'LAK' && rawClean !== '') {
+      const n = Number(rawClean);
+      if (Number.isFinite(n) && n >= 0) {
+        set(i, { currency: nextCurrency, amount: roundDownCashLak(n).toFixed(0) });
         return;
       }
     }
@@ -506,9 +695,9 @@ export function MultiPayment({
           const rate = rateFor(line.currency);
           const lineAmtNum = Number(clean(line.amount)) || 0;
           const lak = lineAmtNum * rate;
-          const maxVal = getMaxForLine(i, line.currency);
+          const maxVal = getMaxForLine(i, line.currency, line.method);
           const lineCapped = shouldCapCurrency(line.currency);
-          const exactZeroVal = getExactZeroForLine(i, line.currency);
+          const exactZeroVal = getExactZeroForLine(i, line.currency, line.method);
           const fillTargetVal = lineCapped ? maxVal : exactZeroVal;
           const amountPlaceholder =
             hasOwed && numOwed > 0 && Number.isFinite(fillTargetVal) && fillTargetVal > 0
@@ -540,12 +729,7 @@ export function MultiPayment({
                       aria-label={`ວິທີ ແຖວ ${i + 1}`}
                       className="input h-9 text-xs"
                       value={line.method}
-                      onChange={(e) =>
-                        set(i, {
-                          method: e.target.value as PayMethod,
-                          bankAccountId: e.target.value === 'CASH' ? undefined : line.bankAccountId,
-                        })
-                      }
+                      onChange={(e) => handleMethodChange(i, e.target.value as PayMethod)}
                     >
                       <option value="CASH">ເງິນສົດ</option>
                       <option value="BANK">ໂອນທະນາຄານ</option>
@@ -615,6 +799,7 @@ export function MultiPayment({
                       placeholder={amountPlaceholder}
                       value={line.amount}
                       onValueChange={(v) => handleAmountChange(i, v)}
+                      onBlur={() => handleAmountBlur(i)}
                     />
                     {canFillAll && (
                       <button
@@ -645,12 +830,16 @@ export function MultiPayment({
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                         {isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH') ? (
                           <span className={`num ${lineExceedsAvail ? 'font-medium text-danger' : 'text-muted'}`}>
-                            {line.method === 'CASH' ? 'ສົດຄົງເຫຼືອ' : 'ບັນຊີຄົງເຫຼືອ'}: {formatByCurrency(availBal, line.currency)} {line.currency}
+                            {line.method === 'CASH'
+                              ? cashSource === 'wallet'
+                                ? 'ສົດໃນກະເປົ໋າ (To Day)'
+                                : 'ສົດຄົງເຫຼືອ'
+                              : 'ບັນຊີຄົງເຫຼືອ'}: {formatByCurrency(availBal, line.currency)} {line.currency}
                           </span>
                         ) : <span />}
                         {!hideEquivalent && !fixedCurrency && line.currency !== 'LAK' && lineAmtNum > 0 && (
                           <span className="num text-muted">
-                            {rate > 0 ? `× ${formatLak(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
+                            {rate > 0 ? `× ${formatRate(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
                           </span>
                         )}
                       </div>
@@ -669,14 +858,7 @@ export function MultiPayment({
                   id={`pay-method-${i}`}
                   className="input"
                   value={line.method}
-                  onChange={(e) =>
-                    set(i, {
-                      method: e.target.value as PayMethod,
-                      // A cash leg has no bank; clearing it stops a stale id
-                      // travelling with the request.
-                      bankAccountId: e.target.value === 'CASH' ? undefined : line.bankAccountId,
-                    })
-                  }
+                  onChange={(e) => handleMethodChange(i, e.target.value as PayMethod)}
                 >
                   <option value="CASH">ເງິນສົດ</option>
                   <option value="BANK">ໂອນ</option>
@@ -745,6 +927,7 @@ export function MultiPayment({
                   placeholder={amountPlaceholder}
                   value={line.amount}
                   onValueChange={(v) => handleAmountChange(i, v)}
+                  onBlur={() => handleAmountBlur(i)}
                 />
                 {showForeignGuide && (
                   <div className="num mt-1 text-xs text-gold">
@@ -758,12 +941,16 @@ export function MultiPayment({
                 )}
                 {isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH') && (
                   <div className={`num mt-1 text-xs ${lineExceedsAvail ? 'text-danger font-medium' : 'text-muted'}`}>
-                    {line.method === 'CASH' ? 'ເງິນສົດຄົງເຫຼືອ' : 'ບັນຊີຄົງເຫຼືອ'}: {formatByCurrency(availBal, line.currency)} {line.currency}
+                    {line.method === 'CASH'
+                      ? cashSource === 'wallet'
+                        ? 'ສົດໃນກະເປົ໋າ (To Day)'
+                        : 'ເງິນສົດຄົງເຫຼືອ'
+                      : 'ບັນຊີຄົງເຫຼືອ'}: {formatByCurrency(availBal, line.currency)} {line.currency}
                   </div>
                 )}
                 {!hideEquivalent && !fixedCurrency && line.currency !== 'LAK' && lineAmtNum > 0 && (
                   <div className="num mt-1 text-xs text-muted">
-                    {rate > 0 ? `× ${formatLak(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
+                    {rate > 0 ? `× ${formatRate(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
                   </div>
                 )}
               </div>
@@ -790,11 +977,19 @@ export function MultiPayment({
         </div>
       )}
 
-      {(isInvalidLakOverpay || isInvalidMixedLak) && (
+      {walletChangeError && !hideInsufficientNotice && (
         <div role="alert" className="notice status-danger text-xs">
-          {isInvalidLakOverpay
-            ? `ຈຳນວນເງິນ LAK (${formatLak(lakLegsTotal)}) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
-            : 'ຍອດສະກຸນເງິນຕ່າງປະເທດຄົບຍອດແລ້ວ — ບໍ່ຄວນຈ່າຍ LAK ເພີ່ມ'}
+          {walletChangeError}
+        </div>
+      )}
+
+      {(isInvalidLakOverpay || isInvalidTotalOverpay || isInvalidMixedLak) && (
+        <div role="alert" className="notice status-danger text-xs">
+          {isInvalidTotalOverpay
+            ? `ຈຳນວນເງິນທີ່ຈ່າຍລວມ (${formatLak(totalLak)} LAK) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
+            : isInvalidLakOverpay
+              ? `ຈຳນວນເງິນ LAK (${formatLak(lakLegsTotal)}) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
+              : 'ຍອດສະກຸນເງິນຕ່າງປະເທດຄົບຍອດແລ້ວ — ບໍ່ຄວນຈ່າຍ LAK ເພີ່ມ'}
         </div>
       )}
 

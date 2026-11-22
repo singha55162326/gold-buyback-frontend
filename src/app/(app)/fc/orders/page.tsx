@@ -1245,6 +1245,7 @@ export default function OrdersPage() {
                 labelLo={`ຮັບເງິນມັດຈໍາ (${orderCurrency})`}
                 fixedCurrency={orderCurrency}
                 hideEquivalent
+                roundCashLak={false}
               />
             </div>
 
@@ -1451,6 +1452,7 @@ export default function OrdersPage() {
                         direction="out"
                         labelLo={`ຈ່າຍເງິນຄືນ (${refundCurrency})`}
                         preventOverpay
+                        roundCashLak={false}
                       />
                       <p className="text-xs text-muted">
                         ເງິນອອກຈາກລີ້ນຊັກ/ບັນຊີຈິງ ແລະ ຍອດ Advance ທີ່ຖືແທນລູກຄ້າຈະຫຼຸດລົງຕາມຈຳນວນນີ້
@@ -1544,6 +1546,7 @@ export default function OrdersPage() {
                 direction="in"
                 labelLo={`ຮັບເງິນ (${payCurrency})`}
                 preventOverpay
+                roundCashLak={false}
               />
             </div>
           );
@@ -1621,6 +1624,7 @@ export default function OrdersPage() {
                 direction="out"
                 labelLo={`ຈ່າຍເງິນຄືນ (${refundCurrency})`}
                 preventOverpay
+                roundCashLak={false}
               />
               <p className="text-xs text-muted">
                 ເງິນອອກຈາກລີ້ນຊັກ/ບັນຊີຈິງ ແລະ ຍອດ Advance ທີ່ຖືແທນລູກຄ້າຈະຫຼຸດລົງຕາມຈຳນວນນີ້
@@ -2419,6 +2423,7 @@ export default function OrdersPage() {
                   labelLo={`ຮັບເງິນມັດຈໍາ (${editOrderCurrency})`}
                   fixedCurrency={editOrderCurrency}
                   hideEquivalent
+                  roundCashLak={false}
                 />
               </div>
 

@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+export interface GoldItemOption {
+  id: string;
+  nameLo: string;
+}
+
 interface GoldItemComboboxProps {
   id?: string;
   value: string;
@@ -10,6 +15,34 @@ interface GoldItemComboboxProps {
   options: string[];
   placeholder?: string;
   ariaLabel?: string;
+  className?: string;
+  disabled?: boolean;
+  loading?: boolean;
+}
+
+interface GoldItemIdComboboxProps {
+  id?: string;
+  value: string;
+  onSelect: (id: string) => void;
+  options: GoldItemOption[];
+  placeholder?: string;
+  ariaLabel?: string;
+  className?: string;
+  disabled?: boolean;
+  loading?: boolean;
+}
+
+interface BaseGoldItemComboboxProps {
+  id?: string;
+  displayValue: string;
+  selectedId: string | null;
+  options: GoldItemOption[];
+  allowCustom: boolean;
+  onInputChange: (text: string) => void;
+  onCommitOption: (opt: GoldItemOption | null, customText?: string) => void;
+  onCloseWithoutCommit?: () => void;
+  placeholder: string;
+  ariaLabel: string;
   className?: string;
   disabled?: boolean;
   loading?: boolean;
@@ -35,16 +68,112 @@ const MENU_OFFSET = 6;
  * overflow containers never clip it, and captures Escape before `Dialog` closes.
  */
 export function GoldItemCombobox({
-  id,
+  options,
   value,
   onChange,
-  options,
   placeholder = 'ເລືອກ ຫຼື ພິມລາຍການສິນຄ້າ...',
   ariaLabel = 'ລາຍການສິນຄ້າ',
+  ...rest
+}: GoldItemComboboxProps) {
+  const mappedOptions = useMemo<GoldItemOption[]>(
+    () => options.map((nameLo) => ({ id: nameLo, nameLo })),
+    [options],
+  );
+  const normalized = value.trim().toLowerCase();
+  const matched = useMemo(
+    () => mappedOptions.find((o) => o.nameLo.toLowerCase() === normalized)?.id ?? null,
+    [mappedOptions, normalized],
+  );
+
+  return (
+    <BaseGoldItemCombobox
+      {...rest}
+      displayValue={value}
+      selectedId={matched}
+      options={mappedOptions}
+      allowCustom
+      placeholder={placeholder}
+      ariaLabel={ariaLabel}
+      onInputChange={onChange}
+      onCommitOption={(opt, customText) => onChange(opt ? opt.nameLo : (customText ?? ''))}
+    />
+  );
+}
+
+/**
+ * Searchable combobox that selects a catalog `GoldItem` by `id` while allowing
+ * users to type to search `nameLo` (or clear back to `""` for optional selection).
+ */
+export function GoldItemIdCombobox({
+  value,
+  onSelect,
+  options,
+  placeholder = '— ບໍ່ລະບຸ (ພິມຄົ້ນຫາ) —',
+  ariaLabel = 'ຮູບປະພັນ (ທາງເລືອກ)',
+  ...rest
+}: GoldItemIdComboboxProps) {
+  const selected = useMemo(
+    () => options.find((opt) => opt.id === value) ?? null,
+    [options, value],
+  );
+  const [query, setQuery] = useState(selected?.nameLo ?? '');
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!editing) {
+      setQuery(selected?.nameLo ?? '');
+    }
+  }, [selected, editing]);
+
+  return (
+    <BaseGoldItemCombobox
+      {...rest}
+      displayValue={editing ? query : (selected?.nameLo ?? '')}
+      selectedId={selected?.id ?? null}
+      options={options}
+      allowCustom={false}
+      placeholder={placeholder}
+      ariaLabel={ariaLabel}
+      onInputChange={(text) => {
+        setEditing(true);
+        setQuery(text);
+        if (text === '') {
+          onSelect('');
+        }
+      }}
+      onCommitOption={(opt) => {
+        setEditing(false);
+        if (opt) {
+          setQuery(opt.nameLo);
+          onSelect(opt.id);
+        } else {
+          setQuery('');
+          onSelect('');
+        }
+      }}
+      onCloseWithoutCommit={() => {
+        setEditing(false);
+        setQuery(selected?.nameLo ?? '');
+      }}
+    />
+  );
+}
+
+function BaseGoldItemCombobox({
+  id,
+  displayValue,
+  selectedId,
+  options,
+  allowCustom,
+  onInputChange,
+  onCommitOption,
+  onCloseWithoutCommit,
+  placeholder,
+  ariaLabel,
   className = '',
   disabled = false,
   loading = false,
-}: GoldItemComboboxProps) {
+}: BaseGoldItemComboboxProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
   const listboxId = `${controlId}-listbox`;
@@ -59,15 +188,15 @@ export function GoldItemCombobox({
   const [activeIndex, setActiveIndex] = useState(0);
   const [coords, setCoords] = useState<MenuCoords | null>(null);
 
-  const trimmedQuery = value.trim();
+  const trimmedQuery = displayValue.trim();
   const normalizedQuery = trimmedQuery.toLowerCase();
 
   const filteredOptions = useMemo(() => {
     if (!isFiltering || !normalizedQuery) return options;
-    const startsWith: string[] = [];
-    const contains: string[] = [];
+    const startsWith: GoldItemOption[] = [];
+    const contains: GoldItemOption[] = [];
     for (const opt of options) {
-      const lower = opt.toLowerCase();
+      const lower = opt.nameLo.toLowerCase();
       if (lower.startsWith(normalizedQuery)) {
         startsWith.push(opt);
       } else if (lower.includes(normalizedQuery)) {
@@ -78,13 +207,22 @@ export function GoldItemCombobox({
   }, [options, isFiltering, normalizedQuery]);
 
   const hasExactMatch = useMemo(
-    () => Boolean(trimmedQuery) && options.some((opt) => opt.toLowerCase() === normalizedQuery),
+    () => Boolean(trimmedQuery) && options.some((opt) => opt.nameLo.toLowerCase() === normalizedQuery),
     [options, trimmedQuery, normalizedQuery],
   );
 
-  // Show a quick "use custom text" row when the user types an item not yet in the list.
-  const showCustomOption = isFiltering && Boolean(trimmedQuery) && !hasExactMatch;
+  // Show a quick "use custom text" row when custom entries are enabled.
+  const showCustomOption = allowCustom && isFiltering && Boolean(trimmedQuery) && !hasExactMatch;
   const totalNavigableCount = filteredOptions.length + (showCustomOption ? 1 : 0);
+
+  const closeMenu = useCallback(
+    (committed = false) => {
+      setOpen(false);
+      setIsFiltering(false);
+      if (!committed) onCloseWithoutCommit?.();
+    },
+    [onCloseWithoutCommit],
+  );
 
   const updatePosition = useCallback(() => {
     const el = wrapperRef.current;
@@ -163,8 +301,7 @@ export function GoldItemCombobox({
       if (wrapperRef.current?.contains(target) || panelRef.current?.contains(target)) {
         return;
       }
-      setOpen(false);
-      setIsFiltering(false);
+      closeMenu(false);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -172,8 +309,7 @@ export function GoldItemCombobox({
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        setOpen(false);
-        setIsFiltering(false);
+        closeMenu(false);
       }
     };
 
@@ -183,20 +319,21 @@ export function GoldItemCombobox({
       document.removeEventListener('mousedown', handleMouseDown);
       window.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [open]);
+  }, [open, closeMenu]);
 
   const openMenu = (filtering: boolean) => {
     if (disabled) return;
     setIsFiltering(filtering);
-    const currentIdx = options.findIndex((opt) => opt.toLowerCase() === normalizedQuery);
+    const currentIdx = options.findIndex(
+      (opt) => (selectedId ? opt.id === selectedId : opt.nameLo.toLowerCase() === normalizedQuery),
+    );
     setActiveIndex(!filtering && currentIdx >= 0 ? currentIdx : 0);
     setOpen(true);
   };
 
-  const selectOption = (nextValue: string) => {
-    onChange(nextValue);
-    setOpen(false);
-    setIsFiltering(false);
+  const selectOption = (opt: GoldItemOption | null, customText?: string) => {
+    onCommitOption(opt, customText);
+    closeMenu(true);
     inputRef.current?.focus();
   };
 
@@ -224,14 +361,12 @@ export function GoldItemCombobox({
       if (activeIndex >= 0 && activeIndex < filteredOptions.length) {
         selectOption(filteredOptions[activeIndex]);
       } else if (showCustomOption && activeIndex === filteredOptions.length) {
-        selectOption(trimmedQuery);
-      } else if (trimmedQuery) {
-        setOpen(false);
-        setIsFiltering(false);
+        selectOption(null, trimmedQuery);
+      } else if (allowCustom && trimmedQuery) {
+        closeMenu(true);
       }
     } else if (e.key === 'Tab') {
-      setOpen(false);
-      setIsFiltering(false);
+      closeMenu(false);
     }
   };
 
@@ -253,7 +388,7 @@ export function GoldItemCombobox({
     );
   };
 
-  const showClear = !disabled && Boolean(value);
+  const showClear = !disabled && Boolean(displayValue);
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -292,7 +427,7 @@ export function GoldItemCombobox({
         autoComplete="off"
         disabled={disabled}
         placeholder={placeholder}
-        value={value}
+        value={displayValue}
         onFocus={() => {
           if (!open) openMenu(false);
         }}
@@ -300,7 +435,7 @@ export function GoldItemCombobox({
           if (!open) openMenu(false);
         }}
         onChange={(e) => {
-          onChange(e.target.value);
+          onInputChange(e.target.value);
           setIsFiltering(true);
           setActiveIndex(0);
           if (!open) setOpen(true);
@@ -320,7 +455,7 @@ export function GoldItemCombobox({
           title="ລ້າງ"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
-            onChange('');
+            onCommitOption(null, '');
             openMenu(false);
             inputRef.current?.focus();
           }}
@@ -348,8 +483,7 @@ export function GoldItemCombobox({
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
           if (open) {
-            setOpen(false);
-            setIsFiltering(false);
+            closeMenu(false);
           } else {
             openMenu(false);
             inputRef.current?.focus();
@@ -413,16 +547,18 @@ export function GoldItemCombobox({
                 </div>
               ) : filteredOptions.length === 0 && !showCustomOption ? (
                 <div className="px-3 py-4 text-center text-xs text-muted">
-                  ບໍ່ມີລາຍການສິນຄ້າ
+                  ບໍ່ພົບລາຍການສິນຄ້າ
                 </div>
               ) : (
                 <>
                   {filteredOptions.map((opt, idx) => {
-                    const isSelected = opt.toLowerCase() === normalizedQuery;
+                    const isSelected = selectedId
+                      ? opt.id === selectedId
+                      : opt.nameLo.toLowerCase() === normalizedQuery;
                     const isActive = idx === activeIndex;
                     return (
                       <button
-                        key={opt}
+                        key={opt.id}
                         id={`${listboxId}-opt-${idx}`}
                         type="button"
                         role="option"
@@ -452,7 +588,7 @@ export function GoldItemCombobox({
                                   : 'bg-line'
                             }`}
                           />
-                          <span className="truncate">{renderHighlightedLabel(opt)}</span>
+                          <span className="truncate">{renderHighlightedLabel(opt.nameLo)}</span>
                         </span>
                         {isSelected && (
                           <svg
@@ -482,7 +618,7 @@ export function GoldItemCombobox({
                       onMouseEnter={() => setActiveIndex(filteredOptions.length)}
                       onMouseDown={(e) => {
                         e.preventDefault();
-                        selectOption(trimmedQuery);
+                        selectOption(null, trimmedQuery);
                       }}
                       className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-line px-2.5 py-2 text-left text-xs transition-colors duration-150 ${
                         activeIndex === filteredOptions.length

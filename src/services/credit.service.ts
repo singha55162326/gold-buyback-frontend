@@ -1,6 +1,6 @@
 'use client';
 
-import { dec } from '@kpv/domain';
+import { dec, resolveCashLakSettlement, roundDownCashLak } from '@kpv/domain';
 import { api } from '@/lib/api';
 import type { PagedResult } from '@/components/date-range';
 import {
@@ -113,6 +113,7 @@ export interface ListCreditParams {
   page?: number;
   page_size?: number;
   all?: boolean;
+  outstandingOnly?: boolean;
 }
 
 export interface ReviewCreditInput {
@@ -135,6 +136,7 @@ function buildListQuery(params?: ListCreditParams): string {
   if (!params) return '';
   const search = new URLSearchParams();
   if (params.all) search.set('all', 'true');
+  if (params.outstandingOnly) search.set('outstanding_only', 'true');
   if (params.status) search.set('status', params.status);
   if (params.search?.trim()) search.set('search', params.search.trim());
   if (params.from_date) search.set('from_date', params.from_date);
@@ -179,11 +181,20 @@ function sellRateFor(currency: PayCurrency, rates: Rates | null | undefined): nu
   return currency === 'THB' ? Number(rates.thbSellRate ?? 0) : Number(rates.usdSellRate ?? 0);
 }
 
-function calcTotalLakDec(lines: PaymentLine[], rates: Rates | null | undefined): ReturnType<typeof dec> {
+function calcTotalLakDec(lines: PaymentLine[], rates: Rates | null | undefined): {
+  total: ReturnType<typeof dec>;
+  hasCashLakLeg: boolean;
+} {
   const payload = paymentPayload(lines);
   let total = dec(0);
+  let hasCashLakLeg = false;
   for (const l of payload) {
-    const amt = dec(l.amount);
+    const rawAmt = dec(l.amount);
+    const isCashLak = l.method === 'CASH' && l.currency === 'LAK';
+    const amt = isCashLak ? roundDownCashLak(rawAmt) : rawAmt;
+    if (amt.lte(0)) continue;
+    if (isCashLak) hasCashLakLeg = true;
+
     if (l.currency === 'LAK') {
       total = total.plus(amt);
     } else if (rates) {
@@ -191,7 +202,7 @@ function calcTotalLakDec(lines: PaymentLine[], rates: Rates | null | undefined):
       if (r > 0) total = total.plus(amt.mul(dec(r)));
     }
   }
-  return total;
+  return { total, hasCashLakLeg };
 }
 
 /**
@@ -202,17 +213,15 @@ export function calcCreditReceiptSummary(
   owedLakInput: string | number,
   rates: Rates | null | undefined,
 ): { totalLak: string; changeLak: string; appliedLak: string; remainingLak: string } {
-  const total = calcTotalLakDec(lines, rates);
+  const { total, hasCashLakLeg } = calcTotalLakDec(lines, rates);
   const owed = dec(String(owedLakInput || '0').replace(/,/g, '').trim() || '0');
-  const change = total.gt(owed) ? total.minus(owed) : dec(0);
-  const applied = total.minus(change);
-  const remaining = owed.gt(applied) ? owed.minus(applied) : dec(0);
+  const settlement = resolveCashLakSettlement(owed, total, hasCashLakLeg);
 
   return {
     totalLak: total.toFixed(0),
-    changeLak: change.toFixed(0),
-    appliedLak: applied.toFixed(0),
-    remainingLak: remaining.toFixed(0),
+    changeLak: settlement.changeLak.toFixed(0),
+    appliedLak: settlement.appliedLak.toFixed(0),
+    remainingLak: settlement.remainingLak.toFixed(0),
   };
 }
 
@@ -271,8 +280,9 @@ export function validateCreditReceipts(
   }
 
   if (requireCoverOwed) {
-    const total = calcTotalLakDec(lines, rates);
-    if (total.lt(owedDec)) {
+    const { total, hasCashLakLeg } = calcTotalLakDec(lines, rates);
+    const settlement = resolveCashLakSettlement(owedDec, total, hasCashLakLeg);
+    if (settlement.remainingLak.gt(0)) {
       return { ok: false, error: 'ຍອດຮັບລວມ (LAK) ຍັງບໍ່ຄົບຍອດເງິນວາງດາວ' };
     }
   }

@@ -1135,6 +1135,7 @@ export default function IncomeExpensePage() {
               labelLo={kind === 'INCOME' ? 'ຮັບເງິນ (ສົດ / ໂອນ)' : 'ຈ່າຍເງິນ (ສົດ / ໂອນ)'}
               hideInsufficientNotice
               hideEquivalent
+              roundCashLak={false}
             />
 
             {createTotalsByCurrency.length > 0 && (

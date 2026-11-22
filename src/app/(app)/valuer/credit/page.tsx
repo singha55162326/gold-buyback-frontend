@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dec } from '@kpv/domain';
 import { api, ApiError, getStoredUser } from '@/lib/api';
-import { formatLak, formatWeight, formatDateTime, formatByCurrency, gramsToBaht } from '@/lib/format';
+import { formatLak, formatRate, formatWeight, formatDateTime, formatByCurrency, gramsToBaht } from '@/lib/format';
 import { statusClass } from '@/lib/status';
 import { useRealtimeInvalidate } from '@/lib/realtime';
 import { clean, isDecimal, isPhone, isPositive } from '@/lib/validate';
@@ -14,6 +14,7 @@ import {
   MultiPayment,
   newPaymentLines,
   paymentPayload,
+  useWalletChangeFundsError,
   type PaymentLine,
   type Rates,
 } from '@/components/multi-payment';
@@ -23,6 +24,7 @@ import { useHistoryRange } from '@/components/date-range';
 import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-bar';
 import { Pagination, usePagination } from '@/components/pagination';
 import { Dialog } from '@/components/dialog';
+import { SkuCombobox } from '@/components/sku-combobox';
 import {
   calcCreditReceiptSummary,
   CREDIT_CHANGE_LIMITS,
@@ -36,11 +38,34 @@ import {
   type CreditStatus,
 } from '@/services/credit.service';
 
-interface GoldItem { id: string; nameLo: string }
+interface Sku {
+  id: string;
+  goldItemId: string;
+  nameLo: string;
+  weightG: string;
+  fullSkuName: string;
+  goldItem?: { id: string; code: string; nameLo: string } | null;
+}
+interface PriceBoardLine {
+  tierCode: string;
+  labelLo: string;
+  category: 'JEWELRY' | 'BAR';
+  displayWeightG: string;
+  exchangeWeightG: string;
+  sellPrice: string;
+  buybackPrice: string;
+}
+interface CurrentPriceBoard {
+  id: string;
+  price1Baht: string;
+  effectiveAt: string;
+  lines: PriceBoardLine[];
+}
 interface Cabinet { id: string; nameLo: string }
 interface Shift { id: string; status: 'OPEN' | 'PENDING_APPROVAL' | 'CLOSED' | 'REJECTED' }
 
 interface CreditFormLine {
+  goldSkuId: string;
   goldItemId: string;
   cabinetId: string;
   weightG: string;
@@ -49,12 +74,71 @@ interface CreditFormLine {
 }
 
 const emptyLine = (cabinetId = ''): CreditFormLine => ({
+  goldSkuId: '',
   goldItemId: '',
   cabinetId,
   weightG: '',
   quantity: 1,
   sellPrice: '',
 });
+
+const categoryForSku = (sku: Sku | undefined): 'BAR' | 'JEWELRY' =>
+  sku?.goldItem?.code === 'GOLD_BAR' ? 'BAR' : 'JEWELRY';
+
+const findMatchingSku = (skus: Sku[], goldItemId: string, weightG: string): Sku | undefined => {
+  if (!goldItemId || !weightG) return undefined;
+  try {
+    const targetW = dec(clean(weightG));
+    if (!targetW.isFinite() || targetW.lte(0)) return undefined;
+    return skus.find((s) => s.goldItemId === goldItemId && dec(s.weightG).eq(targetW));
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * ຄິດໄລ່ລາຄາຂາຍຕໍ່ 1 ຊິ້ນ ອີງຕາມຕາຕະລາງ Product (`/pricing/current`):
+ *  - ຈັບຄູ່ນ້ຳໜັກຕົງກັບຂັ້ນໃນໝວດ (JEWELRY ຫຼື BAR) ທັງ `displayWeightG` ແລະ `exchangeWeightG`
+ *  - ຖ້າ > 15 g (1 ບາດ) ແລະ ຫານ 15 ລົງໂຕ ຫຼື ມີເສດຕົງກັບຂັ້ນໃນຕາຕະລາງ -> ຄິດຕາມຈຳນວນບາດ + ເສດ
+ */
+const resolveProductSellPricePerPiece = (
+  pricing: CurrentPriceBoard | undefined,
+  category: 'BAR' | 'JEWELRY',
+  weightStr: string,
+) => {
+  if (!pricing) return null;
+  const cleaned = clean(weightStr);
+  if (!isPositive(cleaned)) return null;
+  try {
+    const w = dec(cleaned);
+    if (!w.isFinite() || w.lte(0)) return null;
+    const catLines = pricing.lines.filter((l) => l.category === category);
+    const exact = catLines.find(
+      (l) => dec(l.displayWeightG).eq(w) || dec(l.exchangeWeightG).eq(w),
+    );
+    if (exact) return dec(exact.sellPrice);
+
+    if (w.gt(15)) {
+      const oneBahtLine = catLines.find((l) => dec(l.displayWeightG).eq(15));
+      if (oneBahtLine) {
+        const wholeBaht = w.div(15).floor();
+        const remainder = w.minus(wholeBaht.mul(15));
+        if (remainder.eq(0)) {
+          return wholeBaht.mul(dec(oneBahtLine.sellPrice));
+        }
+        const remTier = catLines.find(
+          (l) => dec(l.displayWeightG).eq(remainder) || dec(l.exchangeWeightG).eq(remainder),
+        );
+        if (remTier) {
+          return wholeBaht.mul(dec(oneBahtLine.sellPrice)).plus(dec(remTier.sellPrice));
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
 
 const isLineReady = (line: CreditFormLine): boolean =>
   Boolean(line.goldItemId) &&
@@ -66,9 +150,9 @@ const isLineReady = (line: CreditFormLine): boolean =>
 
 const STATUS_LABEL: Record<CreditStatus, { lo: string }> = {
   PENDING: { lo: 'ລໍຖ້າອະນຸມັດ' },
-  APPROVED: { lo: 'ອະນຸມັດແລ້ວ — ຕິດໜີ້' },
+  APPROVED: { lo: 'ອະນຸມັດແລ້ວ' },
   REJECTED: { lo: 'ປະຕິເສດ' },
-  COMPLETED: { lo: 'ຊຳຣະຄົບ' },
+  COMPLETED: { lo: 'ສຳເລັດ' },
   CANCELLED: { lo: 'ຍົກເລີກ' },
 };
 
@@ -98,7 +182,7 @@ export default function CreditPage() {
   const user = getStoredUser();
 
   const canCreate = user?.role === 'VALUER' || user?.role === 'ADMIN' || user?.role === 'MANAGER';
-  const canReceive = user?.role === 'PAYMENT' || user?.role === 'ADMIN' || user?.role === 'MANAGER';
+  const canCancelAsPayment = user?.role === 'PAYMENT' || user?.role === 'ADMIN' || user?.role === 'MANAGER';
 
   // Form modal state
   const [showForm, setShowForm] = useState(false);
@@ -116,9 +200,6 @@ export default function CreditPage() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const searchFilter = useOrderSearchFilter();
   const [viewingRow, setViewingRow] = useState<CreditRow | null>(null);
-  const [instalment, setInstalment] = useState<CreditRow | null>(null);
-  const [instalmentPayments, setInstalmentPayments] = useState<PaymentLine[]>(newPaymentLines());
-  const [instalmentError, setInstalmentError] = useState<string | null>(null);
   const [cancellingRow, setCancellingRow] = useState<CreditRow | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
@@ -156,14 +237,63 @@ export default function CreditPage() {
   });
 
   const {
-    data: goldItems = [],
-    isError: goldItemsFailed,
-    error: goldItemsError,
-    refetch: refetchGoldItems,
+    data: skus = [],
+    isLoading: skusLoading,
+    isError: skusFailed,
+    error: skusError,
+    refetch: refetchSkus,
   } = useQuery({
-    queryKey: ['catalog', 'gold-items'],
-    queryFn: () => api.get<GoldItem[]>('/catalog/gold-items'),
+    queryKey: ['skus'],
+    queryFn: () => api.get<Sku[]>('/skus'),
   });
+
+  const {
+    data: pricing,
+    isError: pricingFailedRaw,
+    error: pricingError,
+    refetch: refetchPricing,
+  } = useQuery({
+    queryKey: ['pricing', 'current'],
+    queryFn: () => api.get<CurrentPriceBoard>('/pricing/current'),
+    retry: false,
+  });
+  const pricingFailed =
+    pricingFailedRaw && !(pricingError instanceof ApiError && pricingError.status === 404);
+
+  const skuById = useMemo(() => new Map(skus.map((s) => [s.id, s])), [skus]);
+
+  // ຖ້າເປີດຟອມແກ້ໄຂກ່ອນລາຍການ SKU ໂຫຼດສຳເລັດ ໃຫ້ຈັບຄູ່ goldSkuId ອັດຕະໂນມັດເມື່ອຂໍ້ມູນມາຮອດ.
+  useEffect(() => {
+    if (!showForm || skus.length === 0) return;
+    setLines((prev) => {
+      let changed = false;
+      const next = prev.map((l) => {
+        if (l.goldSkuId || !l.goldItemId || !l.weightG) return l;
+        const matched = findMatchingSku(skus, l.goldItemId, l.weightG);
+        if (!matched) return l;
+        changed = true;
+        return { ...l, goldSkuId: matched.id };
+      });
+      return changed ? next : prev;
+    });
+  }, [showForm, skus]);
+
+  // ຖ້າຕາຕະລາງ Product โຫຼດມາຊ້າຫຼັງເລືອກ SKU ໃນໂໝດສ້າງໃໝ່ ໃຫ້ຕື່ມລາຄາຂາຍອັດຕະໂນມັດ.
+  useEffect(() => {
+    if (!showForm || editingId || !pricing || skus.length === 0) return;
+    setLines((prev) => {
+      let changed = false;
+      const next = prev.map((l) => {
+        if (!l.goldSkuId || l.sellPrice.trim() !== '' || !l.weightG) return l;
+        const sku = skus.find((s) => s.id === l.goldSkuId);
+        const unitSell = resolveProductSellPricePerPiece(pricing, categoryForSku(sku), l.weightG);
+        if (!unitSell) return l;
+        changed = true;
+        return { ...l, sellPrice: unitSell.mul(l.quantity).toFixed(0) };
+      });
+      return changed ? next : prev;
+    });
+  }, [showForm, editingId, pricing, skus]);
 
   const {
     data: cabinets = [],
@@ -236,22 +366,34 @@ export default function CreditPage() {
 
     const editLines: CreditFormLine[] =
       row.lines && row.lines.length > 0
-        ? row.lines.map((l) => ({
-            goldItemId: l.goldItemId ?? l.goldItem?.id ?? '',
-            cabinetId: l.cabinetId ?? l.cabinet?.id ?? row.cabinetId ?? '',
-            weightG: toCleanDecimalInput(l.weightG),
-            quantity: l.quantity,
-            sellPrice: toCleanDecimalInput(l.sellPrice),
-          }))
-        : [
-            {
-              goldItemId: row.goldItemId ?? row.goldItem?.id ?? '',
-              cabinetId: row.cabinetId ?? row.cabinet?.id ?? '',
-              weightG: toCleanDecimalInput(row.weightG),
-              quantity: row.quantity,
-              sellPrice: toCleanDecimalInput(row.sellPrice),
-            },
-          ];
+        ? row.lines.map((l) => {
+            const itemId = l.goldItemId ?? l.goldItem?.id ?? '';
+            const cleanW = toCleanDecimalInput(l.weightG);
+            const matchedSku = findMatchingSku(skus, itemId, cleanW);
+            return {
+              goldSkuId: matchedSku?.id ?? '',
+              goldItemId: itemId,
+              cabinetId: l.cabinetId ?? l.cabinet?.id ?? row.cabinetId ?? '',
+              weightG: cleanW,
+              quantity: l.quantity,
+              sellPrice: toCleanDecimalInput(l.sellPrice),
+            };
+          })
+        : (() => {
+            const itemId = row.goldItemId ?? row.goldItem?.id ?? '';
+            const cleanW = toCleanDecimalInput(row.weightG);
+            const matchedSku = findMatchingSku(skus, itemId, cleanW);
+            return [
+              {
+                goldSkuId: matchedSku?.id ?? '',
+                goldItemId: itemId,
+                cabinetId: row.cabinetId ?? row.cabinet?.id ?? '',
+                weightG: cleanW,
+                quantity: row.quantity,
+                sellPrice: toCleanDecimalInput(row.sellPrice),
+              },
+            ];
+          })();
 
     setEditingId(row.id);
     setPhone(row.customer.phone);
@@ -355,18 +497,11 @@ export default function CreditPage() {
     return calcCreditReceiptSummary(payments, cleanDownPayment, rates);
   }, [downPaymentValid, isZeroDownPayment, payments, cleanDownPayment, rates]);
 
-  const instalmentCheck = useMemo(() => {
-    if (!instalment) return { ok: false, error: null };
-    return validateCreditReceipts(instalmentPayments, instalment.outstanding, rates, {
-      allowEmptyWhenZero: false,
-      requireCoverOwed: false,
-    });
-  }, [instalment, instalmentPayments, rates]);
-
-  const instalmentSummary = useMemo(() => {
-    if (!instalment) return null;
-    return calcCreditReceiptSummary(instalmentPayments, instalment.outstanding, rates);
-  }, [instalment, instalmentPayments, rates]);
+  const downChangeWalletError = useWalletChangeFundsError(
+    downReceiptSummary?.changeLak ?? '0',
+    showForm && !isZeroDownPayment && downReceiptCheck.ok,
+    'ເງິນທອນສິນເຊື່ອ (LAK)',
+  );
 
   const saveMutation = useMutation({
     mutationFn: () => {
@@ -395,24 +530,6 @@ export default function CreditPage() {
       setFormError(detail);
       toast.error('ບໍ່ສຳເລັດ', detail);
       if (e instanceof ApiError && e.status === 409) invalidate(false);
-    },
-  });
-
-  const receiveMutation = useMutation({
-    mutationFn: (credit: CreditRow) =>
-      creditApi.addReceipt(credit.id, paymentPayload(instalmentPayments)),
-    onSuccess: () => {
-      toast.success('ດຳເນີນການສຳເລັດ');
-      setInstalment(null);
-      setInstalmentPayments(newPaymentLines());
-      setInstalmentError(null);
-      invalidate(true);
-    },
-    onError: (e) => {
-      const detail = e instanceof ApiError ? e.message : 'ຮັບເງິນບໍ່ສຳເລັດ';
-      setInstalmentError(detail);
-      toast.error('ບໍ່ສຳເລັດ', detail);
-      if (e instanceof ApiError && e.status === 409) invalidate(true);
     },
   });
 
@@ -454,7 +571,8 @@ export default function CreditPage() {
     phoneValid &&
     allLinesValid &&
     outstanding !== null &&
-    downReceiptCheck.ok;
+    downReceiptCheck.ok &&
+    !downChangeWalletError;
 
   const detailRow: CreditDetail | CreditRow | null = viewedDetail ?? viewingRow;
 
@@ -490,11 +608,12 @@ export default function CreditPage() {
       {shiftFailed && <QueryErrorNotice error={shiftError} onRetry={() => void refetchShift()} />}
       {!shiftFailed && !hasOpenShift && (
         <div role="status" className="notice status-warning text-sm">
-          ກະຍັງບໍ່ໄດ້ເປີດ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນສ້າງລາຍການສິນເຊື່ອ ຫຼື ຮັບຄ່າງວດ
+          ກະຍັງບໍ່ໄດ້ເປີດ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນສ້າງລາຍການສິນເຊື່ອ
         </div>
       )}
 
-      {goldItemsFailed && <QueryErrorNotice error={goldItemsError} onRetry={() => void refetchGoldItems()} />}
+      {skusFailed && <QueryErrorNotice error={skusError} onRetry={() => void refetchSkus()} />}
+      {pricingFailed && <QueryErrorNotice error={pricingError} onRetry={() => void refetchPricing()} />}
       {cabinetsFailed && <QueryErrorNotice error={cabinetsError} onRetry={() => void refetchCabinets()} />}
       {ratesFailed && <QueryErrorNotice error={ratesError} onRetry={() => void refetchRates()} />}
 
@@ -521,7 +640,7 @@ export default function CreditPage() {
                 label={`ຄຳ ${readyLines.length}/${lines.length} ແຖວ`}
               />
               <ReadinessPill
-                ok={downPaymentValid && !downExceedsSell && downReceiptCheck.ok}
+                ok={downPaymentValid && !downExceedsSell && downReceiptCheck.ok && !downChangeWalletError}
                 label={isZeroDownPayment ? 'ບໍ່ດາວ (0 LAK)' : 'ຮັບເງິນວາງດາວ'}
               />
             </div>
@@ -715,6 +834,12 @@ export default function CreditPage() {
                   const cleanW = clean(line.weightG);
                   const bahtText = isPositive(cleanW) ? gramsToBaht(cleanW) : null;
                   const cleanSp = clean(line.sellPrice);
+                  const selectedSku = line.goldSkuId ? skuById.get(line.goldSkuId) : undefined;
+                  const productUnitSell = resolveProductSellPricePerPiece(
+                    pricing,
+                    categoryForSku(selectedSku),
+                    line.weightG,
+                  );
 
                   return (
                     <div
@@ -746,24 +871,44 @@ export default function CreditPage() {
                         </div>
                       </div>
 
-                      {/* Row 1: Gold Item & Cabinet (Both Required) */}
+                      {/* Row 1: SKU & Cabinet (Both Required) */}
                       <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <div>
-                          <label className="label text-xs" htmlFor={`line-gold-${i}`}>
-                            ລາຍການຄຳ <span className="text-danger">*</span>
+                          <label className="label text-xs" htmlFor={`line-sku-${i}`}>
+                            ລາຍການ SKU <span className="text-danger">*</span>
                           </label>
-                          <select
-                            id={`line-gold-${i}`}
-                            required
-                            className="input cursor-pointer"
-                            value={line.goldItemId}
-                            onChange={(e) => setLine(i, { goldItemId: e.target.value })}
-                          >
-                            <option value="">— ເລືອກລາຍການຄຳ —</option>
-                            {goldItems.map((it) => (
-                              <option key={it.id} value={it.id}>{it.nameLo}</option>
-                            ))}
-                          </select>
+                          <SkuCombobox
+                            id={`line-sku-${i}`}
+                            ariaLabel="ລາຍການ SKU"
+                            value={line.goldSkuId}
+                            options={skus}
+                            loading={skusLoading}
+                            onSelect={(selected) => {
+                              if (!selected) {
+                                setLine(i, {
+                                  goldSkuId: '',
+                                  goldItemId: '',
+                                  weightG: '',
+                                  sellPrice: '',
+                                });
+                                return;
+                              }
+                              const sku = skuById.get(selected.id);
+                              if (!sku) return;
+                              const nextWeight = toCleanDecimalInput(sku.weightG);
+                              const unitSell = resolveProductSellPricePerPiece(
+                                pricing,
+                                categoryForSku(sku),
+                                nextWeight,
+                              );
+                              setLine(i, {
+                                goldSkuId: sku.id,
+                                goldItemId: sku.goldItemId,
+                                weightG: nextWeight,
+                                sellPrice: unitSell ? unitSell.mul(line.quantity).toFixed(0) : '',
+                              });
+                            }}
+                          />
                         </div>
 
                         <div>
@@ -799,12 +944,14 @@ export default function CreditPage() {
                             )}
                           </div>
                           <NumberInput
-                            decimals={4}
+                            decimals={2}
                             id={`line-weight-${i}`}
-                            className="input num font-semibold"
-                            placeholder="0.0000"
+                            readOnly
+                            aria-readonly="true"
+                            className="input num font-semibold bg-recessed text-fg-strong cursor-not-allowed select-none"
+                            placeholder="0.00"
                             value={line.weightG}
-                            onValueChange={(v) => setLine(i, { weightG: v })}
+                            onValueChange={() => {}}
                           />
                         </div>
 
@@ -819,25 +966,55 @@ export default function CreditPage() {
                             min={1}
                             step={1}
                             value={line.quantity}
-                            onChange={(e) =>
-                              setLine(i, { quantity: Math.max(1, Math.trunc(Number(e.target.value) || 1)) })
-                            }
+                            onChange={(e) => {
+                              const nextQty = Math.max(1, Math.trunc(Number(e.target.value) || 1));
+                              const unitSell = resolveProductSellPricePerPiece(
+                                pricing,
+                                categoryForSku(selectedSku),
+                                line.weightG,
+                              );
+                              setLine(i, {
+                                quantity: nextQty,
+                                sellPrice: unitSell ? unitSell.mul(nextQty).toFixed(0) : '',
+                              });
+                            }}
                           />
                         </div>
 
                         <div className="sm:col-span-5">
-                          <label className="label mb-1 text-xs" htmlFor={`line-sell-${i}`}>
-                            ລາຄາຂາຍແຖວນີ້ (LAK) <span className="text-danger">*</span>
-                          </label>
+                          <div className="mb-1 flex items-center justify-between gap-1">
+                            <label className="label mb-0 text-xs" htmlFor={`line-sell-${i}`}>
+                              ລາຄາຂາຍແຖວນີ້ (LAK) <span className="text-danger">*</span>
+                            </label>
+                            {productUnitSell !== null && (
+                              <span className="num text-[10px] font-semibold text-gold">
+                                {line.quantity > 1
+                                  ? `${formatLak(productUnitSell.toFixed(0))} × ${line.quantity}`
+                                  : 'ອີງຕາມ Product'}
+                              </span>
+                            )}
+                          </div>
                           <NumberInput
                             decimals={0}
                             id={`line-sell-${i}`}
-                            className="input num font-semibold"
+                            readOnly
+                            aria-readonly="true"
+                            className="input num font-semibold bg-recessed text-fg-strong cursor-not-allowed select-none"
                             placeholder="0"
                             unit="LAK"
                             value={line.sellPrice}
-                            onValueChange={(v) => setLine(i, { sellPrice: v })}
+                            onValueChange={() => {}}
                           />
+                          {isPositive(cleanW) && !pricing && (
+                            <p className="mt-1 text-[10px] text-warning">
+                              ຍັງບໍ່ມີລາຄາໃນ Product — ກະລຸນາຕັ້ງລາຄາ Product ກ່ອນ
+                            </p>
+                          )}
+                          {isPositive(cleanW) && pricing && productUnitSell === null && (
+                            <p className="mt-1 text-[10px] text-warning">
+                              ນ້ຳໜັກບໍ່ກົງຂັ້ນລາຄາໃນ Product
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -847,7 +1024,7 @@ export default function CreditPage() {
 
               {!allLinesValid && readyLines.length > 0 && (
                 <div className="notice status-warning shrink-0 text-xs">
-                  ມີແຖວທີ່ຍັງປ້ອນຂໍ້ມູນບໍ່ຄົບ — ກະລຸນາເລືອກລາຍການຄຳ, ຕູ້ເຄື່ອງ, ນ້ຳໜັກ ແລະ ລາຄາຂາຍໃຫ້ຄົບທຸກແຖວ
+                  ມີແຖວທີ່ຍັງປ້ອນຂໍ້ມູນບໍ່ຄົບ — ກະລຸນາເລືອກລາຍການ SKU, ຕູ້ເຄື່ອງ, ນ້ຳໜັກ ແລະ ລາຄາຂາຍໃຫ້ຄົບທຸກແຖວ
                 </div>
               )}
 
@@ -974,8 +1151,8 @@ export default function CreditPage() {
 
                   {rates && (
                     <div className="num flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
-                      <span className="badge recessed">1 THB = {formatLak(rates.thbSellRate)}</span>
-                      <span className="badge recessed">1 USD = {formatLak(rates.usdSellRate)}</span>
+                      <span className="badge recessed">1 THB = {formatRate(rates.thbSellRate)}</span>
+                      <span className="badge recessed">1 USD = {formatRate(rates.usdSellRate)}</span>
                     </div>
                   )}
                 </div>
@@ -992,6 +1169,7 @@ export default function CreditPage() {
                       onChange={setPayments}
                       owedLak={cleanDownPayment || '0'}
                       direction="in"
+                      cashSource="wallet"
                       disallowLakOverpay
                       changeLimits={CREDIT_CHANGE_LIMITS}
                       labelLo="ຊ່ອງທາງຮັບເງິນ (Price Rate Sell)"
@@ -1060,7 +1238,6 @@ export default function CreditPage() {
             >
               <option value="">ທຸກສະຖານະ</option>
               <option value="PENDING">{STATUS_LABEL.PENDING.lo}</option>
-              <option value="APPROVED">{STATUS_LABEL.APPROVED.lo}</option>
               <option value="COMPLETED">{STATUS_LABEL.COMPLETED.lo}</option>
               <option value="REJECTED">{STATUS_LABEL.REJECTED.lo}</option>
               <option value="CANCELLED">{STATUS_LABEL.CANCELLED.lo}</option>
@@ -1135,21 +1312,7 @@ export default function CreditPage() {
                     <td className="text-muted">{row.updatedBy ?? '—'}</td>
                     <td className="text-right">
                       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
-                        {row.status === 'APPROVED' && Number(row.outstanding) > 0 && canReceive && (
-                          <button
-                            type="button"
-                            className="btn-primary !h-8 !min-h-0 cursor-pointer !px-3 text-xs"
-                            disabled={!hasOpenShift}
-                            onClick={() => {
-                              setInstalment(row);
-                              setInstalmentPayments(newPaymentLines());
-                              setInstalmentError(null);
-                            }}
-                          >
-                            ຮັບຄ່າງວດ
-                          </button>
-                        )}
-                        <div className="ml-0.5 flex items-center gap-0.5 border-l border-line/60 pl-1.5">
+                        <div className="flex items-center gap-0.5">
                           <button
                             type="button"
                             className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-line/40 hover:text-fg"
@@ -1176,7 +1339,7 @@ export default function CreditPage() {
                               </svg>
                             </button>
                           )}
-                          {row.status === 'PENDING' && (canAct || canReceive) && (
+                          {row.status === 'PENDING' && (canAct || canCancelAsPayment) && (
                             <button
                               type="button"
                               className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-danger transition-colors hover:bg-[var(--danger-bg)]"
@@ -1228,106 +1391,6 @@ export default function CreditPage() {
         <Pagination {...pager} />
       </div>
 
-      {/* ── Dialog ຮັບຄ່າງວດ ── */}
-      <Dialog
-        open={Boolean(instalment)}
-        onClose={() => {
-          if (receiveMutation.isPending) return;
-          setInstalment(null);
-          setInstalmentPayments(newPaymentLines());
-          setInstalmentError(null);
-        }}
-        title={`ຮັບຄ່າງວດ — ${instalment?.code ?? ''}`}
-        subtitle={
-          instalment
-            ? `ເບີໂທ ${instalment.customer.phone} · ຄ້າງຮັບ ${formatLak(instalment.outstanding)} LAK`
-            : undefined
-        }
-        size="lg"
-        footer={
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="btn-secondary cursor-pointer"
-              disabled={receiveMutation.isPending}
-              onClick={() => {
-                setInstalment(null);
-                setInstalmentPayments(newPaymentLines());
-                setInstalmentError(null);
-              }}
-            >
-              ຍົກເລີກ
-            </button>
-            <button
-              type="button"
-              className="btn-primary cursor-pointer"
-              disabled={!hasOpenShift || !instalmentCheck.ok || receiveMutation.isPending}
-              onClick={() => instalment && receiveMutation.mutate(instalment)}
-            >
-              {receiveMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ຢືນຢັນຮັບເງິນ'}
-            </button>
-          </div>
-        }
-      >
-        {instalment && (
-          <div className="space-y-4">
-            <MultiPayment
-              lines={instalmentPayments}
-              onChange={setInstalmentPayments}
-              owedLak={instalment.outstanding}
-              direction="in"
-              disallowLakOverpay
-              partialAllowed
-              changeLimits={CREDIT_CHANGE_LIMITS}
-              labelLo="ຮັບຄ່າງວດ (ສົດ / ໂອນ, ຫຼາຍສະກຸນເງິນ — ຈ່າຍບາງສ່ວນ ຫຼື ປິດຍອດໄດ້)"
-            />
-
-            {instalmentSummary && Number(instalmentSummary.totalLak) > 0 && (
-              <div className="recessed grid grid-cols-3 gap-2 rounded-xl p-3 text-xs">
-                <div>
-                  <span className="block text-[11px] text-muted">ຕັດຍອດໜີ້ງວດນີ້</span>
-                  <span className="num font-semibold text-fg-strong">
-                    {formatLak(instalmentSummary.appliedLak)} LAK
-                  </span>
-                </div>
-                <div className="border-l border-[var(--row-line)] pl-2.5">
-                  <span className="block text-[11px] text-muted">ເງິນທອນ (LAK)</span>
-                  <span className="num font-semibold text-fg-strong">
-                    {formatLak(instalmentSummary.changeLak)} LAK
-                  </span>
-                </div>
-                <div className="border-l border-[var(--row-line)] pl-2.5">
-                  <span className="block text-[11px] text-muted">ຄ້າງຫຼັງງວດນີ້</span>
-                  <span
-                    className={`num font-semibold ${
-                      Number(instalmentSummary.remainingLak) === 0 ? 'text-success' : 'text-gold'
-                    }`}
-                  >
-                    {Number(instalmentSummary.remainingLak) === 0
-                      ? 'ຊຳຣະຄົບ (0 LAK)'
-                      : `${formatLak(instalmentSummary.remainingLak)} LAK`}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <p className="text-xs text-muted">
-              ເງິນທອນຈາກ THB ບໍ່ເກີນ 1,000 THB, ຈາກ USD ບໍ່ເກີນ 100 USD
-            </p>
-            {instalmentCheck.error && (
-              <div role="alert" className="notice status-danger text-xs">
-                {instalmentCheck.error}
-              </div>
-            )}
-            {instalmentError && (
-              <div role="alert" className="notice status-danger text-xs">
-                {instalmentError}
-              </div>
-            )}
-          </div>
-        )}
-      </Dialog>
-
       {/* ── Dialog ລາຍລະອຽດສິນເຊື່ອ (Pop-up Modal) ── */}
       <Dialog
         open={Boolean(detailRow)}
@@ -1363,25 +1426,6 @@ export default function CreditPage() {
                   ແກ້ໄຂ
                 </button>
               )}
-              {detailRow &&
-                detailRow.status === 'APPROVED' &&
-                Number(detailRow.outstanding) > 0 &&
-                canReceive && (
-                  <button
-                    type="button"
-                    className="btn-primary cursor-pointer"
-                    disabled={!hasOpenShift}
-                    onClick={() => {
-                      const target = detailRow;
-                      setViewingRow(null);
-                      setInstalment(target);
-                      setInstalmentPayments(newPaymentLines());
-                      setInstalmentError(null);
-                    }}
-                  >
-                    ຮັບຄ່າງວດ
-                  </button>
-                )}
               <button type="button" className="btn-secondary cursor-pointer" onClick={() => setViewingRow(null)}>
                 ປິດ
               </button>

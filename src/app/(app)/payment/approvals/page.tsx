@@ -12,6 +12,7 @@ import { StatCard } from '@/components/stat-card';
 import { useRealtime } from '@/lib/realtime';
 import { today, type PagedResult } from '@/components/date-range';
 import { creditApi, creditKeys, type CreditRow } from '@/services/credit.service';
+import { ApprovalHistoryTab } from './approval-history-tab';
 
 /**
  * ຄິວລໍຖ້າອະນຸມັດ ບໍ່ຄວນຫາຍຕອນຂຶ້ນມື້ໃໝ່.
@@ -231,6 +232,7 @@ function PaymentLegsSummary({
 export default function PaymentApprovalsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const [activeTab, setActiveTab] = useState<'QUEUE' | 'HISTORY'>('QUEUE');
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -275,6 +277,7 @@ export default function PaymentApprovalsPage() {
   const creditRows = credits.data?.rows ?? [];
 
   const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['approvals'] });
     void queryClient.invalidateQueries({ queryKey: ['buyback'] });
     void queryClient.invalidateQueries({ queryKey: ['exchange'] });
     void queryClient.invalidateQueries({ queryKey: ['credit'] });
@@ -382,11 +385,38 @@ export default function PaymentApprovalsPage() {
   return (
     <div className="space-y-6">
       <PageHead
-        title="ລາຍການລໍຖ້າ Approve"
+        title={activeTab === 'QUEUE' ? 'ລາຍການລໍຖ້າ Approve' : 'ປະຫວັດ Approve'}
         subtitle="Buyback, ປ່ຽນເປັນເງິນ ແລະ ສິນເຊື່ອ ທີ່ຜູ້ປະເມີນສ້າງໄວ້ (TOR §4.2)"
+        actions={
+          <div className="seg" role="tablist" aria-label="ມຸມມອງການ Approve">
+            <button
+              type="button"
+              role="tab"
+              className="seg-btn"
+              aria-selected={activeTab === 'QUEUE'}
+              onClick={() => setActiveTab('QUEUE')}
+            >
+              ລໍຖ້າ Approve
+              {total > 0 && <span className="seg-count">{total}</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className="seg-btn"
+              aria-selected={activeTab === 'HISTORY'}
+              onClick={() => setActiveTab('HISTORY')}
+            >
+              ປະຫວັດ Approve
+            </button>
+          </div>
+        }
       />
 
-      {walletQuery.isError && <QueryErrorNotice error={walletQuery.error} onRetry={() => void walletQuery.refetch()} />}
+      {activeTab === 'HISTORY' ? (
+        <ApprovalHistoryTab />
+      ) : (
+        <>
+          {walletQuery.isError && <QueryErrorNotice error={walletQuery.error} onRetry={() => void walletQuery.refetch()} />}
       {bankBalancesQuery.isError && (
         <QueryErrorNotice error={bankBalancesQuery.error} onRetry={() => void bankBalancesQuery.refetch()} />
       )}
@@ -649,6 +679,8 @@ export default function PaymentApprovalsPage() {
           </div>
         )}
       </Dialog>
+        </>
+      )}
     </div>
   );
 }
