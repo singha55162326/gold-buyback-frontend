@@ -25,6 +25,7 @@ import { Dialog } from '@/components/dialog';
 import { SkuCombobox } from '@/components/sku-combobox';
 import { useRealtimeInvalidate } from '@/lib/realtime';
 import {
+  dec,
   deriveOldStandardWeight,
   resolveCashLakSettlement,
   splitWeightIntoExchangeTiers,
@@ -72,6 +73,7 @@ interface Preview {
   shopBuybackPrice: string;
   totalPayable: string;
   isBalanced: boolean;
+  newExceedsActualOld?: boolean;
   difference: string;
   messageLo: string | null;
   newLines?: Array<{ humpFee: string; barConvertFee: string; patternFee: string }>;
@@ -168,6 +170,17 @@ const emptyRemaining = (): RemainingLine => ({
 });
 
 const qty = (value: string) => Math.max(1, Math.trunc(Number(value) || 0) || 1);
+
+const safeDec = (value: string) => {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === '.') return dec(0);
+  try {
+    const d = dec(trimmed);
+    return d.isFinite() ? d : dec(0);
+  } catch {
+    return dec(0);
+  }
+};
 
 const isOldLineReady = (l: OldLine) =>
   Boolean(l.goldTypeId && Number(l.weightG) > 0 && Number(l.standardWeightG) > 0);
@@ -603,14 +616,26 @@ export default function ExchangePage() {
     () => oldLines.reduce((s, l) => s + (Number(l.standardWeightG) || 0) * qty(l.quantity), 0),
     [oldLines],
   );
-  const newWeightSum = useMemo(
-    () => newLines.reduce((s, l) => s + (Number(l.weightG) || 0) * qty(l.quantity), 0),
+  const oldActualWeightSumDec = useMemo(
+    () => oldLines.reduce((s, l) => s.plus(safeDec(l.weightG).mul(qty(l.quantity))), dec(0)),
+    [oldLines],
+  );
+  const newWeightSumDec = useMemo(
+    () => newLines.reduce((s, l) => s.plus(safeDec(l.weightG).mul(qty(l.quantity))), dec(0)),
     [newLines],
   );
+  const newWeightSum = newWeightSumDec.toNumber();
   const remainingWeightSum = useMemo(
     () => remainingLines.reduce((s, l) => s + (Number(l.weightG) || 0) * qty(l.quantity), 0),
     [remainingLines],
   );
+  const newExceedsActualOld =
+    (oldActualWeightSumDec.gt(0) && newWeightSumDec.gt(oldActualWeightSumDec)) ||
+    preview?.newExceedsActualOld === true;
+  const newExceedsActualOldAmount =
+    oldActualWeightSumDec.gt(0) && newWeightSumDec.gt(oldActualWeightSumDec)
+      ? trimTrailingZeros(newWeightSumDec.minus(oldActualWeightSumDec).toDecimalPlaces(4).toFixed())
+      : null;
   const differenceNum = preview ? Number(preview.difference) : 0;
 
   useScrollOnAdd(oldLines.length, scrollOldRef, oldListRef, 'old-type');
@@ -671,6 +696,7 @@ export default function ExchangePage() {
     hasOpenShift &&
     phoneValid &&
     allLinesValid &&
+    !newExceedsActualOld &&
     !isPreviewing &&
     preview?.isBalanced === true &&
     paymentReady;
@@ -728,7 +754,7 @@ export default function ExchangePage() {
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <StatusPill ok={hasOpenShift} label={hasOpenShift ? 'ກະເປີດຢູ່' : 'ຍັງບໍ່ເປີດກະ'} />
               <StatusPill ok={phoneValid} label={`ເບີໂທ ${phone.length}/8`} />
-              <StatusPill ok={allLinesValid && preview?.isBalanced === true} label="ນ້ຳໜັກສົມດຸນ" />
+              <StatusPill ok={!newExceedsActualOld && allLinesValid && preview?.isBalanced === true} label="ນ້ຳໜັກສົມດຸນ" />
               <StatusPill ok={paymentReady} label="ການຈ່າຍເງິນ" />
             </div>
 
@@ -749,7 +775,11 @@ export default function ExchangePage() {
                 <button
                   type="button"
                   className="btn-primary min-w-[150px] cursor-pointer"
-                  onClick={() => setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
+                  disabled={step === 2 && newExceedsActualOld}
+                  onClick={() => {
+                    if (step === 2 && newExceedsActualOld) return;
+                    setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
+                  }}
                 >
                   ຖັດໄປ →
                 </button>
@@ -793,21 +823,21 @@ export default function ExchangePage() {
                       num: 2 as const,
                       title: 'ລາຍການຄຳໃໝ່',
                       meta: `${newLines.length} ແຖວ · ${formatWeight(String(newWeightSum))} g`,
-                      done: allNewValid && (newLines.length > 0 || remainingLines.length > 0),
-                      warn: false,
+                      done: !newExceedsActualOld && allNewValid && (newLines.length > 0 || remainingLines.length > 0),
+                      warn: newExceedsActualOld,
                     },
                     {
                       num: 3 as const,
                       title: 'ຄຳເກົ່າຄົງເຫຼືອ',
                       meta: `${remainingLines.length} ແຖວ · ${formatWeight(String(remainingWeightSum))} g`,
-                      done: preview?.isBalanced === true && (remainingLines.length > 0 || differenceNum === 0),
-                      warn: differenceNum > 0,
+                      done: !newExceedsActualOld && preview?.isBalanced === true && (remainingLines.length > 0 || differenceNum === 0),
+                      warn: !newExceedsActualOld && differenceNum > 0,
                     },
                     {
                       num: 4 as const,
                       title: 'ສະຫຼຸບ & ຈ່າຍເງິນ',
                       meta: preview ? `${formatLak(String(Math.abs(payableNum)))} LAK` : 'ລໍຖ້າຄຳນວນ',
-                      done: preview?.isBalanced === true && paymentReady,
+                      done: !newExceedsActualOld && preview?.isBalanced === true && paymentReady,
                       warn: false,
                     },
                   ] as const
@@ -867,6 +897,9 @@ export default function ExchangePage() {
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="text-muted">
+                  ຄຳເກົ່າຈິງ: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.actualOldWeightG)} g` : `${formatWeight(oldActualWeightSumDec.toFixed())} g`}</strong>
+                </span>
+                <span className="text-muted">
                   ເກນເກົ່າ: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.standardOldWeightG)} g` : `${formatWeight(String(oldStdWeightSum))} g`}</strong>
                 </span>
                 <span className="text-muted">
@@ -875,7 +908,11 @@ export default function ExchangePage() {
                 <span className="text-muted">
                   ຄົງເຫຼືອ: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.totalRemainingWeightG)} g` : `${formatWeight(String(remainingWeightSum))} g`}</strong>
                 </span>
-                {preview && (
+                {newExceedsActualOld ? (
+                  <span className="status-danger">
+                    ຄຳໃໝ່ເກີນຄຳເກົ່າ{newExceedsActualOldAmount ? ` ${newExceedsActualOldAmount} g` : ''}
+                  </span>
+                ) : preview && (
                   <span className={preview.isBalanced ? 'status-success' : 'status-danger'}>
                     {preview.isBalanced
                       ? 'ສົມດຸນ'
@@ -1170,6 +1207,12 @@ export default function ExchangePage() {
                   </button>
                 </div>
 
+                {newExceedsActualOld && (
+                  <div role="alert" className="notice status-danger text-xs">
+                    ນ້ຳໜັກລວມຄຳໃໝ່ (<strong className="num">{formatWeight(newWeightSumDec.toFixed())} g</strong>) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (<strong className="num">{formatWeight(oldActualWeightSumDec.toFixed())} g</strong>) — ນ້ຳໜັກຄຳໃໝ່ຕ້ອງບໍ່ເກີນຄຳເກົ່າ ຈຶ່ງຈະໄປຂັ້ນຕອນຕໍ່ໄປໄດ້
+                  </div>
+                )}
+
                 {newLines.length === 0 ? (
                   <div className="recessed flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
                     <p className="text-sm text-muted">ບໍ່ມີລາຍການຄຳໃໝ່ (ປ່ຽນຄຳເກົ່າເປັນເງິນທັງໝົດ)</p>
@@ -1349,7 +1392,13 @@ export default function ExchangePage() {
                   </button>
                 </div>
 
-                {differenceNum > 0 && (
+                {newExceedsActualOld && (
+                  <div role="alert" className="notice status-danger text-xs">
+                    ນ້ຳໜັກລວມຄຳໃໝ່ (<strong className="num">{formatWeight(newWeightSumDec.toFixed())} g</strong>) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (<strong className="num">{formatWeight(oldActualWeightSumDec.toFixed())} g</strong>) — ກະລຸນາກັບໄປຫຼຸດນ້ຳໜັກຄຳໃໝ່ໃນຂັ້ນຕອນທີ 2
+                  </div>
+                )}
+
+                {!newExceedsActualOld && differenceNum > 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-active)] bg-[var(--gold-tint)] px-4 py-3 text-xs">
                     <span className="text-fg">
                       ຍັງມີນ້ຳໜັກຄົງເຫຼືອ <strong className="num text-gold">{formatWeight(preview!.difference)} g</strong> ທີ່ຍັງບໍ່ທັນໄດ້ບັນທຶກ
@@ -1566,24 +1615,26 @@ export default function ExchangePage() {
                   className={`notice flex flex-wrap items-center justify-between gap-2 text-xs ${
                     !preview
                       ? 'recessed border border-line text-muted'
-                      : preview.isBalanced
+                      : !newExceedsActualOld && preview.isBalanced
                         ? 'status-success'
                         : 'status-danger'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
-                    {preview?.isBalanced && (
+                    {!newExceedsActualOld && preview?.isBalanced && (
                       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M20 6L9 17l-5-5" />
                       </svg>
                     )}
                     {!preview
                       ? 'ກະລຸນາປ້ອນລາຍການຄຳເກົ່າໃນຂັ້ນຕອນທີ 1'
-                      : preview.isBalanced
-                        ? 'ນ້ຳໜັກສົມດຸນ — ບັນທຶກໄດ້'
-                        : preview.messageLo}
+                      : newExceedsActualOld && !preview.newExceedsActualOld
+                        ? `ນ້ຳໜັກລວມຄຳໃໝ່ (${formatWeight(newWeightSumDec.toFixed())} g) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (${formatWeight(oldActualWeightSumDec.toFixed())} g) — ນ້ຳໜັກຄຳໃໝ່ຕ້ອງບໍ່ເກີນຄຳເກົ່າ`
+                        : preview.isBalanced
+                          ? 'ນ້ຳໜັກສົມດຸນ — ບັນທຶກໄດ້'
+                          : preview.messageLo}
                   </span>
-                  {differenceNum > 0 && (
+                  {!newExceedsActualOld && differenceNum > 0 && (
                     <button
                       type="button"
                       onClick={fillRemainingDifference}

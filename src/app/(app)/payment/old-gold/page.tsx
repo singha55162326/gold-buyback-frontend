@@ -277,7 +277,11 @@ export default function OldGoldPage() {
       new Map(
         summary.map((r) => [
           r.goldTypeId,
-          d(r.weightG).gt(0) ? d(r.averagePerGram) : d(r.receivedAveragePerGram),
+          d(r.productBuyback1Baht).gt(0)
+            ? d(r.productBuyback1Baht).div(15)
+            : d(r.weightG).gt(0)
+              ? d(r.averagePerGram)
+              : d(r.receivedAveragePerGram),
         ]),
       ),
     [summary],
@@ -286,6 +290,12 @@ export default function OldGoldPage() {
     if (out.lte(0)) return dec(0);
     const row = summaryByType.get(goldTypeId);
     if (!row) return dec(0);
+    const bahtPrice = d(row.productBuyback1Baht);
+    if (bahtPrice.gt(0)) {
+      return out.div(15).mul(bahtPrice);
+    }
+    const productRate = d(row.productBuybackPerGram);
+    if (productRate.gt(0)) return out.mul(productRate);
     const remG = d(row.weightG);
     const remPaid = d(row.totalPaid);
     if (remG.gt(0)) {
@@ -745,8 +755,8 @@ export default function OldGoldPage() {
         <details className="card p-4 text-xs text-muted">
           <summary className="cursor-pointer text-sm font-medium text-gold">ວິທີຄິດໄລ່</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>ນ້ຳໜັກຮັບມາ (①) = ນ້ຳໜັກ Buyback + (ນ້ຳໜັກຄຳເກົ່າ − ນ້ຳໜັກຄຳໃໝ່ທີ່ລູກຄ້າປ່ຽນອອກ)</li>
-            <li>ຕົ້ນທຶນ = ຍອດເງິນທີ່ຈ່າຍໃຫ້ລູກຄ້າຕົວຈິງ (ຫຼັງຫັກເງິນທອນ/ຍອດຄ້າງຈ່າຍ; ການປ່ຽນທີ່ລູກຄ້າຈ່າຍຄ່າທຳນຽມໃຫ້ຮ້ານ = 0)</li>
+            <li>ນ້ຳໜັກຮັບມາ (①) = ນ້ຳໜັກ Buyback + ນ້ຳໜັກຄຳເກົ່າທັງໝົດຈາກການປ່ຽນເປັນເງິນ</li>
+            <li>ຕົ້ນທຶນ (ຄຳດີ / ຄຳຫຍຸບ / ຄຳແທ່ງ) = (ນ້ຳໜັກ ÷ 15) × ລາຄາຊື້ຄືນ/1ບາດ ຈາກໜ້າ Products · ຄຳຕົ້ມ = ຍອດທີ່ຈ່າຍຈິງຕາມ %ຄຳ</li>
             <li>ສະເລ່ຍ/g = ຕົ້ນທຶນ ÷ ນ້ຳໜັກ · ສະເລ່ຍ/ບາດ = ສະເລ່ຍ/g × 15</li>
             <li>ນ້ຳໜັກຄົງເຫຼືອຫຼັງມອບ = ນ້ຳໜັກຮັບຈາກຜູ້ປະເມີນ − ນ້ຳໜັກລວມທີ່ມອບເຂົ້າສາງ (ຄຳດີ/ຫຍຸບ/ແທ່ງ ໃຊ້ “ນ້ຳໜັກລວມອອກ”, ຄຳຕົ້ມ ໃຊ້ນ້ຳໜັກລາຍການ)</li>
             <li>ຕົ້ນທຶນຄົງເຫຼືອ = ຕົ້ນທຶນ (①) − ຕົ້ນທຶນເຂົ້າສາງ</li>

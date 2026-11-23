@@ -32,7 +32,12 @@ export interface SummaryRow {
   averagePerBaht: string | null;
   averageMessageLo: string | null;
   quantity: number;
+  /** ນ້ຳໜັກຄຳໃໝ່ທີ່ຈ່າຍອອກໃນການປ່ຽນ — ໄວ້ໃຫ້ລາຍງານອື່ນໃຊ້. */
   newWeightG: string;
+  /** ລາຄາຊື້ຄືນ 1 ບາດ ຈາກ /admin/products. */
+  productBuyback1Baht?: string;
+  /** ລາຄາຊື້ຄືນ/g ຈາກ /admin/products (ລາຄາຊື້ຄືນ 1 ບາດ ÷ 15). */
+  productBuybackPerGram?: string;
 }
 
 /** ລາຍການ Buyback ຄຳຕົ້ມ ທີ່ຮັບຊື້ຄືນແລ້ວ ແຕ່ຍັງບໍ່ໄດ້ມອບເຂົ້າສາງ. */
