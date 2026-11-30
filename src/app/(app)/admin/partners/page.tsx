@@ -18,6 +18,7 @@ interface Partner {
   type: PartnerType;
   direction: 'IN' | 'OUT' | 'BOTH';
   tracksGoldApAr: boolean;
+  tracksCashApAr: boolean;
   /** ຜູ້ບັນທຶກ — ອ່ານຈາກ Audit Log ຢູ່ server. */
   createdBy: string;
 }
@@ -69,6 +70,7 @@ export default function PartnersPage() {
   const [type, setType] = useState<PartnerType>('SMITH');
   const [direction, setDirection] = useState<Partner['direction']>('BOTH');
   const [tracksGoldApAr, setTracksGoldApAr] = useState(true);
+  const [tracksCashApAr, setTracksCashApAr] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const { data: rows = [], isError: rowsFailed, error: rowsError, refetch: refetchRows } = useQuery({
@@ -79,13 +81,14 @@ export default function PartnersPage() {
   const create = useMutation({
     mutationFn: () =>
       // ລະຫັດອອກອັດຕະໂນມັດຈາກ server.
-      api.post('/catalog/partners', { nameLo, type, direction, tracksGoldApAr }),
+      api.post('/catalog/partners', { nameLo, type, direction, tracksGoldApAr, tracksCashApAr }),
     onSuccess: () => {
       toast.success('ດຳເນີນການສຳເລັດ');
       setNameLo('');
       setType('SMITH');
       setDirection('BOTH');
       setTracksGoldApAr(true);
+      setTracksCashApAr(true);
       setError(null);
       void queryClient.invalidateQueries({ queryKey: ['catalog', 'partners'] });
     },
@@ -104,6 +107,7 @@ export default function PartnersPage() {
   const [editType, setEditType] = useState<PartnerType>('SMITH');
   const [editDirection, setEditDirection] = useState<Partner['direction']>('BOTH');
   const [editTracksGoldApAr, setEditTracksGoldApAr] = useState(false);
+  const [editTracksCashApAr, setEditTracksCashApAr] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
 
   const update = useMutation({
@@ -112,19 +116,22 @@ export default function PartnersPage() {
       nameLo: name,
       type: pType,
       direction: pDir,
-      tracksGoldApAr: pTracks,
+      tracksGoldApAr: pTracksGold,
+      tracksCashApAr: pTracksCash,
     }: {
       id: string;
       nameLo: string;
       type: PartnerType;
       direction: Partner['direction'];
       tracksGoldApAr: boolean;
+      tracksCashApAr: boolean;
     }) =>
       api.patch(`/catalog/partners/${id}`, {
         nameLo: name,
         type: pType,
         direction: pDir,
-        tracksGoldApAr: pTracks,
+        tracksGoldApAr: pTracksGold,
+        tracksCashApAr: pTracksCash,
       }),
     onSuccess: () => {
       setEditing(null);
@@ -149,16 +156,16 @@ export default function PartnersPage() {
 
   const handleTypeChange = (newType: PartnerType) => {
     setType(newType);
-    if (newType === 'SMITH' || newType === 'FACTORY' || newType === 'SUPPLIER') {
-      setTracksGoldApAr(true);
-    }
+    const shouldTrack = newType === 'SMITH' || newType === 'FACTORY' || newType === 'SUPPLIER';
+    setTracksGoldApAr(shouldTrack);
+    setTracksCashApAr(shouldTrack);
   };
 
   return (
     <div className="space-y-6">
       <PageHead
         title="ແຫຼ່ງຮັບເຂົ້າ / ແຫຼ່ງສົ່ງອອກ"
-        subtitle="ຄູ່ຄ້າ ແລະ ຈຸດໝາຍຂອງການເຄື່ອນໄຫວຄຳ — ໃຊ້ໃນ Stock ແລະ AP/AR (GOLD) (TOR §3.7)"
+        subtitle="ຄູ່ຄ້າ ແລະ ຈຸດໝາຍຂອງການເຄື່ອນໄຫວຄຳ — ໃຊ້ໃນ Stock, AP/AR (GOLD) ແລະ AP/AR (Cash) (TOR §3.7)"
       />
 
       <div data-fade className="card p-5">
@@ -216,15 +223,26 @@ export default function PartnersPage() {
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3 border-border/50">
-          <label className="flex min-h-[36px] cursor-pointer items-center gap-3 text-sm text-fg">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-[var(--gold)]"
-              checked={tracksGoldApAr}
-              onChange={(e) => setTracksGoldApAr(e.target.checked)}
-            />
-            <span>ຕິດຕາມ AP/AR (GOLD) ກັບແຫຼ່ງນີ້ (ບັນທຶກພັນທະໜີ້ຄຳ)</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-fg">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--gold)]"
+                checked={tracksGoldApAr}
+                onChange={(e) => setTracksGoldApAr(e.target.checked)}
+              />
+              <span>ຕິດຕາມ AP/AR (GOLD) (ພັນທະໜີ້ຄຳ)</span>
+            </label>
+            <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-fg">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--gold)]"
+                checked={tracksCashApAr}
+                onChange={(e) => setTracksCashApAr(e.target.checked)}
+              />
+              <span>ຕິດຕາມ AP/AR (Cash) (ພັນທະໜີ້ເງິນສົດ / ຄ່າແຮງ)</span>
+            </label>
+          </div>
           <div className="text-xs text-muted/90 bg-muted/20 px-3 py-1.5 rounded-md border border-border/40">
             {TYPE_HINT[type]}
           </div>
@@ -250,13 +268,14 @@ export default function PartnersPage() {
                 <th>ປະເພດ</th>
                 <th>ທິດທາງ</th>
                 <th>AP/AR (GOLD)</th>
+                <th>AP/AR (Cash)</th>
                 <th>ຜູ້ບັນທຶກ</th>
                 <th className="text-right">ຈັດການ</th>
               </tr>
             </thead>
             <tbody>
               <TableStateRow
-                colSpan={7}
+                colSpan={8}
                 isError={rowsFailed}
                 error={rowsError}
                 isEmpty={pager.pageItems.length === 0}
@@ -331,6 +350,24 @@ export default function PartnersPage() {
                         )
                       )}
                     </td>
+                    <td>
+                      {isThisEditing ? (
+                        <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                          <input
+                            type="checkbox"
+                            checked={editTracksCashApAr}
+                            onChange={(e) => setEditTracksCashApAr(e.target.checked)}
+                          />
+                          <span>ຕິດຕາມ</span>
+                        </label>
+                      ) : (
+                        row.tracksCashApAr ? (
+                          <span className="text-success font-medium">ຕິດຕາມ</span>
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )
+                      )}
+                    </td>
                     <td className="text-muted text-xs">{row.createdBy}</td>
                     <td className="text-right">
                       <RowActions
@@ -346,6 +383,7 @@ export default function PartnersPage() {
                           setEditType(row.type ?? 'INTERNAL');
                           setEditDirection(row.direction);
                           setEditTracksGoldApAr(row.tracksGoldApAr);
+                          setEditTracksCashApAr(row.tracksCashApAr);
                         }}
                         onSave={() =>
                           update.mutate({
@@ -354,6 +392,7 @@ export default function PartnersPage() {
                             type: editType,
                             direction: editDirection,
                             tracksGoldApAr: editTracksGoldApAr,
+                            tracksCashApAr: editTracksCashApAr,
                           })
                         }
                         onCancel={() => {

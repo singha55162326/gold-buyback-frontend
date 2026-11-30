@@ -271,3 +271,89 @@ test('[dialog] payment approvals: blocks Approve and shows reason when wallet ba
   await expect(page.getByText('ຍອດເງິນບໍ່ພໍ Approve')).toBeVisible();
   await expect(page.getByText(/ຍອດເງິນສົດ LAK ໃນກະເປົ໋າເງິນສົດ \(To Day\) ບໍ່ພໍ/)).toBeVisible();
 });
+
+test('[dialog] stock approvals: view detail modal and switch to approval history tab', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockApi(page);
+  await seedSession(page, 'dark', true);
+
+  await page.route(/^http:\/\/api\.mock\/api\/stock\/movements/, async (route) => {
+    const req = route.request();
+    if (req.method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            id: 'mv1',
+            code: 'MV-OUT-001',
+            scope: 'NEW',
+            type: 'OUT',
+            transformType: null,
+            goldPercent: null,
+            expectedReturnG: null,
+            totalQuantity: 2,
+            totalGoldG: '30.00',
+            totalCost: '72000000',
+            pricePerG: '2400000',
+            status: 'PENDING',
+            note: 'ສົ່ງຕູ້ໜ້າຮ້ານ',
+            createdAt: '2026-10-18T09:30:00.000Z',
+            createdBy: 'ທົດສອບ ລະບົບ',
+            partner: { nameLo: 'ຕູ້ໜ້າຮ້ານ', code: 'CAB', type: 'INTERNAL' },
+            cabinet: { nameLo: 'ຕູ້ ໜ້າຮ້ານ' },
+            lines: [
+              {
+                id: 'mvl1',
+                weightG: '15.00',
+                quantity: 2,
+                goldG: '30.00',
+                cost: '72000000',
+                goldSku: { id: 'sk2', fullSkuName: 'ສາຍຄໍ 1 ບາດ' },
+              },
+            ],
+          },
+        ]),
+      });
+    }
+    return route.fallback();
+  });
+
+  await page.goto('/stock/approvals');
+  await page.waitForLoadState('networkidle');
+
+  await expect(page.getByText('MV-OUT-001')).toBeVisible();
+  await expect(page.getByText('ສາຍຄໍ 1 ບາດ').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'ເບິ່ງ MV-OUT-001' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('ລາຍລະອຽດ MV-OUT-001')).toBeVisible();
+  await dialog.getByRole('button', { name: 'ປິດ', exact: true }).last().click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('tab', { name: 'ປະຫວັດ Approve' }).click();
+  await expect(page.getByRole('heading', { name: 'ປະຫວັດ Approve ສາງຄຳ', level: 2 })).toBeVisible();
+  await expect(page.getByText('HO-001')).toBeVisible();
+});
+
+test('[dialog] fc approvals: view detail modal and switch to approval history tab', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockApi(page);
+  await seedSession(page, 'dark', true);
+
+  await page.goto('/fc/approvals');
+  await page.waitForLoadState('networkidle');
+
+  await expect(page.getByText('ການປິດກະລໍຖ້າອະນຸມັດ')).toBeVisible();
+  await page.getByRole('button', { name: 'ເບິ່ງ ນາງ ແສງ' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'ປິດ', exact: true }).last().click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('tab', { name: 'ປະຫວັດ Approve' }).click();
+  await expect(page.getByRole('heading', { name: 'ປະຫວັດ Approve (FC)', level: 2 })).toBeVisible();
+  await expect(page.getByText('ເບີກເງິນປະຈຳວັນ')).toBeVisible();
+});

@@ -121,5 +121,103 @@ export const TRANSFORM_LABEL: Record<'DYE' | 'ETCH' | 'MELT', string> = {
   MELT: 'ຫຼອມ',
 };
 
+export function safeDec(value: string | number | null | undefined): Decimal {
+  if (value === null || value === undefined || value === '') return dec(0);
+  try {
+    const d = dec(value);
+    return d.isFinite() ? d : dec(0);
+  } catch {
+    return dec(0);
+  }
+}
+
+export function compareBalancesByClosingDesc(a: TypeBalance, b: TypeBalance): number {
+  const wCmp = safeDec(b.closingWeightG).cmp(safeDec(a.closingWeightG));
+  if (wCmp !== 0) return wCmp;
+  return (a.goldType?.nameLo ?? '').localeCompare(b.goldType?.nameLo ?? '', 'lo');
+}
+
+export type GroupedLedgerRow = LedgerRow & {
+  groupedCount: number;
+  goldTypesSummary: string;
+};
+
+/** Group ledger rows belonging to the same stock movement into a single consolidated row. */
+export function groupOldLedgerRows(history: LedgerRow[]): GroupedLedgerRow[] {
+  const groups: GroupedLedgerRow[] = [];
+  const movementMap = new Map<string, LedgerRow[]>();
+  const order: Array<{ key: string; isMovement: boolean; singleRow?: LedgerRow }> = [];
+
+  for (const row of history) {
+    if (row.movementId) {
+      if (!movementMap.has(row.movementId)) {
+        movementMap.set(row.movementId, []);
+        order.push({ key: row.movementId, isMovement: true });
+      }
+      movementMap.get(row.movementId)!.push(row);
+    } else {
+      order.push({ key: row.id, isMovement: false, singleRow: row });
+    }
+  }
+
+  for (const item of order) {
+    if (!item.isMovement && item.singleRow) {
+      groups.push({
+        ...item.singleRow,
+        groupedCount: 1,
+        goldTypesSummary: item.singleRow.goldType?.nameLo ?? '—',
+      });
+    } else if (item.isMovement) {
+      const rows = movementMap.get(item.key) ?? [];
+      if (rows.length === 0) continue;
+      if (rows.length === 1) {
+        groups.push({
+          ...rows[0],
+          groupedCount: 1,
+          goldTypesSummary: rows[0].goldType?.nameLo ?? '—',
+        });
+        continue;
+      }
+
+      const first = rows[0];
+      let totalGoldIn = dec(0);
+      let totalGoldOut = dec(0);
+      let totalPriceIn = dec(0);
+      let totalPriceOut = dec(0);
+      const uniqueTypes = new Set<string>();
+
+      for (const r of rows) {
+        totalGoldIn = totalGoldIn.plus(safeDec(r.goldInG));
+        totalGoldOut = totalGoldOut.plus(safeDec(r.goldOutG));
+        totalPriceIn = totalPriceIn.plus(safeDec(r.priceIn));
+        totalPriceOut = totalPriceOut.plus(safeDec(r.priceOut));
+        if (r.goldType?.nameLo) {
+          uniqueTypes.add(r.goldType.nameLo);
+        }
+      }
+
+      const typesList = Array.from(uniqueTypes);
+      const goldTypesSummary =
+        typesList.length > 0 ? typesList.join(', ') : (first.goldType?.nameLo ?? '—');
+
+      groups.push({
+        ...first,
+        goldInG: totalGoldIn.toFixed(),
+        goldOutG: totalGoldOut.toFixed(),
+        priceIn: totalPriceIn.toFixed(),
+        priceOut: totalPriceOut.toFixed(),
+        goldType: {
+          ...first.goldType,
+          nameLo: goldTypesSummary,
+        },
+        groupedCount: rows.length,
+        goldTypesSummary,
+      });
+    }
+  }
+
+  return groups;
+}
+
 export type { TypeBalance, SkuBalance };
 

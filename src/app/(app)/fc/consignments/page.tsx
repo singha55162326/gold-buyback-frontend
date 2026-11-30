@@ -6,13 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, getStoredUser } from '@/lib/api';
 import { formatWeight, formatDateTime, gramsToBaht } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
-import { DateRangeFilter, useHistoryRange, type PagedResult } from '@/components/date-range';
-import {
-  ORDER_SEARCH_PLACEHOLDER,
-  TimeSearchFilterBar,
-  matchesOrderSearch,
-  useTimeSearchFilter,
-} from '@/components/time-search-filter';
+import { useHistoryRange, type PagedResult } from '@/components/date-range';
+import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-bar';
+import { matchesOrderSearch } from '@/components/time-search-filter';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { statusClass } from '@/lib/status';
 import { StatCard } from '@/components/stat-card';
@@ -87,20 +83,18 @@ export default function ConsignmentsPage() {
 
   // History query range & filters
   const [statusFilter, setStatusFilter] = useState<'' | 'HELD' | 'RETURNED'>('');
-  const timeSearch = useTimeSearchFilter();
+  const searchFilter = useOrderSearchFilter();
   const history = useHistoryRange<Row>(['finance', 'consignments'], '/finance/consignments', {
     params: {
       status: statusFilter || undefined,
-      start_time: timeSearch.startTime || undefined,
-      end_time: timeSearch.endTime || undefined,
-      search: timeSearch.debouncedSearch || undefined,
+      search: searchFilter.debouncedSearch || undefined,
     },
   });
   const data = history.data as Payload | undefined;
   const rows = history.rows;
 
   const filteredRows = useMemo(() => {
-    const q = timeSearch.searchTerm.trim();
+    const q = searchFilter.searchTerm.trim();
     if (!q) return rows;
     const lowerQ = q.toLowerCase();
     return rows.filter(
@@ -115,7 +109,7 @@ export default function ConsignmentsPage() {
           q,
         ) || r.customerName.toLowerCase().includes(lowerQ),
     );
-  }, [rows, timeSearch.searchTerm]);
+  }, [rows, searchFilter.searchTerm]);
 
   // Active viewing item derived from history data
   const viewingRow = useMemo(() => {
@@ -296,7 +290,8 @@ export default function ConsignmentsPage() {
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            + ສ້າງລາຍການຝາກ
+            ສ້າງລາຍການຝາກ
+            ສ້າງລາຍການຝາກ
           </button>
         }
       />
@@ -322,13 +317,10 @@ export default function ConsignmentsPage() {
               : `${filteredRows.length} / ${rows.length} ລາຍການ`}
           </span>
         </div>
-        <DateRangeFilter history={history} labelLo="ວັນທີຝາກ" />
-        <TimeSearchFilterBar
-          filter={timeSearch}
-          fromDate={history.from}
-          toDate={history.to}
-          searchPlaceholder={ORDER_SEARCH_PLACEHOLDER}
-          leftSlot={
+        <OrderFilterBar
+          history={history}
+          search={searchFilter}
+          statusSlot={
             <div className="flex flex-wrap items-center gap-2">
               <span className="filter-select-label">ສະຖານະ</span>
               <div className="seg" role="tablist" aria-label="ກອງຕາມສະຖານະ">
@@ -380,7 +372,7 @@ export default function ConsignmentsPage() {
                 error={history.error}
                 isEmpty={filteredRows.length === 0}
                 emptyText={
-                  timeSearch.hasActiveFilter || statusFilter
+                  searchFilter.hasActiveFilter || statusFilter
                     ? 'ບໍ່ພົບລາຍການທີ່ຄົ້ນຫາ'
                     : 'ຍັງບໍ່ມີລາຍການຝາກສິນຄ້າ'
                 }
@@ -710,6 +702,7 @@ export default function ConsignmentsPage() {
                             value={line.nameLo}
                             options={suggestedItemNames}
                             loading={goldItemsQ.isLoading}
+                            showIcon={false}
                             onChange={(val) => setLine(index, { nameLo: val })}
                           />
                         </td>
@@ -717,9 +710,9 @@ export default function ConsignmentsPage() {
                           <NumberInput
                             className="input num w-full text-right text-xs h-9"
                             aria-label={`ນ້ຳໜັກ (g) ${index + 1}`}
-                            decimals={4}
+                            decimals={2}
                             unit="g"
-                            placeholder="0.0000"
+                            placeholder="0.00"
                             value={line.weightG}
                             onValueChange={(v) => setLine(index, { weightG: v })}
                           />
@@ -794,35 +787,39 @@ export default function ConsignmentsPage() {
                       </button>
                     </div>
                     <div>
-                      <label className="text-[11px] text-gold font-medium block mb-1">
+                      <label className="text-[11px] text-gold font-medium block mb-1" htmlFor={`cons-mobile-item-${index}`}>
                         ລາຍການສິນຄ້າ <span className="text-danger">*</span>
                       </label>
                       <GoldItemCombobox
+                        id={`cons-mobile-item-${index}`}
                         ariaLabel={`ລາຍການ ${index + 1}`}
                         placeholder="ເລືອກ ຫຼື ພິມ: ສາຍຄໍ, ແຫວນ..."
                         value={line.nameLo}
                         options={suggestedItemNames}
                         loading={goldItemsQ.isLoading}
+                        showIcon={false}
                         onChange={(val) => setLine(index, { nameLo: val })}
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-[11px] text-muted block mb-1">
+                        <label className="text-[11px] text-muted block mb-1" htmlFor={`cons-mobile-weight-${index}`}>
                           ນ້ຳໜັກ/ຊິ້ນ (g) <span className="text-danger">*</span>
                         </label>
                         <NumberInput
+                          id={`cons-mobile-weight-${index}`}
                           className="input num w-full text-xs text-right"
-                          decimals={4}
+                          decimals={2}
                           unit="g"
-                          placeholder="0.0000"
+                          placeholder="0.00"
                           value={line.weightG}
                           onValueChange={(v) => setLine(index, { weightG: v })}
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-muted block mb-1">ຈຳນວນ</label>
+                        <label className="text-[11px] text-muted block mb-1" htmlFor={`cons-mobile-qty-${index}`}>ຈຳນວນ</label>
                         <input
+                          id={`cons-mobile-qty-${index}`}
                           className="input num w-full text-xs text-center"
                           type="number"
                           min={1}

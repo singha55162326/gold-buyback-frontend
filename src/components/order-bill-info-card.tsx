@@ -2,6 +2,11 @@
 
 import { statusClass } from '@/lib/status';
 
+const PRODUCT_TYPE_LABELS: Record<string, string> = {
+  IT: 'IT (ສິນຄ້າທົ່ວໄປ)',
+  ITP: 'ITP (ພຣະ)',
+};
+
 interface OrderBillInfoCardProps {
   billNo: string;
   productType: string;
@@ -57,7 +62,9 @@ export function OrderBillInfoCard({
 
         <div>
           <div className="text-xs text-muted mb-0.5">ປະເພດ</div>
-          <div className="font-medium text-sm text-fg-strong">{productType || '—'}</div>
+          <div className="font-medium text-sm text-fg-strong">
+            {PRODUCT_TYPE_LABELS[productType] ?? (productType || '—')}
+          </div>
         </div>
 
         <div>

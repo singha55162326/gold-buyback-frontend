@@ -4,10 +4,11 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dec, expectedReturnWeight, GRAMS_PER_BAHT, type Decimal } from '@kpv/domain';
 import { api, ApiError } from '@/lib/api';
-import { formatLak, formatWeight } from '@/lib/format';
+import { formatGrams, formatLak, formatWeight } from '@/lib/format';
 import { Dialog } from './dialog';
 import { NumberInput } from './number-input';
 import { QueryErrorNotice } from './query-state';
+import { GoldItemIdCombobox } from './gold-item-combobox';
 import { SkuCombobox, type SkuComboboxOption } from './sku-combobox';
 import { useToast } from './toast';
 
@@ -24,7 +25,7 @@ export interface TypeBalance {
   priceOut: string;
   closingWeightG: string;
   closingCost: string;
-  goldType: { id?: string; nameLo: string };
+  goldType: { id?: string; nameLo: string; isStockType?: boolean };
 }
 
 export interface SkuBalance {
@@ -35,7 +36,13 @@ export interface SkuBalance {
   outQty: number;
   balanceQty: number;
   totalWeightG: string;
-  goldSku: { id: string; fullSkuName: string; weightG: string };
+  goldSku: {
+    id: string;
+    fullSkuName: string;
+    weightG: string;
+    nameLo?: string;
+    goldItem?: { id: string; nameLo: string } | null;
+  };
 }
 
 interface Sku { id: string; fullSkuName: string; weightG: string }
@@ -47,6 +54,7 @@ interface Partner {
   code: string;
   direction: string;
   type?: 'FACTORY' | 'SMITH' | 'SUPPLIER' | 'INTERNAL';
+  tracksCashApAr?: boolean;
 }
 interface Wac { newWeightG: string; newCost: string; pricePerG: string; pricePerBaht: string }
 
@@ -118,7 +126,7 @@ export function StockMovementDialog({
     queryFn: () => api.get<Sku[]>('/skus'),
   });
   const goldTypesQ = useQuery({
-    queryKey: ['catalog', 'gold-types'],
+    queryKey: ['catalog', 'gold-types', 'stock-only'],
     queryFn: () => api.get<GoldType[]>('/catalog/gold-types?stockOnly=true'),
   });
   const goldItemsQ = useQuery({
@@ -220,6 +228,7 @@ export function StockMovementDialog({
   }, [partners, kind]);
 
   const selectedPartner = partners.find((p) => p.id === partnerId);
+  const canTrackCashApAr = Boolean(selectedPartner?.tracksCashApAr);
   const isFactoryOut =
     kind === 'OUT' &&
     (selectedPartner?.type === 'FACTORY' ||
@@ -450,7 +459,7 @@ export function StockMovementDialog({
           partnerId: isOldIn ? undefined : partnerId,
           lines: payloadLines,
           totalCost: totalCost.replace(/,/g, '').trim(),
-          laborFeeThb: isOldIn ? undefined : laborFeeThb.trim() || undefined,
+          laborFeeThb: isOldIn || !canTrackCashApAr ? undefined : laborFeeThb.trim() || undefined,
           note: note || undefined,
         });
       }
@@ -496,6 +505,7 @@ export function StockMovementDialog({
         : `Transfer ${transferDirection === 'NEW_TO_OLD' ? '(NEW) ເປັນ (OLD)' : '(OLD) ເປັນ (NEW)'}`;
 
   const hasValidLaborFee = /^\d+(\.\d+)?$/.test(laborFeeThb.trim());
+  const requiresLaborFee = isNewIn && canTrackCashApAr;
 
   const canSubmit =
     totals.goldG.gt(0) &&
@@ -503,7 +513,7 @@ export function StockMovementDialog({
     (kind === 'TRANSFER' || isOldIn ? Boolean(goldTypeId) : true) &&
     (kind === 'TRANSFER' || isOldIn ? true : Boolean(partnerId)) &&
     (kind !== 'IN' || Number(totalCost.replace(/,/g, '')) > 0) &&
-    (!isNewIn || hasValidLaborFee) &&
+    (!requiresLaborFee || hasValidLaborFee) &&
     (usesSku
       ? lines.some((l) => Boolean(l.goldSkuId) && Number(l.weightG) > 0)
       : isOldIn
@@ -573,6 +583,9 @@ export function StockMovementDialog({
                     p?.code === 'OTHER');
                 if (!nextIsSmith) {
                   setGoldPercent('');
+                }
+                if (!p?.tracksCashApAr) {
+                  setLaborFeeThb('');
                 }
               }}
             >
@@ -752,20 +765,16 @@ export function StockMovementDialog({
                     }}
                   />
                 ) : isOldIn ? (
-                  /* ຄຳເກົ່າບໍ່ມີ SKU — ເລືອກລາຍການຄຳ (ສາຍແຂນ, ແຫວນ ...). ປະເພດຄຳຖືກເລືອກຄັ້ງດຽວຢູ່ດ້ານເທິງຟອມແລ້ວ */
-                  <select
-                    className="input"
-                    aria-label="ລາຍການຄຳ"
+                  /* ຄຳເກົ່າບໍ່ມີ SKU — ເລືອກລາຍການຄຳ (ສາຍແຂນ, ແຫວນ ...) ຜ່ານ combobox. ປະເພດຄຳຖືກເລືອກຄັ້ງດຽວຢູ່ດ້ານເທິງຟອມແລ້ວ */
+                  <GoldItemIdCombobox
+                    ariaLabel="ລາຍການຄຳ"
                     value={line.goldItemId}
-                    onChange={(e) => setLine(i, { goldItemId: e.target.value })}
-                  >
-                    <option value="">ລາຍການຄຳ (ບໍ່ບັງຄັບ)</option>
-                    {goldItems.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.nameLo}
-                      </option>
-                    ))}
-                  </select>
+                    options={goldItems}
+                    loading={goldItemsQ.isLoading}
+                    showIcon={false}
+                    placeholder="ລາຍການຄຳ (ບໍ່ບັງຄັບ)..."
+                    onSelect={(goldItemId) => setLine(i, { goldItemId })}
+                  />
                 ) : (
                   <select
                     className="input"
@@ -809,7 +818,7 @@ export function StockMovementDialog({
                   <NumberInput
                     className="input num"
                     aria-label="weight_g"
-                    decimals={4}
+                    decimals={isOldIn ? 2 : 4}
                     max={maxLineWeightStr}
                     placeholder={
                       maxLineWeight !== null
@@ -919,22 +928,31 @@ export function StockMovementDialog({
           <div>
             <label className="label" htmlFor="labor">
               ຄ່າແຮງ (THB)
-              {isNewIn && <span className="ml-1 text-danger" aria-hidden="true">*</span>}
+              {requiresLaborFee && <span className="ml-1 text-danger" aria-hidden="true">*</span>}
             </label>
             <NumberInput
               id="labor"
               className="input num"
               decimals={2}
-              required={isNewIn}
-              placeholder="ປ້ອນຕົວເລກ (ເຊັ່ນ 0)"
-              value={laborFeeThb}
+              required={requiresLaborFee}
+              disabled={!partnerId || !canTrackCashApAr}
+              placeholder={
+                !partnerId
+                  ? 'ເລືອກແຫຼ່ງທີ່ມາກ່ອນ'
+                  : canTrackCashApAr
+                    ? 'ປ້ອນຕົວເລກ (ເຊັ່ນ 0)'
+                    : 'ບໍ່ໄດ້ຕິດຕາມ AP/AR (Cash)'
+              }
+              value={canTrackCashApAr ? laborFeeThb : ''}
               aria-describedby="labor-hint"
               onValueChange={setLaborFeeThb}
             />
             <p id="labor-hint" className="mt-1 text-xs text-muted">
-              {isNewIn && !hasValidLaborFee
-                ? 'ບັນທຶກເປັນ +AP (Cash) ຄ່າແຮງຄ້າງຈ່າຍ · ກະລຸນາປ້ອນຕົວເລກຄ່າແຮງ (ປ້ອນ 0 ຖ້າບໍ່ມີ)'
-                : 'ບັນທຶກເປັນ +AP (Cash) ຄ່າແຮງຄ້າງຈ່າຍ'}
+              {partnerId && !canTrackCashApAr
+                ? 'ແຫຼ່ງທີ່ມານີ້ບໍ່ໄດ້ເປີດຕິດຕາມ AP/AR (Cash) — ບໍ່ສາມາດປ້ອນຄ່າແຮງຊ່າງໄດ້'
+                : requiresLaborFee && !hasValidLaborFee
+                  ? 'ບັນທຶກເປັນ +AP (Cash) ຄ່າແຮງຄ້າງຈ່າຍ · ກະລຸນາປ້ອນຕົວເລກຄ່າແຮງ (ປ້ອນ 0 ຖ້າບໍ່ມີ)'
+                  : 'ບັນທຶກເປັນ +AP (Cash) ຄ່າແຮງຄ້າງຈ່າຍ'}
             </p>
           </div>
           )}
@@ -951,7 +969,7 @@ export function StockMovementDialog({
         {totals.expectedReturnG && (
           <Field
             labelLo="ນ້ຳໜັກ(g) ຕັດຍອດ AP (GOLD)"
-            value={`${formatWeight(totals.expectedReturnG.toFixed())} g`}
+            value={`${formatGrams(totals.expectedReturnG.toFixed(), 2)} g`}
           />
         )}
       </div>
@@ -966,7 +984,7 @@ export function StockMovementDialog({
           {isFactoryOut
             ? `OUT ໄປໂຮງງານ (${selectedPartner?.nameLo ?? 'FACTORY'}): ຕ້ອງລໍຖ້າ Admin/Manager Approve ແລ້ວ ລະບົບຍັງບໍ່ຕັດຍອດ — ຈະໄປຢູ່ Module ຕິດຕາມ Stock Out ໄປ FACTORY ຈົນກວ່າຈະປ້ອນນ້ຳໜັກທີ່ FACTORY ປະເມີນ.`
             : isSmithOut
-            ? `OUT ໄປຊ່າງ (${selectedPartner?.nameLo ?? 'ຊ່າງ'}): ຕັດຍອດສາງຕາມນ້ຳໜັກຕົວຈິງ (${formatWeight(totals.goldG.toFixed())} g) ແລະ ຕັດຍອດ AP (GOLD) ຕາມນ້ຳໜັກຄາດວ່າຈະໄດ້ຮັບ (${totals.expectedReturnG ? `${formatWeight(totals.expectedReturnG.toFixed())} g — ປັດເສດຂຶ້ນບໍ່ມີຫຼັກຈຸດ` : '—'}).`
+            ? `OUT ໄປຊ່າງ (${selectedPartner?.nameLo ?? 'ຊ່າງ'}): ຕັດຍອດສາງຕາມນ້ຳໜັກຕົວຈິງ (${formatWeight(totals.goldG.toFixed())} g) ແລະ ຕັດຍອດ AP (GOLD) ຕາມນ້ຳໜັກຄາດວ່າຈະໄດ້ຮັບ (${totals.expectedReturnG ? `${formatGrams(totals.expectedReturnG.toFixed(), 2)} g — ທົດສະນິຍົມ 2 ຕຳແໜ່ງ (ບໍ່ປັດເສດ)` : '—'}).`
             : 'Stock OUT ຕ້ອງລໍຖ້າ Admin/Manager Approve ກ່ອນຈຶ່ງຕັດຍອດ.'}
         </div>
       )}

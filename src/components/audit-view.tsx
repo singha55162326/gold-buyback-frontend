@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { dec } from '@kpv/domain';
 import { api } from '@/lib/api';
 import { TableStateRow } from '@/components/query-state';
-import { formatDateTime, formatLak } from '@/lib/format';
+import { formatDateTime, formatLak, formatWeight } from '@/lib/format';
 import { Dialog } from '@/components/dialog';
 import { Pagination, usePagination } from './pagination';
 
@@ -20,6 +21,7 @@ export interface AuditRow {
 
 export type ResolvedAuditRow = AuditRow & {
   weightLabel: string;
+  resolvedBefore: Record<string, unknown> | null;
   beforeVal: unknown;
   beforeFormatted: string;
   afterVal: unknown;
@@ -64,6 +66,8 @@ const HIDDEN_FIELDS = new Set([
   'password',
   'hash',
   'token',
+  'tier',
+  'tierLabel',
 ]);
 
 /** User-friendly field labels in Lao */
@@ -72,9 +76,15 @@ const FRIENDLY_FIELD_LABELS: Record<string, string> = {
   kind: 'ຮູບແບບ',
   tierCode: 'ນ້ຳໜັກ SKU',
   tierLabel: 'ຊື້ນ້ຳໜັກ',
+  weightG: 'ນ້ຳໜັກ (g)',
+  feeGoodShape: 'ຄ່າປ່ຽນຮູບປະພັນດີ',
+  feeDamagedShape: 'ຄ່າປ່ຽນເສຍຮູບ',
+  barToJewelry: 'ຄຳແທ່ງ → ຮູບປະພັນ',
+  barToBar: 'ຄຳແທ່ງ → ຄຳແທ່ງ',
   effectiveAt: 'ວັນທີມີຜົນບັງຄັບໃຊ້',
   createdAt: 'ວັນທີສ້າງ',
   updatedAt: 'ວັນທີອັບເດດ',
+  deletedAt: 'ວັນທີລຶບ',
   status: 'ສະຖານະ',
   price: 'ລາຄາ',
   fee: 'ຄ່າທຳນຽມ',
@@ -88,6 +98,37 @@ const FRIENDLY_FIELD_LABELS: Record<string, string> = {
   rate: 'ອັດຕາແລກປ່ຽນ',
   cost: 'ຕົ້ນທຶນ',
 };
+
+const LAK_FEE_FIELDS = new Set([
+  'feeGoodShape',
+  'feeDamagedShape',
+  'barToJewelry',
+  'barToBar',
+]);
+
+const NUMERIC_COMPARE_FIELDS = new Set([
+  'value',
+  'price',
+  'fee',
+  'amount',
+  'weightG',
+  'feeGoodShape',
+  'feeDamagedShape',
+  'barToJewelry',
+  'barToBar',
+]);
+
+function sameNumericValue(a: unknown, b: unknown): boolean {
+  if (a === undefined || a === null || b === undefined || b === null) return false;
+  const sa = String(a).trim();
+  const sb = String(b).trim();
+  if (!sa || !sb) return false;
+  try {
+    return dec(sa).eq(dec(sb));
+  } catch {
+    return false;
+  }
+}
 
 export function getFriendlyFieldLabel(key: string): string {
   if (FRIENDLY_FIELD_LABELS[key]) return FRIENDLY_FIELD_LABELS[key];
@@ -104,6 +145,11 @@ export function getAuditItemLabel(row: AuditRow): string {
   const tierCode = (after?.tierCode ?? before?.tierCode) as string | undefined;
   if (tierCode && TIER_LABELS[tierCode]) {
     return TIER_LABELS[tierCode];
+  }
+
+  const weightG = after?.weightG ?? before?.weightG;
+  if (weightG !== undefined && weightG !== null && String(weightG).trim() !== '') {
+    return `ຄຳແທ່ງ - ${formatWeight(String(weightG))} g`;
   }
 
   if (row.summary) {
@@ -124,12 +170,12 @@ export function formatDeductionAuditValue(val: unknown, kind?: unknown): string 
     return `${num} %`;
   }
   if (kind === 'AMOUNT') {
-    return `${formatLak(num)} ກີບ`;
+    return `${formatLak(String(val))} ກີບ`;
   }
   if (num > 0 && num <= 100) {
     return `${num} %`;
   }
-  return `${formatLak(num)} ກີບ`;
+  return `${formatLak(String(val))} ກີບ`;
 }
 
 /** Formats values in changed fields table into human-readable text */
@@ -140,9 +186,19 @@ export function formatFriendlyFieldValue(
 ): string {
   if (val === undefined || val === null || val === '') return '—';
 
+  // Conversion fees are always LAK amounts
+  if (LAK_FEE_FIELDS.has(key)) {
+    return `${formatLak(String(val))} ກີບ`;
+  }
+
+  // Weight in grams
+  if (key === 'weightG') {
+    return `${formatWeight(String(val))} g`;
+  }
+
   // Value / Price / Fees
   if (key === 'value' || key === 'price' || key === 'fee' || key === 'amount') {
-    const kind = context?.kind;
+    const kind = context?.entity === 'SoftGoldFeeSnapshot' ? 'AMOUNT' : context?.kind;
     return formatDeductionAuditValue(val, kind);
   }
 
@@ -186,8 +242,8 @@ interface ChangedField {
   toFormatted: string;
 }
 
-function getFriendlyChangedFieldsList(row: ResolvedAuditRow): ChangedField[] {
-  const before = (row.before ? { ...row.before } : {}) as Record<string, unknown>;
+function getFriendlyChangedFieldsList(row: ResolvedAuditRow, entity?: string): ChangedField[] {
+  const before = (row.resolvedBefore ? { ...row.resolvedBefore } : {}) as Record<string, unknown>;
   const after = (row.after ? { ...row.after } : {}) as Record<string, unknown>;
 
   // If before.value was missing or null in older logs, use resolved predecessor value
@@ -196,15 +252,18 @@ function getFriendlyChangedFieldsList(row: ResolvedAuditRow): ChangedField[] {
   }
 
   const allKeys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-  const keys = allKeys.filter(
-    (k) => !HIDDEN_FIELDS.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]),
-  );
+  const keys = allKeys.filter((k) => {
+    if (HIDDEN_FIELDS.has(k)) return false;
+    if (NUMERIC_COMPARE_FIELDS.has(k) && sameNumericValue(before[k], after[k])) return false;
+    return JSON.stringify(before[k]) !== JSON.stringify(after[k]);
+  });
 
   return keys.map((key) => {
     const fromVal = before[key];
     const toVal = after[key];
     const context = {
       kind: after.kind ?? before.kind ?? row.kind,
+      entity,
     };
 
     return {
@@ -219,12 +278,60 @@ function getFriendlyChangedFieldsList(row: ResolvedAuditRow): ChangedField[] {
 }
 
 /** Render a before/after pair as the changed fields only. */
-function changeDetails(row: ResolvedAuditRow): string {
-  const changed = getFriendlyChangedFieldsList(row).map(
+function changeDetails(row: ResolvedAuditRow, entity?: string): string {
+  const changed = getFriendlyChangedFieldsList(row, entity).map(
     ({ label, fromFormatted, toFormatted }) => `${label}: ${fromFormatted} → ${toFormatted}`,
   );
 
   return changed.length > 0 ? changed.join(' · ') : (row.summary ?? '—');
+}
+
+function formatSummarySnapshot(
+  entity: string,
+  obj: Record<string, unknown> | null,
+  action?: string,
+): string {
+  if (!obj) return '—';
+  if (entity === 'JewelryConversionFee') {
+    if (action === 'DELETE' || obj.deletedAt) return 'ລຶບແລ້ວ';
+    const good = obj.feeGoodShape;
+    const damaged = obj.feeDamagedShape;
+    if (good === undefined && damaged === undefined) return '—';
+    return `ດີ: ${formatLak(good as string | number | undefined)} / ເສຍ: ${formatLak(damaged as string | number | undefined)}`;
+  }
+  if (entity === 'BarConversionFee') {
+    if (action === 'DELETE' || obj.deletedAt) return 'ລຶບແລ້ວ';
+    const toJewelry = obj.barToJewelry;
+    const toBar = obj.barToBar;
+    if (toJewelry === undefined && toBar === undefined) return '—';
+    return `ທ-ຮູບ: ${formatLak(toJewelry as string | number | undefined)} / ທ-ທ: ${formatLak(toBar as string | number | undefined)}`;
+  }
+  if (entity === 'SoftGoldFeeSnapshot') {
+    if (obj.value === undefined || obj.value === null) return '—';
+    return `${formatLak(String(obj.value))} ກີບ`;
+  }
+  return '—';
+}
+
+function isSameAuditItem(entity: string, row: AuditRow, candidate: AuditRow): boolean {
+  if (entity === 'SoftGoldFeeSnapshot') return true;
+  const rowAfter = row.after as Record<string, unknown> | null;
+  const rowBefore = row.before as Record<string, unknown> | null;
+  const candAfter = candidate.after as Record<string, unknown> | null;
+  const candBefore = candidate.before as Record<string, unknown> | null;
+
+  const tierCode = (rowAfter?.tierCode ?? rowBefore?.tierCode) as string | undefined;
+  const candTierCode = (candAfter?.tierCode ?? candBefore?.tierCode) as string | undefined;
+  if (tierCode && candTierCode) return tierCode === candTierCode;
+
+  const weightG = rowAfter?.weightG ?? rowBefore?.weightG;
+  const candWeightG = candAfter?.weightG ?? candBefore?.weightG;
+  if (weightG !== undefined && candWeightG !== undefined) {
+    return sameNumericValue(weightG, candWeightG);
+  }
+
+  const label = getAuditItemLabel(row);
+  return label !== '—' && getAuditItemLabel(candidate) === label;
 }
 
 /**
@@ -249,6 +356,10 @@ export function AuditView({
   });
 
   const isDeduction = showDeductionColumns ?? entity === 'BuybackDeductionRule';
+  const isConversionFee = entity === 'JewelryConversionFee' || entity === 'BarConversionFee';
+  const isSoftGold = entity === 'SoftGoldFeeSnapshot';
+  const showItemColumn = isDeduction || isConversionFee;
+  const showValueColumns = isDeduction || isConversionFee || isSoftGold;
 
   // Compute resolved before/after and weight tier info for all rows
   const resolvedRows = useMemo<ResolvedAuditRow[]>(() => {
@@ -257,50 +368,62 @@ export function AuditView({
       const afterObj = row.after as Record<string, unknown> | null;
       const beforeObj = row.before as Record<string, unknown> | null;
 
-      const afterVal = afterObj?.value;
-      const afterKind = afterObj?.kind;
+      let resolvedBefore = beforeObj ? { ...beforeObj } : null;
 
-      let beforeVal = beforeObj?.value;
-      let beforeKind = beforeObj?.kind;
-
-      // If beforeVal is missing, look for chronologically older record of the same tier/item
-      if (beforeVal === undefined || beforeVal === null) {
-        const tierCode = (afterObj?.tierCode ?? beforeObj?.tierCode) as string | undefined;
+      // Fallback for older logs written before `before` snapshots were recorded:
+      // find the immediately preceding active version for the same item.
+      if (row.action !== 'CREATE' && (!resolvedBefore || Object.keys(resolvedBefore).length === 0)) {
         for (let j = index + 1; j < rows.length; j++) {
           const prevRow = rows[j];
+          if (!isSameAuditItem(entity, row, prevRow)) continue;
           const prevAfter = prevRow.after as Record<string, unknown> | null;
-          const prevTierCode = prevAfter?.tierCode as string | undefined;
-          const prevWeightLabel = getAuditItemLabel(prevRow);
-
-          if ((tierCode && prevTierCode === tierCode) || (weightLabel !== '—' && prevWeightLabel === weightLabel)) {
-            if (prevAfter?.value !== undefined && prevAfter?.value !== null) {
-              beforeVal = prevAfter.value;
-              beforeKind = prevAfter.kind ?? afterKind;
-              break;
-            }
+          if (prevRow.action === 'DELETE' || prevAfter?.deletedAt) break;
+          if (prevAfter) {
+            resolvedBefore = { ...prevAfter };
           }
+          break;
         }
       }
 
-      const beforeFormatted = beforeVal !== undefined && beforeVal !== null
-        ? formatDeductionAuditValue(beforeVal, beforeKind)
-        : '—';
+      if (isDeduction) {
+        const afterVal = afterObj?.value;
+        const afterKind = afterObj?.kind;
+        const beforeVal = resolvedBefore?.value;
+        const beforeKind = resolvedBefore?.kind ?? afterKind;
 
-      const afterFormatted = afterVal !== undefined && afterVal !== null
-        ? formatDeductionAuditValue(afterVal, afterKind)
-        : '—';
+        const beforeFormatted =
+          beforeVal !== undefined && beforeVal !== null
+            ? formatDeductionAuditValue(beforeVal, beforeKind)
+            : '—';
+        const afterFormatted =
+          afterVal !== undefined && afterVal !== null
+            ? formatDeductionAuditValue(afterVal, afterKind)
+            : '—';
+
+        return {
+          ...row,
+          weightLabel,
+          resolvedBefore,
+          beforeVal,
+          beforeFormatted,
+          afterVal,
+          afterFormatted,
+          kind: afterKind ?? beforeKind,
+        };
+      }
 
       return {
         ...row,
         weightLabel,
-        beforeVal,
-        beforeFormatted,
-        afterVal,
-        afterFormatted,
-        kind: afterKind ?? beforeKind,
+        resolvedBefore,
+        beforeVal: resolvedBefore?.value,
+        beforeFormatted: formatSummarySnapshot(entity, resolvedBefore),
+        afterVal: afterObj?.value,
+        afterFormatted: formatSummarySnapshot(entity, afterObj, row.action),
+        kind: afterObj?.kind ?? resolvedBefore?.kind,
       };
     });
-  }, [rows]);
+  }, [rows, entity, isDeduction]);
 
   // Paging: 10 items at a time
   const pager = usePagination(resolvedRows, 10);
@@ -312,8 +435,8 @@ export function AuditView({
   }, [viewingRow, resolvedRows]);
 
   const changedFields = useMemo(() => {
-    return modalRow ? getFriendlyChangedFieldsList(modalRow) : [];
-  }, [modalRow]);
+    return modalRow ? getFriendlyChangedFieldsList(modalRow, entity) : [];
+  }, [modalRow, entity]);
 
   return (
     <div data-fade className="card">
@@ -331,9 +454,9 @@ export function AuditView({
               <thead>
                 <tr>
                   <th>ວັນທີ ແລະ ເວລາ</th>
-                  {isDeduction && <th>ນ້ຳໜັກ</th>}
+                  {showItemColumn && <th>ນ້ຳໜັກ</th>}
                   <th>ຈັດການ</th>
-                  {isDeduction && (
+                  {showValueColumns && (
                     <>
                       <th className="text-right">ຄ່າກ່ອນ</th>
                       <th className="text-right">ຄ່າຫຼັງແກ້</th>
@@ -345,7 +468,7 @@ export function AuditView({
               </thead>
               <tbody>
                 <TableStateRow
-                  colSpan={isDeduction ? 7 : 4}
+                  colSpan={4 + (showItemColumn ? 1 : 0) + (showValueColumns ? 2 : 0)}
                   isLoading={isLoading}
                   isError={isError}
                   error={loadError}
@@ -356,7 +479,7 @@ export function AuditView({
                 {pager.pageItems.map((row) => (
                   <tr key={row.id}>
                     <td className="text-muted">{formatDateTime(row.createdAt)}</td>
-                    {isDeduction && (
+                    {showItemColumn && (
                       <td className="font-medium text-fg">
                         {row.weightLabel !== '—' ? (
                           <span className="inline-flex items-center gap-1.5 font-medium">
@@ -372,7 +495,7 @@ export function AuditView({
                         {ACTION_LO[row.action] ?? row.action}
                       </span>
                     </td>
-                    {isDeduction && (
+                    {showValueColumns && (
                       <>
                         <td className="num text-right text-muted">{row.beforeFormatted}</td>
                         <td className="num text-right font-semibold text-gold">
@@ -430,7 +553,7 @@ export function AuditView({
                     </span>
                   </div>
                 </div>
-                {isDeduction && (
+                {showItemColumn && (
                   <div>
                     <div className="text-muted">ນ້ຳໜັກ / ລາຍການ</div>
                     <div className="mt-1 font-semibold text-gold">
@@ -454,7 +577,7 @@ export function AuditView({
             </div>
 
             {/* Before vs After Visual Comparison Card */}
-            {isDeduction && (
+            {showValueColumns && (
               <div className="rounded-xl border border-line bg-card/60 p-4">
                 <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-3">
                   ປຽບທຽບລາຄາ / ຄ່າ (Before vs After)
@@ -520,9 +643,9 @@ export function AuditView({
                 </div>
               </div>
             ) : (
-              !isDeduction && (
+              !showValueColumns && (
                 <div className="rounded-lg border border-line bg-panel/30 p-3 text-xs text-muted">
-                  {changeDetails(modalRow)}
+                  {changeDetails(modalRow, entity)}
                 </div>
               )
             )}

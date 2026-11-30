@@ -11,7 +11,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, getStoredUser } from '@/lib/api';
 import { useRealtimeInvalidate } from '@/lib/realtime';
-import { formatLak, formatWeight, formatDate } from '@/lib/format';
+import { formatLak, formatWeight, formatDate, formatDateTime } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
 import { TableStateRow } from '@/components/query-state';
 import { NumberInput } from '@/components/number-input';
@@ -245,11 +245,17 @@ export default function FactoryTrackingPage() {
                 const rawWeight = clean(weight);
                 const isOverMax = isEditing && isPositive(rawWeight) && dec(rawWeight).gt(dec(row.goldOutG));
                 const canSave = isEditing && isPositive(rawWeight) && !isOverMax;
+                const createdTime = formatDateTime(row.createdAt).split(' ')[1];
 
                 return (
                   <tr key={row.id}>
                     <td className="font-mono text-xs">{row.movement.code}</td>
-                    <td>{formatDate(row.createdAt)}</td>
+                    <td>
+                      <div>{formatDate(row.createdAt)}</div>
+                      {createdTime && (
+                        <div className="num text-[11px] text-muted">{createdTime}</div>
+                      )}
+                    </td>
                     <td>{row.partner.nameLo}</td>
                     <td>{row.goldTypesLo || '—'}</td>
                     <td className="text-muted">{row.movement.transformType ?? '—'}</td>

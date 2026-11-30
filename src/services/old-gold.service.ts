@@ -15,6 +15,9 @@ export interface SummaryRow {
   goldTypeId: string;
   goldTypeCode: string;
   goldTypeNameLo: string;
+  /** ຍອດຍົກມາຈາກມື້ກ່ອນໜ້າທີ່ລືມກົດປິດກະ. */
+  carriedInG?: string;
+  carriedInPaid?: string;
   /** ຕາຕະລາງ 1 — ຮັບມາຈາກຜູ້ປະເມີນ. */
   receivedG: string;
   receivedBahtWeight: string;
@@ -145,14 +148,52 @@ export interface CancelHandoverPayload {
   reason?: string;
 }
 
+export interface OldGoldTransferRow {
+  id: string;
+  code: string;
+  weightG: string;
+  cost: string;
+  note: string | null;
+  createdAt: string;
+  createdBy: string;
+  fromGoldType: { id: string; code: string; nameLo: string };
+  toGoldType: { id: string; code: string; nameLo: string };
+}
+
+export interface CreateOldGoldTransferPayload {
+  fromGoldTypeId: string;
+  toGoldTypeId: string;
+  weightG: string;
+  note?: string;
+}
+
+export interface OldGoldReceivedRow {
+  id: string;
+  refId: string;
+  sourceType: 'BUYBACK' | 'EXCHANGE';
+  code: string;
+  receivedAt: string;
+  customerPhone: string;
+  goldType: { id: string; code: string; nameLo: string };
+  goldItem: { nameLo: string } | null;
+  weightG: string;
+  quantity: number;
+  goldPercent: string | null;
+  costLak: string;
+  createdBy: string;
+  updatedBy: string;
+}
+
 export const oldGoldKeys = {
   all: ['stock'] as const,
-  goldTypes: () => ['catalog', 'gold-types'] as const,
+  goldTypes: () => ['catalog', 'gold-types', 'stock-only'] as const,
   summary: () => ['stock', 'old-gold-summary'] as const,
   pendingItems: () => ['stock', 'handovers', 'pending-items'] as const,
   delivery: (fromDate: string, toDate: string) =>
     ['stock', 'handovers', 'delivery', fromDate, toDate] as const,
   historyBase: () => ['stock', 'handovers'] as const,
+  transfersBase: () => ['stock', 'old-gold-transfers'] as const,
+  receivedHistoryBase: () => ['stock', 'old-gold-received'] as const,
   detail: (id: string | null) => ['stock', 'handovers', 'detail', id] as const,
   shiftMe: () => ['shift', 'me'] as const,
 };
@@ -173,5 +214,7 @@ export const oldGoldApi = {
   cancelHandover: (id: string, payload: CancelHandoverPayload) =>
     api.post(`/stock/handovers/${id}/cancel`, payload),
   deleteHandover: (id: string) => api.delete(`/stock/handovers/${id}`),
+  transferOldGold: (payload: CreateOldGoldTransferPayload) =>
+    api.post<OldGoldTransferRow>('/stock/old-gold-transfers', payload),
   getMyShift: () => api.get<ShiftInfo | null>('/shifts/me'),
 };

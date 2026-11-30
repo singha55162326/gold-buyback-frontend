@@ -18,6 +18,7 @@ interface GoldItemComboboxProps {
   className?: string;
   disabled?: boolean;
   loading?: boolean;
+  showIcon?: boolean;
 }
 
 interface GoldItemIdComboboxProps {
@@ -30,6 +31,7 @@ interface GoldItemIdComboboxProps {
   className?: string;
   disabled?: boolean;
   loading?: boolean;
+  showIcon?: boolean;
 }
 
 interface BaseGoldItemComboboxProps {
@@ -46,6 +48,7 @@ interface BaseGoldItemComboboxProps {
   className?: string;
   disabled?: boolean;
   loading?: boolean;
+  showIcon?: boolean;
 }
 
 interface MenuCoords {
@@ -109,7 +112,7 @@ export function GoldItemIdCombobox({
   onSelect,
   options,
   placeholder = '— ບໍ່ລະບຸ (ພິມຄົ້ນຫາ) —',
-  ariaLabel = 'ຮູບປະພັນ (ທາງເລືອກ)',
+  ariaLabel = 'ລາຍການສິນຄ້າ',
   ...rest
 }: GoldItemIdComboboxProps) {
   const selected = useMemo(
@@ -173,6 +176,7 @@ function BaseGoldItemCombobox({
   className = '',
   disabled = false,
   loading = false,
+  showIcon = true,
 }: BaseGoldItemComboboxProps) {
   const generatedId = useId();
   const controlId = id ?? generatedId;
@@ -392,25 +396,26 @@ function BaseGoldItemCombobox({
 
   return (
     <div ref={wrapperRef} className="relative">
-      {/* Leading gold jewelry/tag icon */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
-      >
-        <svg
-          className="h-3.5 w-3.5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {showIcon && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
         >
-          <path d="M6 3h12l4 6-10 13L2 9z" />
-          <path d="M2 9h20" />
-          <path d="M12 22 9 9l3-6 3 6z" />
-        </svg>
-      </span>
+          <svg
+            className="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M6 3h12l4 6-10 13L2 9z" />
+            <path d="M2 9h20" />
+            <path d="M12 22 9 9l3-6 3 6z" />
+          </svg>
+        </span>
+      )}
 
       <input
         ref={inputRef}
@@ -441,7 +446,7 @@ function BaseGoldItemCombobox({
           if (!open) setOpen(true);
         }}
         onKeyDown={handleInputKeyDown}
-        className={`input w-full pl-8 ${showClear ? 'pr-14' : 'pr-8'} ${
+        className={`input w-full ${showIcon ? 'pl-8 ' : ''}${showClear ? 'pr-14' : 'pr-8'} ${
           open ? 'border-[var(--border-active)]' : ''
         } ${className}`}
       />

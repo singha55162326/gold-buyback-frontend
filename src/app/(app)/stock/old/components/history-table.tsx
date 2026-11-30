@@ -1,17 +1,17 @@
 'use client';
 
-import { useMemo } from 'react';
-import { dec } from '@kpv/domain';
+import { useEffect } from 'react';
 import { formatDate, formatDateTime, formatLak, formatWeight } from '@/lib/format';
 import { TableStateRow } from '@/components/query-state';
 import { DateRangeFilter, type HistoryRangeState } from '@/components/date-range';
-import { TimeSearchFilterBar, type TimeSearchFilterState } from '@/components/time-search-filter';
-import type { LedgerRow } from '../types';
+import { Pagination, usePagination } from '@/components/pagination';
+import type { TimeSearchFilterState } from '@/components/time-search-filter';
+import type { GroupedLedgerRow, LedgerRow } from '../types';
 
 interface HistoryTableProps {
   historyRange: HistoryRangeState<LedgerRow>;
-  timeSearch: TimeSearchFilterState;
-  history: LedgerRow[];
+  searchFilter: TimeSearchFilterState;
+  rows: GroupedLedgerRow[];
   isError: boolean;
   error: unknown;
   onRetry: () => void;
@@ -25,8 +25,8 @@ interface HistoryTableProps {
 
 export function HistoryTable({
   historyRange,
-  timeSearch,
-  history,
+  searchFilter,
+  rows,
   isError,
   error,
   onRetry,
@@ -37,116 +37,72 @@ export function HistoryTable({
   selectedGoldTypeId,
   onGoldTypeChange,
 }: HistoryTableProps) {
-  // Group rows that belong to the same stock movement into a single consolidated row
-  const displayRows = useMemo(() => {
-    const groups: Array<LedgerRow & { groupedCount: number; goldTypesSummary: string }> = [];
-    const movementMap = new Map<string, LedgerRow[]>();
-    const order: Array<{ key: string; isMovement: boolean; singleRow?: LedgerRow }> = [];
+  const pager = usePagination(rows, 50);
+  const { setPage } = pager;
 
-    for (const row of history) {
-      if (row.movementId) {
-        if (!movementMap.has(row.movementId)) {
-          movementMap.set(row.movementId, []);
-          order.push({ key: row.movementId, isMovement: true });
-        }
-        movementMap.get(row.movementId)!.push(row);
-      } else {
-        order.push({ key: row.id, isMovement: false, singleRow: row });
-      }
-    }
-
-    for (const item of order) {
-      if (!item.isMovement && item.singleRow) {
-        groups.push({
-          ...item.singleRow,
-          groupedCount: 1,
-          goldTypesSummary: item.singleRow.goldType?.nameLo ?? '—',
-        });
-      } else if (item.isMovement) {
-        const rows = movementMap.get(item.key) ?? [];
-        if (rows.length === 0) continue;
-        if (rows.length === 1) {
-          groups.push({
-            ...rows[0],
-            groupedCount: 1,
-            goldTypesSummary: rows[0].goldType?.nameLo ?? '—',
-          });
-          continue;
-        }
-
-        // Multiple rows belonging to the same movement
-        const first = rows[0];
-        let totalGoldIn = dec(0);
-        let totalGoldOut = dec(0);
-        let totalPriceIn = dec(0);
-        let totalPriceOut = dec(0);
-        const uniqueTypes = new Set<string>();
-
-        for (const r of rows) {
-          totalGoldIn = totalGoldIn.plus(dec(r.goldInG || 0));
-          totalGoldOut = totalGoldOut.plus(dec(r.goldOutG || 0));
-          totalPriceIn = totalPriceIn.plus(dec(r.priceIn || 0));
-          totalPriceOut = totalPriceOut.plus(dec(r.priceOut || 0));
-          if (r.goldType?.nameLo) {
-            uniqueTypes.add(r.goldType.nameLo);
-          }
-        }
-
-        const typesList = Array.from(uniqueTypes);
-        const goldTypesSummary =
-          typesList.length > 0 ? typesList.join(', ') : (first.goldType?.nameLo ?? '—');
-
-        groups.push({
-          ...first,
-          goldInG: totalGoldIn.toFixed(),
-          goldOutG: totalGoldOut.toFixed(),
-          priceIn: totalPriceIn.toFixed(),
-          priceOut: totalPriceOut.toFixed(),
-          goldType: {
-            ...first.goldType,
-            nameLo: goldTypesSummary,
-          },
-          groupedCount: rows.length,
-          goldTypesSummary,
-        });
-      }
-    }
-
-    return groups;
-  }, [history]);
+  useEffect(() => {
+    setPage(1);
+  }, [historyRange.from, historyRange.to, searchFilter.debouncedSearch, selectedGoldTypeId, setPage]);
 
   return (
     <div data-fade className="card">
-      <div className="card-header">
+      <div className="card-header flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="card-title">ປະຫວັດ Stock (OLD)</h2>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {goldTypes && goldTypes.length > 0 && onGoldTypeChange && (
+            <select
+              className="filter-date h-9 text-xs"
+              value={selectedGoldTypeId ?? ''}
+              onChange={(e) => onGoldTypeChange(e.target.value)}
+              aria-label="ກອງຕາມປະເພດຄຳ"
+            >
+              <option value="">— ທຸກປະເພດຄຳ —</option>
+              {goldTypes.map((gt) => (
+                <option key={gt.id} value={gt.id}>
+                  {gt.nameLo}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="relative min-w-[200px] flex-1 sm:w-64">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              className="filter-date h-9 w-full pl-9 text-xs"
+              placeholder="ຄົ້ນຫາ (ແຫຼ່ງ / ປະເພດ / ລະຫັດ)..."
+              aria-label="ຄົ້ນຫາ (ແຫຼ່ງ / ປະເພດ / ລະຫັດ)"
+              value={searchFilter.searchTerm}
+              onChange={(e) => searchFilter.setSearchTerm(e.target.value)}
+            />
+          </div>
+          {searchFilter.searchTerm && (
+            <button
+              type="button"
+              className="filter-clear cursor-pointer"
+              onClick={searchFilter.clearSearch}
+            >
+              ລ້າງ
+            </button>
+          )}
+        </div>
       </div>
+
       <DateRangeFilter history={historyRange} />
-      <TimeSearchFilterBar
-        filter={timeSearch}
-        fromDate={historyRange.from}
-        toDate={historyRange.to}
-        searchPlaceholder="ຄົ້ນຫາ (ແຫຼ່ງ / ປະເພດ / ລະຫັດ)..."
-        leftSlot={
-          goldTypes && goldTypes.length > 0 && onGoldTypeChange ? (
-            <div className="flex items-center gap-2">
-              <span className="filter-select-label">ປະເພດຄຳ</span>
-              <select
-                className="filter-date text-xs h-[38px] py-0"
-                value={selectedGoldTypeId ?? ''}
-                onChange={(e) => onGoldTypeChange(e.target.value)}
-                aria-label="ກອງຕາມປະເພດຄຳ"
-              >
-                <option value="">— ທຸກປະເພດຄຳ —</option>
-                {goldTypes.map((gt) => (
-                  <option key={gt.id} value={gt.id}>
-                    {gt.nameLo}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : undefined
-        }
-      />
+
       <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Stock (OLD)">
         <table className="table">
           <thead>
@@ -170,11 +126,11 @@ export function HistoryTable({
               colSpan={12}
               isError={isError}
               error={error}
-              isEmpty={displayRows.length === 0}
+              isEmpty={rows.length === 0}
               emptyText="ຍັງບໍ່ມີລາຍການ"
               onRetry={onRetry}
             />
-            {displayRows.map((row) => {
+            {pager.pageItems.map((row) => {
               const isExternalSystemRow =
                 !row.movementId &&
                 (row.typeLabel.startsWith('Buyback') ||
@@ -194,10 +150,10 @@ export function HistoryTable({
                   </td>
                   <td>{row.partnerLabel ?? '—'}</td>
                   <td>
-                    <div className="flex items-center gap-1.5 flex-wrap">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium">{row.goldTypesSummary}</span>
                       {row.groupedCount > 1 && (
-                        <span className="inline-flex items-center text-[10px] py-0 px-1.5 rounded-full bg-line/60 text-muted font-normal">
+                        <span className="inline-flex items-center rounded-full bg-line/60 px-1.5 py-0 text-[10px] font-normal text-muted">
                           {row.groupedCount} ລາຍການ
                         </span>
                       )}
@@ -216,7 +172,7 @@ export function HistoryTable({
                       {/* View Button */}
                       <button
                         type="button"
-                        className="btn-ghost p-1.5 h-8 w-8 rounded-lg flex items-center justify-center text-muted hover:text-fg hover:bg-line/40 transition-colors"
+                        className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-line/40 hover:text-fg"
                         title={
                           row.groupedCount > 1
                             ? `ເບິ່ງລາຍລະອຽດທັງໝົດ (${row.groupedCount} ລາຍການ)`
@@ -244,10 +200,10 @@ export function HistoryTable({
                       {isAdmin && (
                         <button
                           type="button"
-                          className={`btn-ghost p-1.5 h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
+                          className={`btn-ghost flex h-8 w-8 items-center justify-center rounded-lg p-1.5 transition-colors ${
                             isExternalSystemRow
-                              ? 'opacity-30 cursor-not-allowed text-muted'
-                              : 'text-[var(--gold)] hover:bg-[var(--gold)]/10'
+                              ? 'cursor-not-allowed text-muted opacity-30'
+                              : 'cursor-pointer text-[var(--gold)] hover:bg-[var(--gold)]/10'
                           }`}
                           title={
                             isExternalSystemRow
@@ -281,7 +237,8 @@ export function HistoryTable({
           </tbody>
         </table>
       </div>
+
+      <Pagination {...pager} />
     </div>
   );
 }
-

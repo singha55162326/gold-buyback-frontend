@@ -1,15 +1,20 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dec } from '@kpv/domain';
+import { api, ApiError, getStoredUser, type SessionUser } from '@/lib/api';
 import { formatDateTime, formatByCurrency } from '@/lib/format';
+import { clean, isDecimal } from '@/lib/validate';
 import { PageHead } from '@/components/page-head';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
-import { BankBalanceCards } from '@/components/bank-balance-cards';
+import { BankBalanceCards, type BankBalanceRow } from '@/components/bank-balance-cards';
 import { BankSummaryDashboard, type BankCurrencyFilter } from '@/components/bank-summary-dashboard';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
 import { Pagination, usePagination } from '@/components/pagination';
+import { Dialog } from '@/components/dialog';
+import { NumberInput } from '@/components/number-input';
+import { useToast } from '@/components/toast';
 
 interface BankBalance {
   bankAccountId: string; bankCode: string; bankNameLo: string;
@@ -39,6 +44,19 @@ const CURRENCY_TABS: Array<{ value: BankCurrencyFilter; label: string }> = [
   { value: 'USD', label: 'USD' },
 ];
 
+function PencilIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M16.862 4.487a2.1 2.1 0 112.97 2.97L7.5 19.79l-4 1 1-4L16.862 4.487z"
+      />
+    </svg>
+  );
+}
+
 /**
  * TOR §3.7 — Module Bank (To Day).
  *
@@ -47,9 +65,69 @@ const CURRENCY_TABS: Array<{ value: BankCurrencyFilter; label: string }> = [
  * surfaced rather than reconciled away.
  */
 export default function FcBankPage() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  const [user, setUser] = useState<SessionUser | null>(null);
+  useEffect(() => {
+    setUser(getStoredUser());
+  }, []);
+  const canEditNet = user?.role === 'ADMIN' || user?.role === 'MANAGER';
+
   const [currencyFilter, setCurrencyFilter] = useState<BankCurrencyFilter>('ALL');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
+
+  const [editingRow, setEditingRow] = useState<BankBalanceRow | null>(null);
+  const [netInput, setNetInput] = useState('');
+  const [netError, setNetError] = useState<string | null>(null);
+
+  const saveNet = useMutation({
+    mutationFn: (payload: { bankAccountId: string; currency: BankBalanceRow['currency']; netAmount: string }) =>
+      api.post('/cash/bank/net-balance', payload),
+    onSuccess: () => {
+      toast.success('ບັນທຶກຍອດເງິນສຸດທິສຳເລັດ');
+      setEditingRow(null);
+      setNetInput('');
+      setNetError(null);
+      void queryClient.invalidateQueries({ queryKey: ['cash', 'bank', 'balances'] });
+    },
+    onError: (e) => {
+      const detail = e instanceof ApiError ? e.message : 'ບັນທຶກບໍ່ສຳເລັດ';
+      setNetError(detail);
+      toast.error('ບໍ່ສຳເລັດ', detail);
+    },
+  });
+
+  const openNetDialog = (row: BankBalanceRow) => {
+    const decimals = row.currency === 'LAK' ? 0 : 2;
+    const initial =
+      row.net !== null && row.net !== undefined
+        ? dec(row.net).toDecimalPlaces(decimals).toFixed()
+        : '';
+    setNetInput(initial);
+    setNetError(null);
+    setEditingRow(row);
+  };
+
+  const closeNetDialog = () => {
+    if (saveNet.isPending) return;
+    setEditingRow(null);
+    setNetError(null);
+  };
+
+  const handleSubmitNet = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingRow || !isDecimal(netInput) || saveNet.isPending) return;
+    saveNet.mutate({
+      bankAccountId: editingRow.bankAccountId,
+      currency: editingRow.currency,
+      netAmount: clean(netInput),
+    });
+  };
+
+  const previewVariance =
+    editingRow && isDecimal(netInput) ? dec(editingRow.actual).minus(dec(clean(netInput))) : null;
 
   const balancesQuery = useQuery({
     queryKey: ['cash', 'bank', 'balances'],
@@ -185,7 +263,33 @@ export default function FcBankPage() {
             viewMode={viewMode}
             selectedBank={selectedBank}
             onSelectBank={handleSelectBank}
-            renderNet={(row) => formatByCurrency(row.net, row.currency)}
+            renderNet={(row) => {
+              if (!canEditNet) return formatByCurrency(row.net, row.currency);
+              if (row.net !== null) {
+                return (
+                  <button
+                    type="button"
+                    onClick={() => openNetDialog(row)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line bg-recessed px-2 py-0.5 text-xs font-medium text-fg hover:border-[var(--border-active)] hover:text-gold cursor-pointer transition-colors"
+                    title={`ແກ້ໄຂຍອດເງິນສຸດທິ (${row.bankNameLo} · ${row.currency})`}
+                  >
+                    <span className="num">{formatByCurrency(row.net, row.currency)}</span>
+                    <PencilIcon className="h-3 w-3 shrink-0 text-gold" />
+                  </button>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  onClick={() => openNetDialog(row)}
+                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-[var(--border-active)] bg-gold-tint px-2 py-0.5 text-xs font-medium text-gold hover:brightness-110 cursor-pointer transition-all"
+                  title={`ປ້ອນຍອດເງິນສຸດທິ (${row.bankNameLo} · ${row.currency})`}
+                >
+                  <PencilIcon className="h-3 w-3 shrink-0" />
+                  <span>ປ້ອນຍອດ</span>
+                </button>
+              );
+            }}
           />
         )}
       </div>
@@ -258,6 +362,113 @@ export default function FcBankPage() {
         </div>
         <Pagination {...pager} />
       </div>
+
+      <Dialog
+        open={editingRow !== null}
+        onClose={closeNetDialog}
+        size="md"
+        title="ປ້ອນຍອດເງິນສຸດທິ"
+        subtitle={
+          editingRow
+            ? `${editingRow.bankNameLo} (${editingRow.bankCode}) · ${editingRow.currency}`
+            : undefined
+        }
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={saveNet.isPending}
+              onClick={closeNetDialog}
+            >
+              ຍົກເລີກ
+            </button>
+            <button
+              type="submit"
+              form="bank-net-form"
+              className="btn-primary"
+              disabled={!isDecimal(netInput) || saveNet.isPending}
+            >
+              {saveNet.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
+            </button>
+          </>
+        }
+      >
+        {editingRow && (
+          <form id="bank-net-form" onSubmit={handleSubmitNet} className="space-y-4">
+            <div className="recessed rounded-xl border border-line px-4 py-3 text-sm space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted">ຍອດຕົວຈິງ (Ledger)</span>
+                <span className="num font-semibold text-fg-strong">
+                  {formatByCurrency(editingRow.actual, editingRow.currency)} {editingRow.currency}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-success">
+                  (+) {formatByCurrency(editingRow.inflow, editingRow.currency)}
+                </span>
+                <span className="text-danger">
+                  (−) {formatByCurrency(editingRow.outflow, editingRow.currency)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="label mb-0" htmlFor="bank-net-input">
+                  ຍອດເງິນສຸດທິ ({editingRow.currency})
+                </label>
+                {dec(editingRow.actual).gte(0) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const decimals = editingRow.currency === 'LAK' ? 0 : 2;
+                      setNetInput(dec(editingRow.actual).toDecimalPlaces(decimals).toFixed());
+                      setNetError(null);
+                    }}
+                    className="text-xs font-medium text-gold hover:underline cursor-pointer"
+                  >
+                    ໃຊ້ຍອດຕົວຈິງ
+                  </button>
+                )}
+              </div>
+              <NumberInput
+                id="bank-net-input"
+                className="input num"
+                decimals={editingRow.currency === 'LAK' ? 0 : 2}
+                unit={editingRow.currency}
+                placeholder={editingRow.currency === 'LAK' ? '0' : '0.00'}
+                value={netInput}
+                aria-describedby={netError ? 'bank-net-error' : undefined}
+                onValueChange={(val) => {
+                  setNetInput(val);
+                  setNetError(null);
+                }}
+              />
+            </div>
+
+            {previewVariance !== null && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line px-4 py-2.5 text-sm">
+                <span className="text-muted">ຍອດເງິນຂາດດຸນ (ຄາດຄະເນ)</span>
+                <span
+                  className={`num font-semibold ${
+                    previewVariance.isZero() ? 'text-success' : 'text-danger'
+                  }`}
+                >
+                  {formatByCurrency(previewVariance.toFixed(), editingRow.currency)}{' '}
+                  {editingRow.currency}
+                </span>
+              </div>
+            )}
+
+            {netError && (
+              <div id="bank-net-error" role="alert" className="notice status-danger">
+                {netError}
+              </div>
+            )}
+          </form>
+        )}
+      </Dialog>
     </div>
   );
 }

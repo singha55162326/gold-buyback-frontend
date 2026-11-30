@@ -1,7 +1,7 @@
 'use client';
 
 import { dec } from '@kpv/domain';
-import { formatWeight, gramsToBaht } from '@/lib/format';
+import { formatGrams, gramsToBaht } from '@/lib/format';
 
 export interface GoldPartnerSummaryRow {
   partnerId: string;
@@ -52,16 +52,24 @@ export function SupplierGoldSummaryDashboard({
           <div className="h-4 w-56 animate-pulse rounded bg-recessed" />
           <div className="h-5 w-36 animate-pulse rounded-full bg-recessed" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="card p-5 animate-pulse space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="h-5 w-28 rounded bg-recessed" />
-                <div className="h-5 w-12 rounded-full bg-recessed" />
+        <div className="flex flex-col gap-3">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="card p-4 sm:px-5 animate-pulse flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5"
+            >
+              <div className="flex items-center gap-3 lg:w-[250px] xl:w-[280px]">
+                <div className="h-10 w-10 shrink-0 rounded-xl bg-recessed" />
+                <div className="space-y-1.5">
+                  <div className="h-4 w-32 rounded bg-recessed" />
+                  <div className="h-3 w-20 rounded bg-recessed" />
+                </div>
               </div>
-              <div className="h-8 w-36 rounded bg-recessed" />
-              <div className="h-1.5 w-full rounded-full bg-recessed" />
-              <div className="h-11 w-full rounded-xl bg-recessed" />
+              <div className="h-12 flex-1 rounded-xl bg-recessed" />
+              <div className="space-y-2 lg:w-[220px] xl:w-[250px]">
+                <div className="h-6 w-36 rounded bg-recessed lg:ml-auto" />
+                <div className="h-1.5 w-full rounded-full bg-recessed" />
+              </div>
             </div>
           ))}
         </div>
@@ -98,7 +106,7 @@ export function SupplierGoldSummaryDashboard({
           </span>
           <span className="badge recessed text-muted">{partners.length} ແຫຼ່ງ</span>
           <span className="badge recessed text-fg-strong num">
-            ລວມ {formatWeight(totalCurrent.toFixed())} g · {gramsToBaht(totalCurrent.toFixed())} ບາດ
+            ລວມ {formatGrams(totalCurrent.toFixed())} g · {gramsToBaht(totalCurrent.toFixed())} ບາດ
           </span>
         </div>
 
@@ -118,7 +126,7 @@ export function SupplierGoldSummaryDashboard({
           ຍັງບໍ່ມີຂໍ້ມູນແຫຼ່ງ Supplier ສຳລັບ {side} (GOLD)
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex flex-col gap-3">
           {partners.map((row) => {
             const isSelected = selectedPartnerId === row.partnerId;
             const current = safeDec(row.currentG);
@@ -143,7 +151,7 @@ export function SupplierGoldSummaryDashboard({
                 aria-pressed={isSelected}
                 onClick={() => onSelectPartner(isSelected ? '' : row.partnerId)}
                 title="ຄລິກເພື່ອກອງປະຫວັດຕາມແຫຼ່ງ Supplier ນີ້"
-                className={`card relative flex w-full flex-col justify-between gap-3 p-5 text-left cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[var(--gold)] focus-visible:outline-offset-2 ${
+                className={`card relative flex w-full flex-col gap-3.5 p-4 sm:px-5 sm:py-4 text-left cursor-pointer transition-colors duration-200 hover:border-[var(--border-hover)] focus-visible:outline-2 focus-visible:outline-[var(--gold)] focus-visible:outline-offset-2 lg:flex-row lg:items-center lg:justify-between lg:gap-5 ${
                   isSelected ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/45' : ''
                 }`}
               >
@@ -154,10 +162,11 @@ export function SupplierGoldSummaryDashboard({
                   <span className="stat-glow" />
                 </span>
 
-                <div className="relative flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                {/* ຊື່ແຫຼ່ງ Supplier ແລະ ລະຫັດ */}
+                <div className="relative flex items-center justify-between gap-3 lg:w-[250px] xl:w-[280px] shrink-0">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-gold-tint text-gold"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-gold-tint text-gold"
                       aria-hidden="true"
                     >
                       <svg
@@ -198,15 +207,38 @@ export function SupplierGoldSummaryDashboard({
                   )}
                 </div>
 
-                <div className="relative space-y-1.5">
+                {/* ລາຍລະອຽດການເຄື່ອນໄຫວ: ຍົກມາ / (+) g / (−) g */}
+                <div className="relative grid flex-1 grid-cols-3 gap-2 sm:gap-3 rounded-xl border border-line bg-recessed px-3.5 py-2.5 text-xs">
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-muted">ຍອດຍົກມາ (g)</div>
+                    <div className="num mt-0.5 font-medium text-fg-strong">
+                      {formatGrams(row.broughtForwardG)}
+                    </div>
+                  </div>
+                  <div className="min-w-0 border-l border-line pl-2.5 sm:pl-3">
+                    <div className="text-[11px] text-muted">ເພີ່ມ (+) g</div>
+                    <div className="num mt-0.5 font-medium text-success">
+                      {formatGrams(row.increasesG)}
+                    </div>
+                  </div>
+                  <div className="min-w-0 border-l border-line pl-2.5 sm:pl-3">
+                    <div className="text-[11px] text-muted">ຫຼຸດ (−) g</div>
+                    <div className="num mt-0.5 font-medium text-danger">
+                      {formatGrams(row.decreasesG)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* ຍອດປັດຈຸບັນ (g) ແລະ ອັດຕາສ່ວນ */}
+                <div className="relative shrink-0 space-y-1.5 lg:w-[220px] xl:w-[250px]">
                   <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
                     <span>ຍອດປັດຈຸບັນ (g)</span>
                     {hasPositiveShare && <span className="num font-medium">{sharePct}%</span>}
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
-                    <div className={`num text-2xl font-bold tracking-tight ${valueToneClass}`}>
-                      {formatWeight(row.currentG)}{' '}
-                      <span className="text-sm font-semibold text-muted">g</span>
+                    <div className={`num text-xl sm:text-2xl font-bold tracking-tight ${valueToneClass}`}>
+                      {formatGrams(row.currentG)}{' '}
+                      <span className="text-xs sm:text-sm font-semibold text-muted">g</span>
                     </div>
                     <div className="num text-xs text-muted">
                       {gramsToBaht(row.currentG)} ບາດ
@@ -220,27 +252,6 @@ export function SupplierGoldSummaryDashboard({
                       className="h-full rounded-full bg-[var(--gold)] transition-all duration-300"
                       style={{ width: `${barWidthPct}%` }}
                     />
-                  </div>
-                </div>
-
-                <div className="relative grid grid-cols-3 gap-2 rounded-xl border border-line bg-recessed px-3 py-2 text-[11px]">
-                  <div className="min-w-0">
-                    <div className="text-muted">ຍົກມາ</div>
-                    <div className="num truncate font-medium text-fg-strong">
-                      {formatWeight(row.broughtForwardG)}
-                    </div>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-muted">(+) g</div>
-                    <div className="num truncate font-medium text-success">
-                      {formatWeight(row.increasesG)}
-                    </div>
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-muted">(−) g</div>
-                    <div className="num truncate font-medium text-danger">
-                      {formatWeight(row.decreasesG)}
-                    </div>
                   </div>
                 </div>
               </button>

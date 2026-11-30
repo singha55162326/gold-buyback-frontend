@@ -106,6 +106,7 @@ export function BuybackTimeline({
 
   const isApproved = Boolean(approvedAt || approveAudit || status === 'APPROVED' || status === 'COMPLETED');
   const isCompleted = Boolean(confirmedAt || completeAudit || status === 'COMPLETED');
+  const hasSeparateConfirm = Boolean(completeAudit) || status === 'APPROVED';
 
   const approveActor = approveAudit?.actor?.fullName ?? (isApproved && updatedBy && updatedBy !== createdBy ? updatedBy : null);
   const approveTime = approvedAt ?? approveAudit?.createdAt ?? null;
@@ -128,70 +129,99 @@ export function BuybackTimeline({
       state: 'done',
       badgeLabel: 'ສຳເລັດ',
     },
-    {
-      key: 'approved',
-      title: '2. Payment ອະນຸມັດ (Approve)',
-      dateText: isRejected
-        ? formatDateTime(rejectAudit?.createdAt ?? null)
-        : isCancelled && !isApproved
-          ? formatDateTime(cancelAudit?.createdAt ?? null)
-          : formatDateTime(approveTime),
-      detail: isRejected
-        ? `ປະຕິເສດໂດຍ: ${rejectAudit?.actor?.fullName ?? updatedBy ?? '—'}${rejectReason ? ` · ${rejectReason}` : ''}`
-        : isCancelled && !isApproved
-          ? `ຍົກເລີກກ່ອນອະນຸມັດ${rejectReason ? ` · ${rejectReason}` : ''}`
-          : isApproved
-            ? approveActor
-              ? `ອະນຸມັດໂດຍ: ${approveActor}`
-              : 'Payment ອະນຸມັດລາຍການແລ້ວ'
-            : 'ລໍຖ້າ Payment ກົດ Approve',
-      state: isRejected
-        ? 'cancelled'
-        : isCancelled && !isApproved
-          ? 'cancelled'
-          : isApproved
-            ? 'done'
-            : 'active',
-      badgeLabel: isRejected
-        ? 'ປະຕິເສດ'
-        : isCancelled && !isApproved
-          ? 'ຍົກເລີກ'
-          : isApproved
-            ? 'ສຳເລັດ'
-            : 'ຂັ້ນຕອນຕໍ່ໄປ',
-    },
-    {
-      key: 'completed',
-      title: '3. ຜູ້ປະເມີນຢືນຢັນ & ຮັບຄຳ (Completed)',
-      dateText: isCancelled && isApproved
-        ? formatDateTime(cancelAudit?.createdAt ?? null)
-        : isCompleted
-          ? formatDateTime(completeTime)
-          : '—',
-      detail: isStopped
-        ? isCancelled && isApproved
-          ? `ຍົກເລີກຫຼັງອະນຸມັດ${rejectReason ? ` · ${rejectReason}` : ''}`
-          : 'ບໍ່ໄດ້ດຳເນີນການຕໍ່'
-        : isCompleted
-          ? `${completeActor ? `ຢືນຢັນໂດຍ: ${completeActor} · ` : ''}ຈ່າຍເງິນ & ຮັບຄຳເຂົ້າ Stock ສຳເລັດ`
-          : isApproved
-            ? 'ລໍຖ້າຜູ້ປະເມີນກົດຢືນຢັນການຈ່າຍ ແລະ ຮັບຄຳ'
-            : 'ລໍຖ້າການອະນຸມັດກ່ອນ',
-      state: isStopped
-        ? 'cancelled'
-        : isCompleted
-          ? 'done'
-          : isApproved
-            ? 'active'
-            : 'pending',
-      badgeLabel: isStopped
-        ? 'ຢຸດດຳເນີນການ'
-        : isCompleted
-          ? 'ສຳເລັດ'
-          : isApproved
-            ? 'ຂັ້ນຕອນຕໍ່ໄປ'
-            : undefined,
-    },
+    ...(hasSeparateConfirm
+      ? [
+          {
+            key: 'approved',
+            title: '2. Payment ອະນຸມັດ (Approve)',
+            dateText: isRejected
+              ? formatDateTime(rejectAudit?.createdAt ?? null)
+              : isCancelled && !isApproved
+                ? formatDateTime(cancelAudit?.createdAt ?? null)
+                : formatDateTime(approveTime),
+            detail: isRejected
+              ? `ປະຕິເສດໂດຍ: ${rejectAudit?.actor?.fullName ?? updatedBy ?? '—'}${rejectReason ? ` · ${rejectReason}` : ''}`
+              : isCancelled && !isApproved
+                ? `ຍົກເລີກກ່ອນອະນຸມັດ${rejectReason ? ` · ${rejectReason}` : ''}`
+                : isApproved
+                  ? approveActor
+                    ? `ອະນຸມັດໂດຍ: ${approveActor}`
+                    : 'Payment ອະນຸມັດລາຍການແລ້ວ'
+                  : 'ລໍຖ້າ Payment ກົດ Approve',
+            state: (isRejected
+              ? 'cancelled'
+              : isCancelled && !isApproved
+                ? 'cancelled'
+                : isApproved
+                  ? 'done'
+                  : 'active') as StepState,
+            badgeLabel: isRejected
+              ? 'ປະຕິເສດ'
+              : isCancelled && !isApproved
+                ? 'ຍົກເລີກ'
+                : isApproved
+                  ? 'ສຳເລັດ'
+                  : 'ຂັ້ນຕອນຕໍ່ໄປ',
+          },
+          {
+            key: 'completed',
+            title: '3. ຜູ້ປະເມີນຢືນຢັນ & ຮັບຄຳ (Completed)',
+            dateText: isCancelled && isApproved
+              ? formatDateTime(cancelAudit?.createdAt ?? null)
+              : isCompleted
+                ? formatDateTime(completeTime)
+                : '—',
+            detail: isStopped
+              ? isCancelled && isApproved
+                ? `ຍົກເລີກຫຼັງອະນຸມັດ${rejectReason ? ` · ${rejectReason}` : ''}`
+                : 'ບໍ່ໄດ້ດຳເນີນການຕໍ່'
+              : isCompleted
+                ? `${completeActor ? `ຢືນຢັນໂດຍ: ${completeActor} · ` : ''}ຈ່າຍເງິນ & ຮັບຄຳສຳເລັດ`
+                : isApproved
+                  ? 'ລໍຖ້າຜູ້ປະເມີນກົດຢືນຢັນການຈ່າຍ ແລະ ຮັບຄຳ'
+                  : 'ລໍຖ້າການອະນຸມັດກ່ອນ',
+            state: (isStopped
+              ? 'cancelled'
+              : isCompleted
+                ? 'done'
+                : isApproved
+                  ? 'active'
+                  : 'pending') as StepState,
+            badgeLabel: isStopped
+              ? 'ຢຸດດຳເນີນການ'
+              : isCompleted
+                ? 'ສຳເລັດ'
+                : isApproved
+                  ? 'ຂັ້ນຕອນຕໍ່ໄປ'
+                  : undefined,
+          },
+        ]
+      : [
+          {
+            key: 'approved',
+            title: '2. Payment ອະນຸມັດ & ຈ່າຍເງິນ (Completed)',
+            dateText: isRejected
+              ? formatDateTime(rejectAudit?.createdAt ?? null)
+              : isCancelled
+                ? formatDateTime(cancelAudit?.createdAt ?? null)
+                : formatDateTime(approveTime),
+            detail: isRejected
+              ? `ປະຕິເສດໂດຍ: ${rejectAudit?.actor?.fullName ?? updatedBy ?? '—'}${rejectReason ? ` · ${rejectReason}` : ''}`
+              : isCancelled
+                ? `ຍົກເລີກລາຍການ${rejectReason ? ` · ${rejectReason}` : ''}`
+                : isCompleted
+                  ? `${approveActor ? `ອະນຸມັດໂດຍ: ${approveActor} · ` : ''}ຈ່າຍເງິນ & ສົ່ງຄຳເຂົ້າໜ້າຄຳເກົ່າ (ລໍຖ້າມອບເຂົ້າສາງ)`
+                  : 'ລໍຖ້າ Payment ກົດ Approve',
+            state: (isStopped ? 'cancelled' : isCompleted ? 'done' : 'active') as StepState,
+            badgeLabel: isRejected
+              ? 'ປະຕິເສດ'
+              : isCancelled
+                ? 'ຍົກເລີກ'
+                : isCompleted
+                  ? 'ສຳເລັດ'
+                  : 'ຂັ້ນຕອນຕໍ່ໄປ',
+          },
+        ]),
   ];
 
   // ຈັດລຽງປະຫວັດຈາກເກົ່າຫາໃໝ່ ເພື່ອອ່ານຕາມລຳດັບເວລາຈາກເທິງລົງລຸ່ມ.

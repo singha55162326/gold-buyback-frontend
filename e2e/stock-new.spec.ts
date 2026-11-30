@@ -179,11 +179,181 @@ test.describe('Stock (NEW) — Tasks 1-5', () => {
     await expect(trListbox.getByRole('option', { name: /ແຫວນ 1 ສະລຶງ.*22\.5 g/ })).toBeVisible();
     await dialog.getByRole('button', { name: 'ຍົກເລີກ' }).click();
 
-    // Task 5: Time filter in ປະຫວັດ Stock sends start_time & end_time API params
-    await page.getByRole('button', { name: /ທຸກເວລາ/ }).click();
-    await page.getByRole('button', { name: 'ເຊົ້າ 08:00–12:00' }).click();
+    // Task 5: Switch to ປະຫວັດ Stock (NEW) tab, ensure time filter is removed, and verify search works
+    await page.getByRole('tab', { name: /ປະຫວັດ Stock \(NEW\)/ }).click();
+    await expect(page.getByRole('region', { name: 'ປະຫວັດ Stock (NEW)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /ທຸກເວລາ/ })).toHaveCount(0);
+    await page.getByLabel('ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ລະຫັດບິນ / ຊື່ SKU').fill('IN-001');
     await expect
-      .poll(() => historyRequests.some((q) => q.includes('start_time=08%3A00') && q.includes('end_time=12%3A00')))
+      .poll(() => historyRequests.some((q) => q.includes('search=IN-001') && !q.includes('start_time=')))
       .toBe(true);
+  });
+
+  test('dashboard thousands formatting, SKU natural ordering, and tab switching', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockApi(page);
+
+    await page.route('**/api/ledger/wac**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: CORS,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          newWeightG: '1520.50',
+          newCost: '3700000000',
+          oldWeightG: '150.25',
+          oldCost: '350000000',
+          totalWeightG: '1670.75',
+          totalCost: '4050000000',
+          pricePerG: '2400000',
+          pricePerBaht: '36000000',
+        }),
+      });
+    });
+
+    // Intentionally return unsorted SKUs (e.g. 10 ບາດ before 2 ບາດ before 5ຫຸນ)
+    await page.route('**/api/stock/new/balances**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        headers: CORS,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            id: 'b-10',
+            goldSkuId: 's-10',
+            openingQty: 1,
+            inQty: 0,
+            outQty: 0,
+            balanceQty: 1,
+            totalWeightG: '150.00',
+            goldSku: { id: 's-10', fullSkuName: 'ສາຍຄໍ 10 ບາດ', weightG: '150.00' },
+          },
+          {
+            id: 'b-2',
+            goldSkuId: 's-2',
+            openingQty: 0,
+            inQty: 0,
+            outQty: 0,
+            balanceQty: 0,
+            totalWeightG: '0',
+            goldSku: { id: 's-2', fullSkuName: 'ສາຍຄໍ 2 ບາດ', weightG: '30.00' },
+          },
+          {
+            id: 'b-5h',
+            goldSkuId: 's-5h',
+            openingQty: 4,
+            inQty: 2,
+            outQty: 1,
+            balanceQty: 5,
+            totalWeightG: '9.375',
+            goldSku: { id: 's-5h', fullSkuName: 'ສາຍຄໍ 5ຫຸນ', weightG: '1.875' },
+          },
+          {
+            id: 'b-ring',
+            goldSkuId: 's-ring',
+            openingQty: 2,
+            inQty: 0,
+            outQty: 0,
+            balanceQty: 2,
+            totalWeightG: '7.50',
+            goldSku: { id: 's-ring', fullSkuName: 'ແຫວນ 1 ສະລຶງ', weightG: '3.75' },
+          },
+        ]),
+      });
+    });
+
+    await page.route('**/api/stock/new/history**', async (route) => {
+      const rows = Array.from({ length: 55 }, (_, i) => ({
+        id: `hl-${i + 1}`,
+        movementId: `hm-${i + 1}`,
+        businessDate: '2026-11-16',
+        createdAt: '2026-11-16T09:15:00+07:00',
+        partnerLabel: 'ໂຮງງານ ສົມພອນ',
+        typeLabel: `IN — IN-${String(i + 1).padStart(3, '0')}`,
+        goldInG: '15.00',
+        goldOutG: '0',
+        weightG: '15.00',
+        priceIn: '36000000',
+        priceOut: '0',
+        cost: '36000000',
+        createdBy: 'admin',
+      }));
+      await route.fulfill({
+        status: 200,
+        headers: CORS,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          rows,
+          page: 1,
+          pageSize: 5000,
+          total: 55,
+          pageCount: 1,
+          fromDate: '2026-11-16',
+          toDate: '2026-11-16',
+        }),
+      });
+    });
+
+    await seedSession(page, 'dark', true);
+    await page.goto('/stock/new');
+    await page.waitForLoadState('networkidle');
+    await waitForAnimations(page);
+
+    // Dashboard number formatting with thousands separators
+    const statGrid = page.locator('.stat-grid');
+    await expect(statGrid.getByText('1,520.5 g')).toBeVisible();
+    await expect(statGrid.getByText('101.3667 ບາດ')).toBeVisible();
+    await expect(statGrid.getByText('3,700,000,000')).toBeVisible();
+
+    // SKU rows sorted naturally by item group then weight descending (10 ບາດ -> 2 ບາດ -> 5ຫຸນ -> ແຫວນ)
+    const readyRegion = page.getByRole('region', { name: 'Ready to Gold' });
+    const firstCells = readyRegion.locator('tbody tr td:first-child');
+    await expect(firstCells).toHaveText([
+      'ສາຍຄໍ 10 ບາດ',
+      'ສາຍຄໍ 2 ບາດ',
+      'ສາຍຄໍ 5ຫຸນ',
+      'ແຫວນ 1 ສະລຶງ',
+    ]);
+
+    // Filter to in-stock only
+    await page.getByRole('tab', { name: /ມີຍອດເຫຼືອ/ }).click();
+    await expect(firstCells).toHaveText(['ສາຍຄໍ 10 ບາດ', 'ສາຍຄໍ 5ຫຸນ', 'ແຫວນ 1 ສະລຶງ']);
+
+    // Sort by balance descending
+    await page.locator('#sku-sort-select').selectOption('BALANCE_DESC');
+    await expect(firstCells).toHaveText(['ສາຍຄໍ 5ຫຸນ', 'ແຫວນ 1 ສະລຶງ', 'ສາຍຄໍ 10 ບາດ']);
+
+    // Axe check on Ready to Gold tab
+    const axeBalances = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeBalances.violations).toEqual([]);
+
+    // Switch to Stock (NEW) history tab and back without scrolling; time filter must not appear
+    const historyTab = page.getByRole('tab', { name: /ປະຫວັດ Stock \(NEW\)/ });
+    await historyTab.click();
+    const historyRegion = page.getByRole('region', { name: 'ປະຫວັດ Stock (NEW)' });
+    await expect(historyRegion).toBeVisible();
+    await expect(page.getByRole('button', { name: /ທຸກເວລາ/ })).toHaveCount(0);
+    await expect(page.getByLabel('ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ລະຫັດບິນ / ຊື່ SKU')).toBeVisible();
+    await expect(readyRegion).toBeHidden();
+    await waitForAnimations(page);
+
+    // Pagination defaults to 50 items per page
+    await expect(historyRegion.locator('tbody tr')).toHaveCount(50);
+    await expect(page.getByText('1–50 ຈາກ 55 ລາຍການ')).toBeVisible();
+    await expect(page.getByLabel('ຈຳນວນແຖວຕໍ່ໜ້າ')).toHaveValue('50');
+
+    const axeHistory = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(axeHistory.violations).toEqual([]);
+
+    await page.getByRole('navigation', { name: 'ແບ່ງໜ້າ' }).getByRole('button', { name: '2' }).click();
+    await expect(historyRegion.locator('tbody tr')).toHaveCount(5);
+    await expect(page.getByText('51–55 ຈາກ 55 ລາຍການ')).toBeVisible();
+
+    await page.getByRole('tab', { name: /Ready to Gold/ }).click();
+    await expect(readyRegion).toBeVisible();
   });
 });

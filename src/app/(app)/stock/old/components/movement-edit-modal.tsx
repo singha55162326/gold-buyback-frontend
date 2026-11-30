@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dec, expectedReturnWeight } from '@kpv/domain';
 import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
-import { formatLak, formatWeight } from '@/lib/format';
+import { formatGrams, formatLak, formatWeight } from '@/lib/format';
 import { ApiError } from '@/lib/api';
 import { useToast } from '@/components/toast';
 import { useUpdateStockOldRecord, useMovementDetails } from '@/lib/stock-old-api';
@@ -799,9 +799,9 @@ export function MovementEditModal({
           </div>
           {editExpectedReturnG && (
             <div className="col-span-2 border-t border-gold/25 pt-2 flex items-center justify-between">
-              <span className="text-xs text-muted">ນ້ຳໜັກ(g) ຕັດຍອດ AP (GOLD) (ປັດເສດຂຶ້ນ):</span>
+              <span className="text-xs text-muted">ນ້ຳໜັກ(g) ຕັດຍອດ AP (GOLD) (ທົດສະນິຍົມ 2 ຕຳແໜ່ງ):</span>
               <span className="num font-bold text-gold">
-                {formatWeight(editExpectedReturnG.toFixed())} g
+                {formatGrams(editExpectedReturnG.toFixed(), 2)} g
               </span>
             </div>
           )}

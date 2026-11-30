@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dec, type Decimal } from '@kpv/domain';
-import { ApiError, getStoredUser } from '@/lib/api';
+import { api, ApiError, getStoredUser } from '@/lib/api';
 import { useToast } from '@/components/toast';
 import { formatLak, formatWeight, formatDate, formatDateTime, localDateString } from '@/lib/format';
 import { NumberInput } from '@/components/number-input';
@@ -11,13 +11,13 @@ import { PageHead } from '@/components/page-head';
 import { Dialog } from '@/components/dialog';
 import { PrintSheet } from '@/components/print-sheet';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
+import { Pagination, usePagination } from '@/components/pagination';
 import {
-  DateRangeFilter,
   canPickDates,
   isValidRange,
   rangeProblem,
   today,
-  useHistoryRange,
+  type PagedResult,
 } from '@/components/date-range';
 import { statusClass } from '@/lib/status';
 import { useRealtimeInvalidate } from '@/lib/realtime';
@@ -27,6 +27,8 @@ import {
   type GoldType,
   type HandoverRow,
   type HandoverStatus,
+  type OldGoldReceivedRow,
+  type OldGoldTransferRow,
   type PendingItem,
 } from '@/services/old-gold.service';
 
@@ -181,7 +183,11 @@ export default function OldGoldPage() {
   const [dlTo, setDlTo] = useState(today());
   const [chip, setChip] = useState<'today' | '7d' | 'month' | null>('today');
 
-  // ── ຕົວກອງ History
+  // ── ຕົວກອງ History ລວມ (ມອບຄຳ + ປ່ຽນປະເພດ + ຮັບເຂົ້າ Buyback & ປ່ຽນເປັນເງິນ)
+  const [histDraftFrom, setHistDraftFrom] = useState(today());
+  const [histDraftTo, setHistDraftTo] = useState(today());
+  const [histApplied, setHistApplied] = useState({ from: today(), to: today() });
+  const [historyKind, setHistoryKind] = useState<'' | 'HANDOVER' | 'TRANSFER' | 'BUYBACK' | 'EXCHANGE'>('');
   const [historyType, setHistoryType] = useState('');
   const [historyStatus, setHistoryStatus] = useState<HandoverStatus | ''>('');
   const [historyQuery, setHistoryQuery] = useState('');
@@ -200,6 +206,14 @@ export default function OldGoldPage() {
   const [cancellingRow, setCancellingRow] = useState<HandoverRow | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [deletingRow, setDeletingRow] = useState<HandoverRow | null>(null);
+
+  // ── ຟອມປ່ຽນປະເພດຄຳເກົ່າ (Transfer)
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferFromId, setTransferFromId] = useState('');
+  const [transferToId, setTransferToId] = useState('');
+  const [transferWeight, setTransferWeight] = useState('');
+  const [transferNote, setTransferNote] = useState('');
+  const [transferError, setTransferError] = useState<string | null>(null);
 
   const shiftQ = useQuery({
     queryKey: oldGoldKeys.shiftMe(),
@@ -254,12 +268,84 @@ export default function OldGoldPage() {
     placeholderData: keepPreviousData,
   });
 
-  // ປະເພດຄຳ ແລະ ສະຖານະ ກອງຢູ່ server; ຄຳຄົ້ນຫາກອງຢູ່ client ເພື່ອໃຫ້ທັນທີ.
-  const history = useHistoryRange<HandoverRow>(oldGoldKeys.historyBase(), '/stock/handovers', {
-    params: {
-      goldTypeId: historyType || undefined,
-      status: historyStatus || undefined,
+  const histProblem = rangeProblem(histDraftFrom, histDraftTo);
+  const histDirty = histDraftFrom !== histApplied.from || histDraftTo !== histApplied.to;
+  const histIsToday = histApplied.from === today() && histApplied.to === today();
+  const histRangeOk = isValidRange(histApplied.from, histApplied.to);
+
+  const wantHandovers = historyKind === '' || historyKind === 'HANDOVER';
+  const wantPendingHandovers = wantHandovers && (!historyStatus || historyStatus === 'PENDING');
+  const wantTransfers = historyKind === '' || historyKind === 'TRANSFER';
+  const wantReceived = historyKind === '' || historyKind === 'BUYBACK' || historyKind === 'EXCHANGE';
+
+  // ຄຳຮ້ອງມອບທີ່ "ລໍຖ້າສາງຢືນຢັນ" ບໍ່ຄວນຫາຍເມື່ອຂ້າມມື້ — ດຶງມາສະແດງອັນດັບທຳອິດສະເໝີໂດຍບໍ່ຕ້ອງ filter ວັນທີ.
+  const pendingHandoverHistQ = useQuery({
+    queryKey: [...oldGoldKeys.historyBase(), 'unified-pending', historyType],
+    queryFn: () => {
+      const from = new Date();
+      from.setFullYear(from.getFullYear() - 1);
+      const p = (n: number) => String(n).padStart(2, '0');
+      const fromStr = `${from.getFullYear()}-${p(from.getMonth() + 1)}-${p(from.getDate())}`;
+      const qs = new URLSearchParams({
+        from_date: fromStr,
+        to_date: today(),
+        all: 'true',
+        status: 'PENDING',
+      });
+      if (historyType) qs.set('goldTypeId', historyType);
+      return api.get<PagedResult<HandoverRow>>(`/stock/handovers?${qs.toString()}`);
     },
+    enabled: wantPendingHandovers,
+    placeholderData: keepPreviousData,
+  });
+
+  const handoverHistQ = useQuery({
+    queryKey: [...oldGoldKeys.historyBase(), 'unified', histApplied.from, histApplied.to, historyType, historyStatus],
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        from_date: histApplied.from,
+        to_date: histApplied.to,
+        all: 'true',
+      });
+      if (historyType) qs.set('goldTypeId', historyType);
+      if (historyStatus) qs.set('status', historyStatus);
+      return api.get<PagedResult<HandoverRow>>(`/stock/handovers?${qs.toString()}`);
+    },
+    enabled: histRangeOk && wantHandovers,
+    placeholderData: keepPreviousData,
+  });
+
+  const transferHistQ = useQuery({
+    queryKey: [...oldGoldKeys.transfersBase(), 'unified', histApplied.from, histApplied.to, historyType],
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        from_date: histApplied.from,
+        to_date: histApplied.to,
+        all: 'true',
+      });
+      if (historyType) qs.set('goldTypeId', historyType);
+      return api.get<PagedResult<OldGoldTransferRow>>(`/stock/old-gold-transfers?${qs.toString()}`);
+    },
+    enabled: histRangeOk && wantTransfers,
+    placeholderData: keepPreviousData,
+  });
+
+  const receivedHistQ = useQuery({
+    queryKey: [...oldGoldKeys.receivedHistoryBase(), 'unified', histApplied.from, histApplied.to, historyKind, historyType],
+    queryFn: () => {
+      const qs = new URLSearchParams({
+        from_date: histApplied.from,
+        to_date: histApplied.to,
+        all: 'true',
+      });
+      if (historyKind === 'BUYBACK' || historyKind === 'EXCHANGE') {
+        qs.set('sourceType', historyKind);
+      }
+      if (historyType) qs.set('goldTypeId', historyType);
+      return api.get<PagedResult<OldGoldReceivedRow>>(`/stock/old-gold/received-history?${qs.toString()}`);
+    },
+    enabled: histRangeOk && wantReceived,
+    placeholderData: keepPreviousData,
   });
 
   const roundTypes = goldTypes.filter((t) => t.code !== BOILED);
@@ -277,11 +363,13 @@ export default function OldGoldPage() {
       new Map(
         summary.map((r) => [
           r.goldTypeId,
-          d(r.productBuyback1Baht).gt(0)
-            ? d(r.productBuyback1Baht).div(15)
-            : d(r.weightG).gt(0)
-              ? d(r.averagePerGram)
-              : d(r.receivedAveragePerGram),
+          d(r.weightG).gt(0) && d(r.totalPaid).gt(0)
+            ? d(r.totalPaid).div(d(r.weightG))
+            : d(r.receivedG).gt(0) && d(r.receivedPaid).gt(0)
+              ? d(r.receivedPaid).div(d(r.receivedG))
+              : d(r.productBuyback1Baht).gt(0)
+                ? d(r.productBuyback1Baht).div(15)
+                : dec(0),
         ]),
       ),
     [summary],
@@ -290,20 +378,23 @@ export default function OldGoldPage() {
     if (out.lte(0)) return dec(0);
     const row = summaryByType.get(goldTypeId);
     if (!row) return dec(0);
+    const remG = d(row.weightG);
+    const remPaid = d(row.totalPaid);
+    if (remG.gt(0)) {
+      if (out.gte(remG)) return remPaid;
+      return out.mul(remPaid.div(remG));
+    }
+    const recG = d(row.receivedG);
+    const recPaid = d(row.receivedPaid);
+    if (recG.gt(0) && recPaid.gt(0)) {
+      return out.mul(recPaid.div(recG));
+    }
     const bahtPrice = d(row.productBuyback1Baht);
     if (bahtPrice.gt(0)) {
       return out.div(15).mul(bahtPrice);
     }
     const productRate = d(row.productBuybackPerGram);
-    if (productRate.gt(0)) return out.mul(productRate);
-    const remG = d(row.weightG);
-    const remPaid = d(row.totalPaid);
-    if (remG.gt(0)) {
-      return out.eq(remG) ? remPaid : out.mul(remPaid.div(remG));
-    }
-    const recG = d(row.receivedG);
-    const recPaid = d(row.receivedPaid);
-    return recG.gt(0) ? out.mul(recPaid.div(recG)) : dec(0);
+    return productRate.gt(0) ? out.mul(productRate) : dec(0);
   };
 
   const deliveryRows = delivery.data?.rows ?? [];
@@ -312,29 +403,179 @@ export default function OldGoldPage() {
   const boils = useMemo(() => flattenBoils(deliveryRows), [deliveryRows]);
   const multiDay = dlFrom !== dlTo;
 
-  // ── History: ແຜ່ຮອບອອກເປັນແຖວລະປະເພດຄຳ, ແລ້ວຈຶ່ງກອງດ້ວຍຄຳຄົ້ນຫາ
-  const historyRows = useMemo(() => {
+  type UnifiedHistoryItem =
+    | {
+        kind: 'HANDOVER';
+        id: string;
+        timestamp: number;
+        row: HandoverRow;
+        item: HandoverRow['items'][number] | null;
+      }
+    | {
+        kind: 'TRANSFER';
+        id: string;
+        timestamp: number;
+        tf: OldGoldTransferRow;
+      }
+    | {
+        kind: 'BUYBACK' | 'EXCHANGE';
+        id: string;
+        timestamp: number;
+        rec: OldGoldReceivedRow;
+      };
+
+  const unifiedHistoryRows = useMemo(() => {
     const q = historyQuery.trim().toLowerCase();
-    const rows = history.rows.flatMap((row) =>
-      row.goldType.code === BOILED && row.items.length > 0
-        ? row.items.map((item) => ({ row, item }))
-        : [{ row, item: null as HandoverRow['items'][number] | null }],
-    );
-    if (!q) return rows;
-    return rows.filter(({ row, item }) =>
-      [
-        row.code,
-        item?.buyback.code,
-        item?.buyback.goldItem?.nameLo,
-        row.shift.user.fullName,
-        row.createdBy,
-        row.updatedBy,
-        row.rejectReason,
-      ]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q)),
-    );
-  }, [history.rows, historyQuery]);
+    const list: UnifiedHistoryItem[] = [];
+
+    if (wantHandovers) {
+      const mergedHandovers = new Map<string, HandoverRow>();
+      if (wantPendingHandovers) {
+        for (const row of pendingHandoverHistQ.data?.rows ?? []) {
+          mergedHandovers.set(row.id, row);
+        }
+      }
+      for (const row of handoverHistQ.data?.rows ?? []) {
+        mergedHandovers.set(row.id, row);
+      }
+      for (const row of mergedHandovers.values()) {
+        if (historyType && row.goldType.id !== historyType) continue;
+        if (historyStatus && row.status !== historyStatus) continue;
+        const expanded =
+          row.goldType.code === BOILED && row.items.length > 0
+            ? row.items.map((item) => ({ row, item }))
+            : [{ row, item: null as HandoverRow['items'][number] | null }];
+        const ts = new Date(row.createdAt).getTime() || 0;
+        for (const entry of expanded) {
+          if (q) {
+            const matched = [
+              entry.row.code,
+              entry.item?.buyback.code,
+              entry.item?.buyback.goldItem?.nameLo,
+              entry.row.goldType.nameLo,
+              entry.row.shift.user.fullName,
+              entry.row.createdBy,
+              entry.row.updatedBy,
+              entry.row.rejectReason,
+              entry.row.note,
+            ]
+              .filter(Boolean)
+              .some((v) => String(v).toLowerCase().includes(q));
+            if (!matched) continue;
+          }
+          list.push({
+            kind: 'HANDOVER',
+            id: `ho:${entry.item ? entry.item.id : entry.row.id}`,
+            timestamp: ts,
+            row: entry.row,
+            item: entry.item,
+          });
+        }
+      }
+    }
+
+    if (wantTransfers && (!historyStatus || historyStatus === 'COMPLETED')) {
+      const tRows = transferHistQ.data?.rows ?? [];
+      for (const tf of tRows) {
+        if (historyType && tf.fromGoldType.id !== historyType && tf.toGoldType.id !== historyType) {
+          continue;
+        }
+        if (q) {
+          const matched = [
+            tf.code,
+            tf.fromGoldType.nameLo,
+            tf.toGoldType.nameLo,
+            tf.createdBy,
+            tf.note,
+          ]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q));
+          if (!matched) continue;
+        }
+        list.push({
+          kind: 'TRANSFER',
+          id: `tf:${tf.id}`,
+          timestamp: new Date(tf.createdAt).getTime() || 0,
+          tf,
+        });
+      }
+    }
+
+    if (wantReceived && (!historyStatus || historyStatus === 'COMPLETED')) {
+      const rRows = receivedHistQ.data?.rows ?? [];
+      for (const rec of rRows) {
+        if (historyKind === 'BUYBACK' && rec.sourceType !== 'BUYBACK') continue;
+        if (historyKind === 'EXCHANGE' && rec.sourceType !== 'EXCHANGE') continue;
+        if (historyType && rec.goldType.id !== historyType) continue;
+        if (q) {
+          const matched = [
+            rec.code,
+            rec.customerPhone,
+            rec.goldType.nameLo,
+            rec.goldItem?.nameLo,
+            rec.createdBy,
+            rec.updatedBy,
+          ]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q));
+          if (!matched) continue;
+        }
+        list.push({
+          kind: rec.sourceType,
+          id: `rec:${rec.id}`,
+          timestamp: new Date(rec.receivedAt).getTime() || 0,
+          rec,
+        });
+      }
+    }
+
+    const isPendingWarehouse = (entry: UnifiedHistoryItem) =>
+      entry.kind === 'HANDOVER' && entry.row.status === 'PENDING';
+    list.sort((a, b) => {
+      const aPending = isPendingWarehouse(a) ? 0 : 1;
+      const bPending = isPendingWarehouse(b) ? 0 : 1;
+      if (aPending !== bPending) return aPending - bPending;
+      return b.timestamp - a.timestamp;
+    });
+    return list;
+  }, [
+    wantHandovers,
+    wantPendingHandovers,
+    wantTransfers,
+    wantReceived,
+    pendingHandoverHistQ.data?.rows,
+    handoverHistQ.data?.rows,
+    transferHistQ.data?.rows,
+    receivedHistQ.data?.rows,
+    historyKind,
+    historyType,
+    historyStatus,
+    historyQuery,
+  ]);
+  const historyPager = usePagination(unifiedHistoryRows);
+
+  const histLoading =
+    (wantPendingHandovers && pendingHandoverHistQ.isLoading) ||
+    (wantHandovers && handoverHistQ.isLoading) ||
+    (wantTransfers && transferHistQ.isLoading) ||
+    (wantReceived && receivedHistQ.isLoading);
+  const histFetching =
+    (wantPendingHandovers && pendingHandoverHistQ.isFetching) ||
+    (wantHandovers && handoverHistQ.isFetching) ||
+    (wantTransfers && transferHistQ.isFetching) ||
+    (wantReceived && receivedHistQ.isFetching);
+  const histError =
+    (wantPendingHandovers && pendingHandoverHistQ.isError && pendingHandoverHistQ.error) ||
+    (wantHandovers && handoverHistQ.isError && handoverHistQ.error) ||
+    (wantTransfers && transferHistQ.isError && transferHistQ.error) ||
+    (wantReceived && receivedHistQ.isError && receivedHistQ.error) ||
+    null;
+  const refetchAllHistory = () => {
+    if (wantPendingHandovers) void pendingHandoverHistQ.refetch();
+    if (wantHandovers) void handoverHistQ.refetch();
+    if (wantTransfers) void transferHistQ.refetch();
+    if (wantReceived) void receivedHistQ.refetch();
+  };
 
   const setRange = (kind: 'today' | '7d' | 'month') => {
     const now = new Date();
@@ -584,6 +825,79 @@ export default function OldGoldPage() {
     },
   });
 
+  const openTransferModal = () => {
+    const firstWithStock = roundTypes.find((t) => (remainingByType.get(t.id) ?? dec(0)).gt(0));
+    const defaultFrom = firstWithStock?.id ?? roundTypes[0]?.id ?? '';
+    const defaultTo = roundTypes.find((t) => t.id !== defaultFrom)?.id ?? '';
+    setTransferFromId(defaultFrom);
+    setTransferToId(defaultTo);
+    setTransferWeight('');
+    setTransferNote('');
+    setTransferError(null);
+    setTransferOpen(true);
+  };
+
+  const closeTransferModal = () => {
+    setTransferOpen(false);
+    setTransferWeight('');
+    setTransferNote('');
+    setTransferError(null);
+  };
+
+  const transferFromType = roundTypes.find((t) => t.id === transferFromId);
+  const transferToType = roundTypes.find((t) => t.id === transferToId);
+  const transferFromRemaining = remainingByType.get(transferFromId) ?? dec(0);
+  const transferToRemaining = remainingByType.get(transferToId) ?? dec(0);
+  const transferWeightStr = transferWeight.trim();
+  const transferWeightComplete = Boolean(transferWeightStr) && isCompleteDecimal(transferWeightStr);
+  const transferWeightDec = transferWeightComplete ? d(transferWeightStr) : dec(0);
+  const transferCheck = (() => {
+    if (!transferFromId || !transferToId) return { ready: false, message: '' };
+    if (transferFromId === transferToId) {
+      return { ready: false, message: 'ປະເພດຄຳຕົ້ນທາງ ແລະ ປາຍທາງຕ້ອງຕ່າງກັນ' };
+    }
+    if (!transferWeightStr) return { ready: false, message: '' };
+    if (!transferWeightComplete) {
+      return { ready: false, message: 'ກະລຸນາປ້ອນນ້ຳໜັກໃຫ້ຄົບ (ສູງສຸດ 4 ຫຼັກຫຼັງຈຸດ)' };
+    }
+    if (transferWeightDec.lte(0)) {
+      return { ready: false, message: 'ນ້ຳໜັກຕ້ອງຫຼາຍກວ່າ 0' };
+    }
+    if (transferFromRemaining.lte(0)) {
+      return {
+        ready: false,
+        message: `${transferFromType?.nameLo ?? 'ປະເພດຄຳນີ້'} ບໍ່ມີຍອດຄົງເຫຼືອໃຫ້ປ່ຽນ (ຄົງເຫຼືອ 0 g)`,
+      };
+    }
+    if (transferWeightDec.gt(transferFromRemaining)) {
+      return {
+        ready: false,
+        message: `ນ້ຳໜັກທີ່ຕ້ອງການປ່ຽນ (${formatWeight(transferWeightDec)} g) ເກີນຍອດຄົງເຫຼືອ (${formatWeight(transferFromRemaining)} g) — ປ້ອງກັນນ້ຳໜັກຕິດລົບ`,
+      };
+    }
+    return { ready: true, message: '' };
+  })();
+
+  const transferMutation = useMutation({
+    mutationFn: () =>
+      oldGoldApi.transferOldGold({
+        fromGoldTypeId: transferFromId,
+        toGoldTypeId: transferToId,
+        weightG: transferWeightStr,
+        note: transferNote.trim() || undefined,
+      }),
+    onSuccess: () => {
+      toast.success('ປ່ຽນປະເພດຄຳສຳເລັດ');
+      closeTransferModal();
+      invalidateAfterChange();
+    },
+    onError: (e) => {
+      const detail = e instanceof ApiError ? e.message : 'ປ່ຽນປະເພດຄຳບໍ່ສຳເລັດ';
+      setTransferError(detail);
+      toast.error('ບໍ່ສຳເລັດ', detail);
+    },
+  });
+
   const canManageRow = (row: HandoverRow) =>
     currentUser?.role === 'ADMIN' ||
     currentUser?.role === 'MANAGER' ||
@@ -601,6 +915,14 @@ export default function OldGoldPage() {
             </button>
             <button className="btn-secondary" onClick={() => { setMode('BOILED'); setError(null); }}>
               + ມອບຄຳລະຫວ່າງມື້ — ຄຳຕົ້ມ
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={roundTypes.length < 2}
+              onClick={openTransferModal}
+            >
+              ⇄ ປ່ຽນປະເພດຄຳ (Transfer)
             </button>
           </div>
         }
@@ -646,6 +968,12 @@ export default function OldGoldPage() {
                     <tr key={row.goldTypeId}>
                       <td className="font-medium">
                         <TypeName code={row.goldTypeCode} nameLo={row.goldTypeNameLo} />
+                        {(d(row.carriedInG).gt(0) || d(row.carriedInPaid).gt(0)) && (
+                          <div className="mt-0.5 text-xs font-normal text-muted num">
+                            ຍົກມາຈາກກະກ່ອນ {formatWeight(row.carriedInG)} g
+                            {d(row.carriedInPaid).gt(0) ? ` · ${formatLak(row.carriedInPaid)} LAK` : ''}
+                          </div>
+                        )}
                       </td>
                       <td className="num text-right">{formatWeight(row.receivedG)}</td>
                       <td className="num text-right">{formatLak(row.receivedPaid)}</td>
@@ -756,7 +1084,7 @@ export default function OldGoldPage() {
           <summary className="cursor-pointer text-sm font-medium text-gold">ວິທີຄິດໄລ່</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>ນ້ຳໜັກຮັບມາ (①) = ນ້ຳໜັກ Buyback + ນ້ຳໜັກຄຳເກົ່າທັງໝົດຈາກການປ່ຽນເປັນເງິນ</li>
-            <li>ຕົ້ນທຶນ (ຄຳດີ / ຄຳຫຍຸບ / ຄຳແທ່ງ) = (ນ້ຳໜັກ ÷ 15) × ລາຄາຊື້ຄືນ/1ບາດ ຈາກໜ້າ Products · ຄຳຕົ້ມ = ຍອດທີ່ຈ່າຍຈິງຕາມ %ຄຳ</li>
+            <li>ຕົ້ນທຶນ (①) = ຍອດເງິນທີ່ຈ່າຍຊື້ຄືນຈິງ (Buyback) + ມູນຄ່າຄຳໃໝ່ ແລະ ເງິນສ່ວນຕ່າງທີ່ຈ່າຍຈິງໃນການປ່ຽນເປັນເງິນ (Exchange) ± ຍອດປ່ຽນປະເພດຄຳ ແລະ ຍອດຍົກມາ</li>
             <li>ສະເລ່ຍ/g = ຕົ້ນທຶນ ÷ ນ້ຳໜັກ · ສະເລ່ຍ/ບາດ = ສະເລ່ຍ/g × 15</li>
             <li>ນ້ຳໜັກຄົງເຫຼືອຫຼັງມອບ = ນ້ຳໜັກຮັບຈາກຜູ້ປະເມີນ − ນ້ຳໜັກລວມທີ່ມອບເຂົ້າສາງ (ຄຳດີ/ຫຍຸບ/ແທ່ງ ໃຊ້ “ນ້ຳໜັກລວມອອກ”, ຄຳຕົ້ມ ໃຊ້ນ້ຳໜັກລາຍການ)</li>
             <li>ຕົ້ນທຶນຄົງເຫຼືອ = ຕົ້ນທຶນ (①) − ຕົ້ນທຶນເຂົ້າສາງ</li>
@@ -857,12 +1185,95 @@ export default function OldGoldPage() {
         </div>
       </section>
 
-      {/* ═══ 3. History ມອບຄຳ ═══ */}
+      {/* ═══ 3. History ຄຳເກົ່າລວມ (ມອບຄຳ · ປ່ຽນປະເພດ · ຮັບເຂົ້າ Buyback & ປ່ຽນເປັນເງິນ) ═══ */}
       <div data-fade className="card">
-        <div className="card-header"><h2 className="card-title">History ມອບຄຳ</h2></div>
-        <DateRangeFilter history={history} />
+        <div className="card-header">
+          <div>
+            <h2 className="card-title">History ຄຳເກົ່າ</h2>
+            <p className="text-xs text-muted">
+              ລວມປະຫວັດການຮັບເຂົ້າ (Buyback & ປ່ຽນເປັນເງິນ), ການປ່ຽນປະເພດຄຳ (Transfer) ແລະ ການມອບຄຳເຂົ້າສາງ
+            </p>
+          </div>
+          <span className="num text-xs text-muted">{unifiedHistoryRows.length} ລາຍການ</span>
+        </div>
+
+        {canPickDates() ? (
+          <div className="filter-bar">
+            <div className="filter-dates">
+              <span className="filter-select-label">ວັນທີ</span>
+              <input
+                className="filter-date"
+                type="date"
+                value={histDraftFrom}
+                max={histDraftTo || undefined}
+                onChange={(e) => setHistDraftFrom(e.target.value)}
+                aria-label="ຈາກວັນທີ History"
+              />
+              <span className="filter-sep">–</span>
+              <input
+                className="filter-date"
+                type="date"
+                value={histDraftTo}
+                min={histDraftFrom || undefined}
+                onChange={(e) => setHistDraftTo(e.target.value)}
+                aria-label="ຫາວັນທີ History"
+              />
+              <button
+                type="button"
+                className="btn-secondary h-9 py-0"
+                disabled={!histDirty || !isValidRange(histDraftFrom, histDraftTo) || histFetching}
+                onClick={() => {
+                  if (!isValidRange(histDraftFrom, histDraftTo)) return;
+                  setHistApplied({ from: histDraftFrom, to: histDraftTo });
+                }}
+              >
+                ຄົ້ນຫາ
+              </button>
+              {!histIsToday && (
+                <button
+                  type="button"
+                  className="filter-clear"
+                  onClick={() => {
+                    const t = today();
+                    setHistDraftFrom(t);
+                    setHistDraftTo(t);
+                    setHistApplied({ from: t, to: t });
+                  }}
+                >
+                  ລ້າງ
+                </button>
+              )}
+            </div>
+            <div className="filter-tail">
+              {histProblem && <span className="text-xs font-medium text-warning">{histProblem}</span>}
+              <span className="filter-note">
+                {histFetching ? 'ກຳລັງໂຫຼດ...' : `${unifiedHistoryRows.length.toLocaleString('en-US')} ລາຍການ`}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="filter-bar">
+            <span className="filter-select-label">ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້</span>
+          </div>
+        )}
+
         <div className="filter-bar">
           <div className="filter-dates">
+            <span className="filter-select-label">ກິດຈະກຳ</span>
+            <select
+              className="filter-date"
+              aria-label="ກິດຈະກຳ"
+              value={historyKind}
+              onChange={(e) =>
+                setHistoryKind(e.target.value as '' | 'HANDOVER' | 'TRANSFER' | 'BUYBACK' | 'EXCHANGE')
+              }
+            >
+              <option value="">ທຸກກິດຈະກຳ</option>
+              <option value="HANDOVER">ມອບຄຳເຂົ້າສາງ</option>
+              <option value="TRANSFER">ປ່ຽນປະເພດຄຳ (Transfer)</option>
+              <option value="BUYBACK">ຮັບເຂົ້າ — Buyback</option>
+              <option value="EXCHANGE">ຮັບເຂົ້າ — ປ່ຽນເປັນເງິນ</option>
+            </select>
             <span className="filter-select-label">ປະເພດຄຳ</span>
             <select
               className="filter-date"
@@ -889,143 +1300,399 @@ export default function OldGoldPage() {
               className="filter-date"
               type="search"
               aria-label="ຄົ້ນຫາ"
-              placeholder="ຄົ້ນຫາລະຫັດ / ລາຍການ / ຜູ້ມອບ"
+              placeholder="ຄົ້ນຫາລະຫັດ / ເບີໂທ / ລາຍການ / ຜູ້ດຳເນີນການ"
               value={historyQuery}
               onChange={(e) => setHistoryQuery(e.target.value)}
             />
           </div>
           <div className="filter-tail">
-            <span className="filter-note">{historyRows.length} ລາຍການ</span>
+            {(historyKind || historyType || historyStatus || historyQuery) && (
+              <button
+                type="button"
+                className="filter-clear text-xs"
+                onClick={() => {
+                  setHistoryKind('');
+                  setHistoryType('');
+                  setHistoryStatus('');
+                  setHistoryQuery('');
+                }}
+              >
+                ລ້າງຕົວກອງ
+              </button>
+            )}
           </div>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ມອບຄຳ">
+
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ຄຳເກົ່າ">
           <table className="table">
             <thead>
               <tr>
-                <th>ລະຫັດລາຍການ</th>
-                <th className="text-right">ຮອບທີ</th>
+                <th>ລະຫັດ / ລາຍການ</th>
+                <th>ກິດຈະກຳ</th>
                 <th>ວັນທີ</th>
                 <th>ປະເພດຄຳ</th>
-                <th className="text-right">ນ້ຳໜັກອອກ (g)</th>
-                <th className="text-right">ເນື້ອລ້ວນ (g)</th>
-                <th className="text-right">ມີແກ້ວ (g)</th>
-                <th className="text-right">ຂາດດຸ (g)</th>
-                <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</th>
-                <th>ຜູ້ມອບ / ຜູ້ກວດ</th>
+                <th className="text-right">ນ້ຳໜັກ (g)</th>
+                <th className="text-right">ຕົ້ນທຶນ (ກີບ)</th>
+                <th>ຜູ້ດຳເນີນການ</th>
                 <th>ສະຖານະ</th>
                 <th className="text-right">ຈັດການ</th>
               </tr>
             </thead>
             <tbody>
               <TableStateRow
-                colSpan={12}
-                isError={history.isError}
-                error={history.error}
-                isEmpty={historyRows.length === 0}
-                emptyText="ບໍ່ພົບການມອບຄຳທີ່ກົງກັບຕົວກອງ"
-                onRetry={() => void history.refetch()}
+                colSpan={9}
+                isLoading={histLoading}
+                isError={Boolean(histError)}
+                error={histError}
+                isEmpty={unifiedHistoryRows.length === 0}
+                emptyText="ບໍ່ພົບປະຫວັດທີ່ກົງກັບຕົວກອງ"
+                onRetry={refetchAllHistory}
               />
-              {historyRows.map(({ row, item }) => {
-                const split = row.goldType.code !== BOILED && row.goldType.code !== BAR;
-                const ownerOrAdmin = canManageRow(row);
-                const canEditCancel = row.status === 'PENDING' && ownerOrAdmin;
-                const canDelete = ['PENDING', 'REJECTED', 'CANCELLED'].includes(row.status) && ownerOrAdmin;
+              {historyPager.pageItems.map((entry) => {
+                if (entry.kind === 'HANDOVER') {
+                  const { row, item } = entry;
+                  const split = row.goldType.code !== BOILED && row.goldType.code !== BAR;
+                  const ownerOrAdmin = canManageRow(row);
+                  const canEditCancel = row.status === 'PENDING' && ownerOrAdmin;
+                  const canDelete = ['PENDING', 'REJECTED', 'CANCELLED'].includes(row.status) && ownerOrAdmin;
+                  const stockInG =
+                    row.pureWeightG !== null && row.glassWeightG !== null
+                      ? d(row.pureWeightG).plus(d(row.glassWeightG))
+                      : d(row.weightG);
 
-                return (
-                  <tr key={item ? item.id : row.id}>
-                    <td className="font-mono text-xs">
-                      {item ? item.buyback.code : row.code}
-                      {item && (
-                        <>
-                          <br />
-                          <span className="font-sans text-fg">{item.buyback.goldItem?.nameLo ?? '—'}</span>
-                          <span className="ml-1 text-muted">({row.code})</span>
-                        </>
-                      )}
-                    </td>
-                    <td className="num text-right">{row.roundNo ?? <span className="text-muted">—</span>}</td>
-                    <td className="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
-                    <td><TypeName code={row.goldType.code} nameLo={row.goldType.nameLo} /></td>
-                    <td className="num text-right">
-                      {formatWeight(item ? item.weightG : (row.grossWeightG ?? row.weightG))}
-                    </td>
-                    {split ? (
-                      <>
-                        <td className="num text-right">{formatWeight(row.pureWeightG)}</td>
-                        <td className="num text-right">{formatWeight(row.glassWeightG)}</td>
-                        <td className="num text-right"><Delta value={shortfallOf(row)} /></td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="text-right text-muted">—</td>
-                        <td className="text-right text-muted">—</td>
-                        <td className="text-right text-muted">—</td>
-                      </>
-                    )}
-                    <td className="num text-right">
-                      {item ? formatLak(item.payableAmount) : (row.warehouseCost ? formatLak(row.warehouseCost) : '—')}
-                    </td>
-                    <td>
-                      <div>{row.shift.user.fullName}</div>
-                      {row.approvedAt && row.updatedBy && (
-                        <div className="text-xs text-muted">ກວດ: {row.updatedBy}</div>
-                      )}
-                    </td>
-                    <td>
-                      <span className={statusClass(row.status)}>
-                        {STATUS[row.status]?.lo ?? row.status}
-                      </span>
-                      {row.rejectReason && (
-                        <div className="mt-1 max-w-[180px] text-xs text-danger">
-                          {row.rejectReason}
+                  return (
+                    <tr key={entry.id}>
+                      <td>
+                        <div className="font-mono text-xs font-medium">
+                          {item ? item.buyback.code : row.code}
+                          {row.roundNo && (
+                            <span className="ml-1.5 rounded bg-recessed px-1.5 py-0.5 font-sans text-[10px] text-muted">
+                              ຮອບທີ {row.roundNo}
+                            </span>
+                          )}
                         </div>
-                      )}
-                    </td>
-                    <td className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <button
-                          type="button"
-                          className="btn-secondary h-7 px-2 py-0 text-xs"
-                          onClick={() => setDetailId(row.id)}
-                        >
-                          ເບິ່ງ
-                        </button>
-                        {canEditCancel && (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-secondary h-7 px-2 py-0 text-xs"
-                              onClick={() => openEdit(row)}
-                            >
-                              ແກ້ໄຂ
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary h-7 px-2 py-0 text-xs text-warning"
-                              onClick={() => { setCancellingRow(row); setCancelReason(''); }}
-                            >
-                              ຍົກເລີກ
-                            </button>
-                          </>
+                        {item && (
+                          <div className="mt-0.5 text-xs text-fg">
+                            {item.buyback.goldItem?.nameLo ?? '—'}{' '}
+                            <span className="text-muted">({row.code})</span>
+                          </div>
                         )}
-                        {canDelete && (
+                      </td>
+                      <td>
+                        <span className="badge recessed text-fg">ມອບຄຳເຂົ້າສາງ</span>
+                      </td>
+                      <td className="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
+                      <td><TypeName code={row.goldType.code} nameLo={row.goldType.nameLo} /></td>
+                      <td className="text-right">
+                        <div className="num font-semibold text-fg-strong">
+                          {formatWeight(item ? item.weightG : (row.grossWeightG ?? row.weightG))}
+                        </div>
+                        {split && (
+                          <div className="mt-0.5 text-[11px] text-muted num">
+                            ເຂົ້າສາງ {formatWeight(stockInG)} · ເນື້ອ {formatWeight(row.pureWeightG)} · ແກ້ວ {formatWeight(row.glassWeightG)} · ຂາດ <Delta value={shortfallOf(row)} />
+                          </div>
+                        )}
+                      </td>
+                      <td className="num text-right">
+                        {item ? formatLak(item.payableAmount) : (row.warehouseCost ? formatLak(row.warehouseCost) : '—')}
+                      </td>
+                      <td>
+                        <div className="text-xs font-medium">{row.shift.user.fullName}</div>
+                        {row.approvedAt && row.updatedBy && (
+                          <div className="text-[11px] text-muted">ກວດ: {row.updatedBy}</div>
+                        )}
+                      </td>
+                      <td>
+                        <span className={statusClass(row.status)}>
+                          {STATUS[row.status]?.lo ?? row.status}
+                        </span>
+                        {row.rejectReason && (
+                          <div className="mt-1 max-w-[180px] text-xs text-danger">
+                            {row.rejectReason}
+                          </div>
+                        )}
+                      </td>
+                      <td className="text-right">
+                        <div className="flex justify-end gap-1">
                           <button
                             type="button"
-                            className="btn-secondary h-7 px-2 py-0 text-xs text-danger"
-                            onClick={() => setDeletingRow(row)}
+                            className="btn-secondary h-7 px-2 py-0 text-xs"
+                            onClick={() => setDetailId(row.id)}
                           >
-                            ລຶບ
+                            ເບິ່ງ
                           </button>
-                        )}
+                          {canEditCancel && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-secondary h-7 px-2 py-0 text-xs"
+                                onClick={() => openEdit(row)}
+                              >
+                                ແກ້ໄຂ
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary h-7 px-2 py-0 text-xs text-warning"
+                                onClick={() => { setCancellingRow(row); setCancelReason(''); }}
+                              >
+                                ຍົກເລີກ
+                              </button>
+                            </>
+                          )}
+                          {canDelete && (
+                            <button
+                              type="button"
+                              className="btn-secondary h-7 px-2 py-0 text-xs text-danger"
+                              onClick={() => setDeletingRow(row)}
+                            >
+                              ລຶບ
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                }
+
+                if (entry.kind === 'TRANSFER') {
+                  const { tf } = entry;
+                  return (
+                    <tr key={entry.id}>
+                      <td>
+                        <div className="font-mono text-xs font-medium">{tf.code}</div>
+                        {tf.note && <div className="mt-0.5 text-xs text-muted">{tf.note}</div>}
+                      </td>
+                      <td>
+                        <span className="badge border-[var(--warning-border)] bg-[var(--warning-bg)] text-warning">
+                          ປ່ຽນປະເພດ (Transfer)
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap">{formatDateTime(tf.createdAt)}</td>
+                      <td>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <TypeName code={tf.fromGoldType.code} nameLo={tf.fromGoldType.nameLo} />
+                          <span className="text-muted">→</span>
+                          <TypeName code={tf.toGoldType.code} nameLo={tf.toGoldType.nameLo} />
+                        </div>
+                      </td>
+                      <td className="num text-right font-semibold">{formatWeight(tf.weightG)}</td>
+                      <td className="num text-right">
+                        {d(tf.cost).gt(0) ? formatLak(tf.cost) : '—'}
+                      </td>
+                      <td>
+                        <div className="text-xs font-medium">{tf.createdBy}</div>
+                      </td>
+                      <td>
+                        <span className={statusClass('COMPLETED')}>ສຳເລັດ</span>
+                      </td>
+                      <td className="text-right text-muted">—</td>
+                    </tr>
+                  );
+                }
+
+                const { rec } = entry;
+                const isBuyback = rec.sourceType === 'BUYBACK';
+                return (
+                  <tr key={entry.id}>
+                    <td>
+                      <div className="font-mono text-xs font-medium">{rec.code}</div>
+                      <div className="mt-0.5 text-xs text-muted">
+                        <span className="num">{rec.customerPhone}</span>
+                        {rec.goldItem?.nameLo && <> · {rec.goldItem.nameLo}</>}
+                        {rec.goldPercent && <> · {Number(rec.goldPercent)}%</>}
                       </div>
                     </td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          isBuyback
+                            ? 'border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
+                            : 'border-[var(--success-border)] bg-[var(--success-bg)] text-success'
+                        }`}
+                      >
+                        {isBuyback ? 'ຮັບເຂົ້າ · Buyback' : 'ຮັບເຂົ້າ · ປ່ຽນເປັນເງິນ'}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap">{formatDateTime(rec.receivedAt)}</td>
+                    <td><TypeName code={rec.goldType.code} nameLo={rec.goldType.nameLo} /></td>
+                    <td className="text-right">
+                      <div className="num font-semibold text-success">+{formatWeight(rec.weightG)}</div>
+                      <div className="num mt-0.5 text-[11px] text-muted">{rec.quantity} ຊິ້ນ</div>
+                    </td>
+                    <td className="num text-right">{formatLak(rec.costLak)}</td>
+                    <td>
+                      <div className="text-xs font-medium">{rec.createdBy}</div>
+                      {rec.updatedBy && rec.updatedBy !== rec.createdBy && (
+                        <div className="text-[11px] text-muted">Approve: {rec.updatedBy}</div>
+                      )}
+                    </td>
+                    <td>
+                      <span className={statusClass('COMPLETED')}>ສຳເລັດ</span>
+                    </td>
+                    <td className="text-right text-muted">—</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+        <Pagination {...historyPager} />
       </div>
+
+      {/* ── ຟອມ: ປ່ຽນປະເພດຄຳເກົ່າ (Transfer) ── */}
+      <Dialog
+        open={transferOpen}
+        onClose={closeTransferModal}
+        title="ປ່ຽນປະເພດຄຳເກົ່າ (Transfer)"
+        size="md"
+        footer={
+          <>
+            <button type="button" className="btn-secondary" onClick={closeTransferModal}>
+              ຍົກເລີກ
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={shiftKnownClosed || !transferCheck.ready || transferMutation.isPending}
+              onClick={() => transferMutation.mutate()}
+            >
+              {transferMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ຢືນຢັນປ່ຽນປະເພດ'}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {shiftKnownClosed && (
+            <div role="alert" className="notice status-warning text-xs">
+              ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນປ່ຽນປະເພດຄຳ
+            </div>
+          )}
+          <p className="notice recessed text-xs">
+            ປ່ຽນນ້ຳໜັກຄຳເກົ່າຄົງເຫຼືອລະຫວ່າງ ຄຳດີ · ຄຳຫຍຸບ · ຄຳແທ່ງ ກ່ອນມອບເຂົ້າສາງ (ບໍ່ສາມາດປ່ຽນເກີນຍອດຄົງເຫຼືອໄດ້).
+          </p>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="transfer-from">ຈາກປະເພດຄຳ</label>
+              <select
+                id="transfer-from"
+                className="input"
+                value={transferFromId}
+                onChange={(e) => {
+                  const nextFrom = e.target.value;
+                  setTransferFromId(nextFrom);
+                  if (nextFrom === transferToId) {
+                    const alt = roundTypes.find((t) => t.id !== nextFrom)?.id ?? '';
+                    setTransferToId(alt);
+                  }
+                  setTransferError(null);
+                }}
+              >
+                {roundTypes.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nameLo} (ຄົງເຫຼືອ {formatWeight(remainingByType.get(t.id) ?? dec(0))} g)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="label" htmlFor="transfer-to">ເປັນປະເພດຄຳ</label>
+              <select
+                id="transfer-to"
+                className="input"
+                value={transferToId}
+                onChange={(e) => {
+                  setTransferToId(e.target.value);
+                  setTransferError(null);
+                }}
+              >
+                {roundTypes
+                  .filter((t) => t.id !== transferFromId)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nameLo} (ຄົງເຫຼືອ {formatWeight(remainingByType.get(t.id) ?? dec(0))} g)
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="label mb-0" htmlFor="transfer-weight">ນ້ຳໜັກທີ່ຕ້ອງການປ່ຽນ (g)</label>
+              {transferFromRemaining.gt(0) && (
+                <button
+                  type="button"
+                  className="text-xs font-medium text-gold hover:underline cursor-pointer"
+                  onClick={() => setTransferWeight(transferFromRemaining.toDecimalPlaces(4).toFixed())}
+                >
+                  ໃຊ້ທັງໝົດ ({formatWeight(transferFromRemaining)} g)
+                </button>
+              )}
+            </div>
+            <NumberInput
+              id="transfer-weight"
+              decimals={4}
+              className="input num font-semibold"
+              placeholder="0.00"
+              value={transferWeight}
+              onValueChange={(v) => {
+                setTransferWeight(v);
+                setTransferError(null);
+              }}
+            />
+          </div>
+
+          {transferFromId && transferToId && (
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-recessed p-3 text-xs">
+              <div>
+                <div className="text-muted">
+                  {transferFromType?.nameLo ?? 'ຕົ້ນທາງ'} ຫຼັງປ່ຽນ
+                </div>
+                <div
+                  className={`num mt-0.5 text-sm font-semibold ${
+                    transferFromRemaining.minus(transferWeightDec).lt(0) ? 'text-danger' : 'text-fg-strong'
+                  }`}
+                >
+                  {formatWeight(transferFromRemaining.minus(transferWeightDec))} g
+                </div>
+              </div>
+              <div>
+                <div className="text-muted">
+                  {transferToType?.nameLo ?? 'ປາຍທາງ'} ຫຼັງປ່ຽນ
+                </div>
+                <div className="num mt-0.5 text-sm font-semibold text-success">
+                  {formatWeight(transferToRemaining.plus(transferWeightDec))} g
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label className="label" htmlFor="transfer-note">ໝາຍເຫດ (ທາງເລືອກ)</label>
+            <input
+              id="transfer-note"
+              className="input"
+              maxLength={500}
+              placeholder="ເຊັ່ນ: ຄັດແຍກຄຳດີທີ່ມີຕຳໜິເປັນຄຳຫຍຸບ"
+              value={transferNote}
+              onChange={(e) => setTransferNote(e.target.value)}
+            />
+          </div>
+
+          {transferCheck.message && (
+            <div role="alert" className="notice status-danger text-xs">
+              {transferCheck.message}
+            </div>
+          )}
+          {transferError && !transferCheck.message && (
+            <div role="alert" className="notice status-danger text-xs">
+              {transferError}
+            </div>
+          )}
+        </div>
+      </Dialog>
 
       {/* ── ຟອມ: ຮອບ (ຄຳດີ / ຄຳຫຍຸບ / ແທ່ງ) ── */}
       <Dialog
@@ -1153,7 +1820,17 @@ export default function OldGoldPage() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
                   {split && (
-                    <span>ນ້ຳໜັກຂາດດຸ: <b className="text-fg">{diff === null ? '—' : <Delta value={diff} />}</b></span>
+                    <>
+                      <span>
+                        ນ້ຳໜັກເຂົ້າ Stock (OLD):{' '}
+                        <b className="text-fg">
+                          {pureOk && glassOk
+                            ? `${formatWeight(d(current.pure).plus(d(current.glass)))} g`
+                            : '—'}
+                        </b>
+                      </span>
+                      <span>ນ້ຳໜັກຂາດດຸ: <b className="text-fg">{diff === null ? '—' : <Delta value={diff} />}</b></span>
+                    </>
                   )}
                   <span>ຕົ້ນທຶນເຂົ້າສາງ: <b className="text-fg">{o.gt(0) ? formatLak(cost) : '—'} ກີບ</b></span>
                   <span>ຄົງເຫຼືອຫຼັງມອບ: <b className="text-fg">{formatWeight(remaining.minus(o))} g</b></span>
@@ -1331,7 +2008,7 @@ export default function OldGoldPage() {
             </div>
 
             {detailQ.data.goldType.code !== BOILED && (
-              <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-4">
+              <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-5">
                 <div>
                   <div className="text-xs text-muted">ນ້ຳໜັກອອກ</div>
                   <div className="num font-medium">
@@ -1347,6 +2024,14 @@ export default function OldGoldPage() {
                     <div>
                       <div className="text-xs text-muted">ມີແກ້ວ</div>
                       <div className="num">{formatWeight(detailQ.data.glassWeightG)} g</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted">ເຂົ້າ Stock (OLD)</div>
+                      <div className="num font-semibold text-gold">
+                        {detailQ.data.pureWeightG !== null && detailQ.data.glassWeightG !== null
+                          ? `${formatWeight(d(detailQ.data.pureWeightG).plus(d(detailQ.data.glassWeightG)))} g`
+                          : `${formatWeight(detailQ.data.weightG)} g`}
+                      </div>
                     </div>
                     <div>
                       <div className="text-xs text-muted">ຂາດດຸ</div>
@@ -1477,6 +2162,16 @@ export default function OldGoldPage() {
                 </>
               )}
             </div>
+            {editingDetail.goldType.code !== BAR && (
+              <div className="text-xs text-muted">
+                ນ້ຳໜັກເຂົ້າ Stock (OLD):{' '}
+                <b className="num text-fg">
+                  {isCompleteDecimal(editPure) && isCompleteDecimal(editGlass)
+                    ? `${formatWeight(d(editPure).plus(d(editGlass)))} g`
+                    : '—'}
+                </b>
+              </div>
+            )}
             {editCheck.warning && !editCheck.message && (
               <div className="notice status-warning text-xs">{editCheck.warning}</div>
             )}

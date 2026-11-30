@@ -7,8 +7,6 @@ export interface EmployeeOption {
   code: string;
   fullName: string;
   position?: string | null;
-  phone?: string | null;
-  branch?: { id: string; code: string; nameLo: string } | null;
 }
 
 interface EmployeeSelectProps {
@@ -26,7 +24,7 @@ interface EmployeeSelectProps {
 
 /**
  * Searchable combobox dropdown for selecting a receiving employee (`ພະນັກງານຮັບ`).
- * Matches against employee name, code, branch name/code, position, and phone, and handles
+ * Matches against employee name, code, and position/department, and handles
  * Escape on `window` capture phase so closing the dropdown inside a `Dialog` does not
  * dismiss the modal itself.
  */
@@ -36,7 +34,7 @@ export function EmployeeSelect({
   onChange,
   employees,
   placeholder = '— ເລືອກພະນັກງານຮັບ —',
-  searchPlaceholder = 'ຄົ້ນຫາຊື່, ສາຂາ, ຕຳແໜ່ງ...',
+  searchPlaceholder = 'ຄົ້ນຫາຊື່, ຕຳແໜ່ງ / ພະແນກ...',
   className = '',
   disabled = false,
   loading = false,
@@ -70,10 +68,7 @@ export function EmployeeSelect({
       const haystack = [
         emp.fullName,
         emp.code,
-        emp.branch?.nameLo ?? '',
-        emp.branch?.code ?? '',
         emp.position ?? '',
-        emp.phone ?? '',
       ]
         .join(' ')
         .toLowerCase();
@@ -191,9 +186,9 @@ export function EmployeeSelect({
           {selectedEmployee ? (
             <span className="flex items-baseline gap-1.5 truncate">
               <span className="truncate font-medium text-fg">{selectedEmployee.fullName}</span>
-              {(selectedEmployee.branch || selectedEmployee.position) && (
+              {selectedEmployee.position && (
                 <span className="truncate text-xs text-muted">
-                  {[selectedEmployee.branch?.nameLo, selectedEmployee.position].filter(Boolean).join(' · ')}
+                  {selectedEmployee.position}
                 </span>
               )}
             </span>
@@ -355,10 +350,9 @@ export function EmployeeSelect({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium text-fg">{emp.fullName}</div>
-                      {(emp.branch || emp.position) && (
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
-                          {emp.branch && <span>ສາຂາ: {emp.branch.nameLo}</span>}
-                          {emp.position && <span>· {emp.position}</span>}
+                      {emp.position && (
+                        <div className="mt-0.5 truncate text-[11px] text-muted">
+                          {emp.position}
                         </div>
                       )}
                     </div>

@@ -330,6 +330,7 @@ export function MultiPayment({
   roundCashLak = true,
   settlementMode = 'cash-leg',
   cashSource = 'cash',
+  skipFundsCheck = false,
 }: {
   lines: PaymentLine[];
   onChange: (lines: PaymentLine[]) => void;
@@ -368,6 +369,8 @@ export function MultiPayment({
   settlementMode?: 'cash-leg' | 'always-500';
   /** Source of cash balance checks & display: `'cash'` = Module Cash, `'wallet'` = Payment Wallet (To Day). */
   cashSource?: 'cash' | 'wallet';
+  /** Skip checking or displaying cash/wallet/bank balances (e.g. when Payment approves payout later). */
+  skipFundsCheck?: boolean;
 }) {
   const { data: banks = [] } = useQuery({
     queryKey: ['catalog', 'bank-accounts'],
@@ -381,11 +384,12 @@ export function MultiPayment({
   });
 
   const isOut = direction === 'out';
+  const checkFunds = !skipFundsCheck;
 
   const { data: cashBalances = [] } = useQuery({
     queryKey: ['cash', 'balances'],
     queryFn: () => api.get<CashBalance[]>('/cash/balances'),
-    enabled: isOut && cashSource === 'cash',
+    enabled: isOut && checkFunds && cashSource === 'cash',
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
@@ -393,7 +397,7 @@ export function MultiPayment({
   const { data: counterWallet } = useQuery({
     queryKey: ['cash', 'wallet', 'counter'],
     queryFn: () => api.get<CounterWallet>('/cash/wallet/counter'),
-    enabled: isOut && cashSource === 'wallet',
+    enabled: isOut && checkFunds && cashSource === 'wallet',
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
@@ -401,15 +405,20 @@ export function MultiPayment({
   const { data: bankBalances = [] } = useQuery({
     queryKey: ['cash', 'bank', 'balances'],
     queryFn: () => api.get<BankBalance[]>('/cash/bank/balances'),
-    enabled: isOut,
+    enabled: isOut && checkFunds,
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
 
-  const insufficientFundsError = useInsufficientFundsError(lines, isOut, labelLo, cashSource);
+  const insufficientFundsError = useInsufficientFundsError(
+    lines,
+    isOut && checkFunds,
+    labelLo,
+    cashSource,
+  );
 
   const getAvailableForLine = (line: PaymentLine): number | null => {
-    if (!isOut) return null;
+    if (!isOut || !checkFunds) return null;
     if (line.method === 'CASH') {
       if (cashSource === 'wallet') {
         const walletBalances = Array.isArray(counterWallet?.balances) ? counterWallet.balances : [];
@@ -495,12 +504,12 @@ export function MultiPayment({
       : Math.round(remaining);
 
   const changeLakNeeded =
-    direction === 'in' && cashSource === 'wallet' && !isForeign && cashSettlement && cashSettlement.changeLak.gt(0)
+    direction === 'in' && checkFunds && cashSource === 'wallet' && !isForeign && cashSettlement && cashSettlement.changeLak.gt(0)
       ? cashSettlement.changeLak.toFixed(0)
       : '0';
   const walletChangeError = useWalletChangeFundsError(
     changeLakNeeded,
-    direction === 'in' && cashSource === 'wallet' && Number(changeLakNeeded) > 0,
+    direction === 'in' && checkFunds && cashSource === 'wallet' && Number(changeLakNeeded) > 0,
     'ເງິນທອນ (LAK)',
   );
 

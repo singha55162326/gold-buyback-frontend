@@ -17,15 +17,19 @@ export function StatCard({
   accent?: boolean;
 }) {
   const [main, rest] = value.includes(' / ') ? value.split(/ \/ (.*)/s) : [value, null];
+  const isLong = main.length >= 13;
+  const sizeClass = isLong
+    ? 'text-[18px] sm:text-[20px] xl:text-[22px]'
+    : 'text-[20px] sm:text-[22px] xl:text-[26px]';
   return (
-    <div data-fade className="card relative p-5">
+    <div data-fade className="card relative min-w-0 p-5">
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
         <span className="stat-glow" />
       </span>
       <div className="section-label relative">{label}</div>
       <div
         title={value}
-        className={`num relative mt-2 whitespace-nowrap text-[20px] font-semibold leading-snug sm:text-[22px] xl:text-[26px] ${
+        className={`num relative mt-2 whitespace-nowrap font-semibold leading-snug ${sizeClass} ${
           accent ? 'text-gold' : 'text-fg-strong'
         }`}
       >
@@ -34,7 +38,7 @@ export function StatCard({
           <span className="text-[14px] font-medium text-muted xl:text-[15px]"> / {rest}</span>
         )}
       </div>
-      {sub && <div className="relative mt-0.5 text-xs text-muted">{sub}</div>}
+      {sub && <div className="num relative mt-0.5 text-xs text-muted">{sub}</div>}
     </div>
   );
 }

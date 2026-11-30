@@ -6,7 +6,7 @@ import { useToast } from '@/components/toast';
 import { Pagination, usePagination } from '@/components/pagination';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, getStoredUser } from '@/lib/api';
-import { formatMoney, formatDateTime, formatByCurrency } from '@/lib/format';
+import { formatDateTime, formatByCurrency } from '@/lib/format';
 import { NumberInput } from '@/components/number-input';
 import { PageHead } from '@/components/page-head';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
@@ -15,8 +15,20 @@ import { StatCard } from '@/components/stat-card';
 import { useRealtime } from '@/lib/realtime';
 import { today, type PagedResult } from '@/components/date-range';
 
-interface Balance { currency: 'LAK' | 'THB' | 'USD'; inflow: string; outflow: string; balance: string }
-interface Wallet { shiftId: string | null; openedAt: string | null; balances: Balance[] }
+interface Balance {
+  currency: 'LAK' | 'THB' | 'USD';
+  inflow: string;
+  outflow: string;
+  balance: string;
+  reserved?: string;
+  available?: string;
+}
+interface Wallet {
+  shiftId: string | null;
+  openedAt: string | null;
+  hasUnclosedPriorShift?: boolean;
+  balances: Balance[];
+}
 interface Request {
   id: string; direction: 'WITHDRAW' | 'HANDOVER'; status: string;
   note: string | null; createdAt: string;
@@ -46,6 +58,7 @@ const REF_LABEL: Record<string, string> = {
   GoldExchange: 'ປ່ຽນເປັນເງິນ',
   GoldCredit: 'ສິນເຊື່ອ',
   ShiftClose: 'ປິດກະ',
+  ShiftCarryOver: 'ຍອດຍົກມາຈາກກະກ່ອນ',
 };
 
 const STATUS: Record<string, { lo: string }> = {
@@ -167,7 +180,7 @@ export default function WalletPage() {
   });
 
   const amountFor = (lines: Array<{ currency: string; amount: string }>, currency: string) =>
-    formatMoney(lines.find((l) => l.currency === currency)?.amount ?? '0');
+    formatByCurrency(lines.find((l) => l.currency === currency)?.amount ?? '0', currency);
 
   const getBalanceNum = (curr: 'LAK' | 'THB' | 'USD') => {
     const b = balances.find((x) => x.currency === curr);
@@ -188,7 +201,7 @@ export default function WalletPage() {
   const canSave = Boolean(wallet?.shiftId) && !exceedsBalance && hasPositiveAmount;
 
   const todayRequests = useMemo(
-    () => requests.filter((r) => isToday(r.createdAt)),
+    () => requests.filter((r) => isToday(r.createdAt) || r.status === 'PENDING' || r.status === 'APPROVED'),
     [requests],
   );
 
@@ -269,7 +282,9 @@ export default function WalletPage() {
 
       {!wallet?.shiftId && (
         <div data-fade className="notice status-warning">
-          ຍັງບໍ່ໄດ້ເປີດກະ — ຍອດໃນກະເປົ໋າຈະເປັນ 0 ຈົນກວ່າຈະເປີດກະ ແລະ ເບີກເງິນ
+          {wallet?.hasUnclosedPriorShift
+            ? 'ຍັງບໍ່ໄດ້ເປີດກະມື້ນີ້ — ມີຍອດຄົງເຫຼືອຈາກກະກ່ອນໜ້າທີ່ຍັງບໍ່ໄດ້ປິດກະ ລະບົບຈະຍົກຍອດເຂົ້າກະມື້ນີ້ອັດຕະໂນມັດເມື່ອກົດ "ເປີດກະ"'
+            : 'ຍັງບໍ່ໄດ້ເປີດກະ — ຍອດໃນກະເປົ໋າຈະເປັນ 0 ຈົນກວ່າຈະເປີດກະ ແລະ ເບີກເງິນ'}
         </div>
       )}
 
@@ -281,8 +296,8 @@ export default function WalletPage() {
 
       <div className="stat-grid">
         {balances.map((b) => (
-          <StatCard key={b.currency} label={`ຍອດຄົງເຫຼືອ ${b.currency}`} value={formatMoney(b.balance)}
-            sub={`ເຂົ້າ ${formatMoney(b.inflow)} · ອອກ ${formatMoney(b.outflow)}`} />
+          <StatCard key={b.currency} label={`ຍອດຄົງເຫຼືອ ${b.currency}`} value={formatByCurrency(b.balance, b.currency)}
+            sub={`ເຂົ້າ ${formatByCurrency(b.inflow, b.currency)} · ອອກ ${formatByCurrency(b.outflow, b.currency)}`} />
         ))}
       </div>
 
@@ -349,7 +364,7 @@ export default function WalletPage() {
       <div data-fade className="card">
         <div className="card-header flex flex-wrap items-center justify-between gap-2">
           <h2 className="card-title">History ເບີກ / ມອບເງິນ</h2>
-          <span className="text-xs text-muted">ສະແດງສະເພາະມື້ນີ້ (today) · {todayRequests.length} ລາຍການ</span>
+          <span className="text-xs text-muted">ສະແດງມື້ນີ້ ແລະ ລາຍການທີ່ຍັງຄ້າງ · {todayRequests.length} ລາຍການ</span>
         </div>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="History ເບີກ / ມອບເງິນ">
           <table className="table">
@@ -477,6 +492,7 @@ export default function WalletPage() {
               <option value="Buyback">ຮັບຊື້ຄືນ (Buyback)</option>
               <option value="GoldExchange">ປ່ຽນເປັນເງິນ</option>
               <option value="GoldCredit">ສິນເຊື່ອ</option>
+              <option value="ShiftCarryOver">ຍອດຍົກມາຈາກກະກ່ອນ</option>
             </select>
 
             <select

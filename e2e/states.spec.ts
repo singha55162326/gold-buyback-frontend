@@ -395,6 +395,82 @@ for (const theme of THEMES) {
     await expect(detailDialog).toHaveCount(0);
   });
 
+  test(`[state] consignments modal combobox, 2-decimal weight, and no time filter ${theme}`, async ({
+    page,
+  }) => {
+    const listRequests: string[] = [];
+    await open(page, theme, DESKTOP, '/fc/consignments');
+    await page.route(/^http:\/\/api\.mock\/api\/finance\/consignments(\?.*)?$/, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      listRequests.push(route.request().url());
+      return route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*' },
+        contentType: 'application/json',
+        body: JSON.stringify({
+          rows: [
+            {
+              id: 'cs1',
+              code: 'CS-001',
+              billId: '000201',
+              customerName: 'ທ້າວ ບຸນມີ',
+              staffName: 'ນາງ ແສງ',
+              totalWeightG: '18.25',
+              totalQuantity: 2,
+              status: 'HELD',
+              createdAt: '2026-10-18T09:30:00.000Z',
+              returnedAt: null,
+              createdBy: 'admin',
+              customer: { phone: '20555123' },
+              lines: [
+                { id: 'cl1', nameLo: 'ສາຍຄໍ', weightG: '15.25', quantity: 1 },
+                { id: 'cl2', nameLo: 'ແຫວນ', weightG: '3.00', quantity: 1 },
+              ],
+            },
+          ],
+          page: 1,
+          pageSize: 5000,
+          total: 1,
+          pageCount: 1,
+          fromDate: '2026-10-18',
+          toDate: '2026-10-18',
+          totals: { totalWeightG: '18.25', totalQuantity: 2, billCount: 1 },
+        }),
+      });
+    });
+
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await waitForAnimations(page);
+
+    // Time filter is removed; unified OrderFilterBar is used instead
+    await expect(page.locator('.filter-select-label', { hasText: 'ເວລາ' })).toHaveCount(0);
+    await expect(
+      listRequests.some((u) => u.includes('start_time') || u.includes('end_time')),
+    ).toBe(false);
+
+    // Open Create modal
+    await page.getByRole('button', { name: 'ສ້າງລາຍການຝາກ' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    // Combobox works without diamond icon
+    const itemInput = dialog.getByRole('combobox', { name: 'ລາຍການ 1' });
+    await expect(itemInput).toBeVisible();
+    await expect(dialog.locator('path[d="M6 3h12l4 6-10 13L2 9z"]')).toHaveCount(0);
+    await itemInput.click();
+    await page.getByRole('option', { name: 'ສາຍຄໍ' }).click();
+    await expect(itemInput).toHaveValue('ສາຍຄໍ');
+
+    // Weight input supports 2 decimal places
+    const weightInput = dialog.getByRole('textbox', { name: 'ນ້ຳໜັກ (g) 1' });
+    await expect(weightInput).toHaveAttribute('placeholder', '0.00');
+    await weightInput.fill('15.259');
+    await expect(weightInput).toHaveValue('15.25');
+
+    await check(page, 'consignments create modal');
+  });
+
   test(`[state] transaction error notice ${theme}`, async ({ page }) => {
     await open(page, theme, DESKTOP, '/payment/wallet');
     // Registered after mockApi, so it wins for this one POST; everything else falls through.

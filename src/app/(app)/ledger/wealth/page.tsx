@@ -2,18 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { PageHead } from '@/components/page-head';
-import { api, ApiError } from '@/lib/api';
-import { formatLak, formatWeight, formatDate } from '@/lib/format';
-import { StatCard } from '@/components/stat-card';
+import { api } from '@/lib/api';
+import { formatWeight, formatDate } from '@/lib/format';
 import { TableStateRow } from '@/components/query-state';
-
-interface Wealth {
-  totalLak: string; totalThb: string; totalUsd: string;
-  thbSellRate: string; usdSellRate: string; price1Baht: string;
-  /** Converted server-side in Decimal — never multiplied in the browser. */
-  thbInLak: string; usdInLak: string;
-  grandTotalLak: string; weightG: string; baht: string;
-}
 
 /** ໜຶ່ງແຖວຕໍ່ມື້ການຄ້າ — ຕົວເລກລ້ວນມາຈາກ server. */
 interface WealthDay {
@@ -32,14 +23,6 @@ interface WealthDay {
  * ແຕ່ບໍ່ສະແດງຢູ່ໜ້ານີ້ ຕາມທີ່ລູກຄ້າຂໍ.
  */
 export default function WealthPage() {
-  const { data, isError: failedRaw, error } = useQuery({
-    queryKey: ['ledger', 'wealth'],
-    queryFn: () => api.get<Wealth>('/ledger/wealth'),
-    retry: false,
-  });
-  // A 404 means "not configured yet", which the page already shows as empty.
-  const isError = failedRaw && !(error instanceof ApiError && error.status === 404);
-
   const days = useQuery({
     queryKey: ['ledger', 'wealth', 'history'],
     queryFn: () => api.get<WealthDay[]>('/ledger/wealth/history'),
@@ -53,12 +36,6 @@ export default function WealthPage() {
         title="Wealth"
         subtitle="ຍອດຄຳຍົກມາ ແລະ ຍອດຄຳສຸດທິ ຕໍ່ມື້ການຄ້າ — 30 ມື້ລ່າສຸດ (TOR §3.7)"
       />
-
-      <div className="stat-grid">
-        <StatCard label="ລວມ LAK" value={data && !isError ? formatLak(data.grandTotalLak) : '—'} sub="ທັງໝົດແປງເປັນກີບ" />
-        <StatCard label="ນ້ຳໜັກ (g)" value={data && !isError ? formatWeight(data.weightG) : '—'} sub="ຖ້າຊື້ຄຳທັງໝົດ" />
-        <StatCard label="ບາດຄຳ" value={data && !isError ? formatWeight(data.baht) : '—'} sub="= g / 15" />
-      </div>
 
       <div data-fade className="card">
         <div className="card-header">

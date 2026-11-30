@@ -65,6 +65,18 @@
     --danger-bg: rgba(255, 122, 107, 0.14);
     --danger-border: rgba(255, 122, 107, 0.38);
 
+    --btn-income-fill: linear-gradient(180deg, #1b8a4e 0%, #126136 100%);
+    --btn-income-border: rgba(110, 231, 183, 0.42);
+    --btn-income-fg: #f3fbf6;
+    --btn-income-shadow: 0 8px 20px -10px rgba(27, 138, 78, 0.65);
+    --btn-income-shadow-hover: 0 12px 26px -10px rgba(47, 179, 107, 0.8);
+
+    --btn-expense-fill: linear-gradient(180deg, #cf352e 0%, #9f1f19 100%);
+    --btn-expense-border: rgba(255, 180, 168, 0.45);
+    --btn-expense-fg: #fff7f5;
+    --btn-expense-shadow: 0 8px 20px -10px rgba(207, 53, 46, 0.65);
+    --btn-expense-shadow-hover: 0 12px 26px -10px rgba(235, 79, 71, 0.8);
+
     /* Native date / select glyphs, redrawn in gold. A data URI cannot read a
        CSS variable, so the colour is baked in once per theme. */
     --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b465' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
@@ -129,6 +141,18 @@
     --danger: #a3231a;
     --danger-bg: rgba(163, 35, 26, 0.08);
     --danger-border: rgba(163, 35, 26, 0.3);
+
+    --btn-income-fill: linear-gradient(180deg, #1b854c 0%, #125f35 100%);
+    --btn-income-border: rgba(24, 102, 56, 0.35);
+    --btn-income-fg: #f6fcf8;
+    --btn-income-shadow: 0 8px 18px -10px rgba(18, 95, 53, 0.55);
+    --btn-income-shadow-hover: 0 12px 24px -10px rgba(18, 95, 53, 0.72);
+
+    --btn-expense-fill: linear-gradient(180deg, #cb332b 0%, #9b1d17 100%);
+    --btn-expense-border: rgba(163, 35, 26, 0.35);
+    --btn-expense-fg: #fff7f5;
+    --btn-expense-shadow: 0 8px 18px -10px rgba(155, 29, 23, 0.55);
+    --btn-expense-shadow-hover: 0 12px 24px -10px rgba(155, 29, 23, 0.72);
 
     --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87424' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
     --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87424' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -490,6 +514,38 @@
   }
   .btn-danger:hover:not(:disabled) {
     border-color: var(--danger-dot);
+  }
+
+  .btn-success {
+    @apply btn;
+    background: var(--btn-income-fill);
+    border-color: var(--btn-income-border);
+    color: var(--btn-income-fg);
+    font-weight: 600;
+    box-shadow: var(--btn-income-shadow), inset 0 1px 0 rgba(210, 250, 228, 0.22);
+  }
+  .btn-success:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--btn-income-shadow-hover), inset 0 1px 0 rgba(210, 250, 228, 0.32);
+  }
+  .btn-success:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .btn-expense {
+    @apply btn;
+    background: var(--btn-expense-fill);
+    border-color: var(--btn-expense-border);
+    color: var(--btn-expense-fg);
+    font-weight: 600;
+    box-shadow: var(--btn-expense-shadow), inset 0 1px 0 rgba(255, 222, 216, 0.22);
+  }
+  .btn-expense:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--btn-expense-shadow-hover), inset 0 1px 0 rgba(255, 222, 216, 0.32);
+  }
+  .btn-expense:active:not(:disabled) {
+    transform: translateY(0);
   }
 
   .input {
@@ -1205,7 +1261,9 @@ input[type='radio']:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .card:hover,
   .btn-primary:hover,
-  .btn-gold:hover {
+  .btn-gold:hover,
+  .btn-success:hover,
+  .btn-expense:hover {
     transform: none !important;
   }
   * {

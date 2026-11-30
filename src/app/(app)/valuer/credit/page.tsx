@@ -1333,7 +1333,6 @@ export default function CreditPage() {
                 <th>ລະຫັດ</th>
                 <th>ວັນທີ</th>
                 <th>ເບີໂທ</th>
-                <th>ລາຍການຄຳ</th>
                 <th className="text-right">ນ້ຳໜັກ (g)</th>
                 <th className="text-right">ຈຳນວນ</th>
                 <th className="text-right">ລາຄາຂາຍ</th>
@@ -1347,7 +1346,7 @@ export default function CreditPage() {
             </thead>
             <tbody>
               <TableStateRow
-                colSpan={13}
+                colSpan={12}
                 isError={creditsFailed}
                 error={creditsError}
                 isEmpty={filteredRows.length === 0}
@@ -1356,29 +1355,12 @@ export default function CreditPage() {
               />
               {pager.pageItems.map((row) => {
                 const canAct = canManageRow(row);
-                const rowLines = row.lines ?? [];
-                const extraLineCount = Math.max(0, rowLines.length - 1);
-                const firstItemName = rowLines[0]?.goldItem?.nameLo ?? row.goldItem.nameLo;
-                const firstCabinetName = rowLines[0]?.cabinet?.nameLo ?? row.cabinet?.nameLo;
 
                 return (
                   <tr key={row.id}>
                     <td className="font-mono text-xs">{row.code}</td>
                     <td>{formatDateTime(row.createdAt)}</td>
                     <td className="num">{row.customer.phone}</td>
-                    <td>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span>{firstItemName}</span>
-                        {extraLineCount > 0 && (
-                          <span className="num badge bg-[var(--gold-tint)] text-[10px] font-semibold text-gold">
-                            +{extraLineCount} ລາຍການ
-                          </span>
-                        )}
-                      </div>
-                      {firstCabinetName && (
-                        <div className="text-[11px] text-muted">{firstCabinetName}</div>
-                      )}
-                    </td>
                     <td className="num text-right">{formatWeight(row.weightG)}</td>
                     <td className="num text-right">{row.quantity}</td>
                     <td className="num sell-price text-right">{formatLak(row.sellPrice)}</td>
@@ -1520,18 +1502,7 @@ export default function CreditPage() {
               <QueryErrorNotice error={detailError} onRetry={() => void refetchDetail()} />
             )}
 
-            <div className="recessed grid gap-3 rounded-xl p-4 sm:grid-cols-4">
-              <div>
-                <div className="text-xs text-muted">ລາຍການຄຳ</div>
-                <div className="font-medium text-fg">
-                  {(detailRow.lines?.length ?? 0) > 1
-                    ? `${detailRow.lines!.length} ລາຍການ`
-                    : detailRow.goldItem.nameLo}
-                </div>
-                <div className="num text-xs text-muted">
-                  ລວມ {formatWeight(detailRow.weightG)} g · {detailRow.quantity} ຊິ້ນ
-                </div>
-              </div>
+            <div className="recessed grid gap-3 rounded-xl p-4 sm:grid-cols-3">
               <div>
                 <div className="text-xs text-muted">ລາຄາຂາຍ / ວາງດາວ</div>
                 <div className="num font-semibold text-fg">
@@ -1631,6 +1602,15 @@ export default function CreditPage() {
                       </tr>
                     ))}
                   </tbody>
+                  <tfoot>
+                    <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
+                      <td colSpan={3} className="border-b-0">ລວມທັງໝົດ</td>
+                      <td className="num border-b-0 text-right">{formatWeight(detailRow.weightG)} g</td>
+                      <td className="num border-b-0 text-right">{detailRow.quantity}</td>
+                      <td className="num border-b-0 text-right">{formatLak(detailRow.patternFee ?? '0')}</td>
+                      <td className="num sell-price border-b-0 text-right">{formatLak(detailRow.sellPrice)}</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
             </div>

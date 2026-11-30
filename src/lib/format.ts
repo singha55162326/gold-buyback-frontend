@@ -65,19 +65,34 @@ export function formatRate(value: string | number | Decimal | null | undefined):
   return formatMoney(value, RATE_DECIMALS);
 }
 
-/** Weight in grams or baht, trailing zeros trimmed: "1.875" not "1.8750". */
+/** Integer count with thousands separators: 1500 -> "1,500". */
+export function formatInt(
+  value: string | number | Decimal | null | undefined,
+): string {
+  return formatLak(value);
+}
+
+/** Weight in grams or baht, trailing zeros trimmed and thousands grouped: "1,875" / "1.875". */
 export function formatWeight(
   value: string | number | Decimal | null | undefined,
   decimals = 4,
 ): string {
   if (value === null || value === undefined || value === '') return '—';
-  const d = dec(value as never);
-  if (!d.isFinite()) return '—';
-  return trimZeros(d.toDecimalPlaces(decimals).toFixed(decimals));
+  const clean = cleanDecimalInput(value);
+  if (clean === '') return '—';
+  try {
+    const d = dec(clean as never);
+    if (!d.isFinite()) return '—';
+    const trimmed = trimZeros(d.toDecimalPlaces(decimals).toFixed(decimals));
+    const [whole, frac] = trimmed.split('.');
+    return frac ? `${addThousands(whole)}.${frac}` : addThousands(whole);
+  } catch {
+    return '—';
+  }
 }
 
 /**
- * ນ້ຳໜັກ ຫຼັງຈຸດ — fixed decimal places, zeros kept.
+ * ນ້ຳໜັກ ຫຼັງຈຸດ — fixed decimal places, zeros kept, thousands grouped.
  *
  * For SKU weights, where a column is read down and trailing zeros keep
  * decimal places aligned. Everywhere else formatWeight trims, which suits a
@@ -88,17 +103,32 @@ export function formatGrams(
   decimals = 3,
 ): string {
   if (value === null || value === undefined || value === '') return '—';
-  const d = dec(value as never);
-  if (!d.isFinite()) return '—';
-  return d.toDecimalPlaces(decimals).toFixed(decimals);
+  const clean = cleanDecimalInput(value);
+  if (clean === '') return '—';
+  try {
+    const d = dec(clean as never);
+    if (!d.isFinite()) return '—';
+    const [whole, frac] = d.toDecimalPlaces(decimals).toFixed(decimals).split('.');
+    return frac ? `${addThousands(whole)}.${frac}` : addThousands(whole);
+  } catch {
+    return '—';
+  }
 }
 
-/** ບາດຄຳ = g / 15, trimmed. */
+/** ບາດຄຳ = g / 15, trimmed and thousands grouped. */
 export function gramsToBaht(value: string | number | Decimal | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
-  const d = dec(value as never);
-  if (!d.isFinite()) return '—';
-  return trimZeros(d.div(GRAMS_PER_BAHT).toDecimalPlaces(4).toFixed(4));
+  const clean = cleanDecimalInput(value);
+  if (clean === '') return '—';
+  try {
+    const d = dec(clean as never);
+    if (!d.isFinite()) return '—';
+    const trimmed = trimZeros(d.div(GRAMS_PER_BAHT).toDecimalPlaces(4).toFixed(4));
+    const [whole, frac] = trimmed.split('.');
+    return frac ? `${addThousands(whole)}.${frac}` : addThousands(whole);
+  } catch {
+    return '—';
+  }
 }
 
 function addThousands(input: string): string {

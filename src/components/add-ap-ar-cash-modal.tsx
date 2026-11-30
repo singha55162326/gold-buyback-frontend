@@ -15,6 +15,7 @@ interface Partner {
   id: string;
   code: string;
   nameLo: string;
+  tracksCashApAr?: boolean;
 }
 
 interface Category {
@@ -22,9 +23,6 @@ interface Category {
   nameLo: string;
   side?: string | null;
 }
-
-/** Internal warehouse-only partner codes that do not hold cash AP/AR debts. */
-const NON_APAR_PARTNER_CODES = new Set(['CABINET', 'CASHIER', 'WITHDRAW']);
 
 export interface AddApArCashModalProps {
   open: boolean;
@@ -54,12 +52,12 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
     error: partnersError,
     refetch: refetchPartners,
   } = useQuery({
-    queryKey: ['catalog', 'partners'],
-    queryFn: () => api.get<Partner[]>('/catalog/partners'),
+    queryKey: ['catalog', 'partners', 'cash-apar'],
+    queryFn: () => api.get<Partner[]>('/catalog/partners?tracksCashApAr=true'),
     enabled: open,
   });
 
-  const partners = allPartners.filter((p) => !NON_APAR_PARTNER_CODES.has(p.code));
+  const partners = allPartners.filter((p) => p.tracksCashApAr !== false);
 
   const {
     data: categories = [],

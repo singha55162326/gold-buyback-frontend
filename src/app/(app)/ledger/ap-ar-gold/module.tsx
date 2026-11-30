@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { dec } from '@kpv/domain';
 import { api } from '@/lib/api';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
-import { formatLak, formatWeight, formatDate, formatDateTime } from '@/lib/format';
+import { formatLak, formatGrams, formatWeight, formatDate, formatDateTime } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
-import { TimeSearchFilterBar, useTimeSearchFilter } from '@/components/time-search-filter';
+import { Pagination, usePagination } from '@/components/pagination';
+import { useTimeSearchFilter } from '@/components/time-search-filter';
 import {
   SupplierGoldSummaryDashboard,
   type GoldPartnerSummaryRow,
@@ -16,13 +18,29 @@ import {
 interface Summary { side: 'AP' | 'AR'; startG: string; netMovementG: string; totalG: string; totalBaht: string }
 type PartnerRow = GoldPartnerSummaryRow;
 interface HistoryRow {
-  id: string; businessDate: string; createdAt?: string; side: 'AP' | 'AR'; typeLabel: string;
+  id: string; businessDate: string; createdAt?: string; sequence?: number; side: 'AP' | 'AR'; typeLabel: string;
   goldInG: string; goldOutG: string; weightG: string;
   priceIn: string; priceOut: string; cost: string;
   note?: string | null;
   partner: { nameLo: string };
   /** ຜູ້ບັນທຶກລາຍການນີ້. */
   createdBy: string;
+}
+
+function isPositiveWeight(val: string | null | undefined): boolean {
+  if (!val) return false;
+  try {
+    return dec(val).gt(0);
+  } catch {
+    return false;
+  }
+}
+
+function extractTime(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const formatted = formatDateTime(value);
+  if (formatted === '—') return undefined;
+  return formatted.split(' ')[1];
 }
 
 const SIDE_LABEL = {
@@ -60,7 +78,7 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
 
   /*
    * ປະຫວັດ: ຄ່າເລີ່ມຕົ້ນ = ມື້ນີ້ ແລະ ກວ້າງອອກໄດ້ຈາກແຖບ filter.
-   * ສົ່ງ `side`, `partnerId`, `start_time`, `end_time`, ແລະ `search` ເພື່ອກອງຢູ່ server ໂດຍກົງ.
+   * ສົ່ງ `side`, `partnerId`, ແລະ `search` ເພື່ອກອງຢູ່ server ໂດຍກົງ.
    */
   const historyRange = useHistoryRange<HistoryRow>(
     ['ledger', 'ap-ar', 'gold', 'history', side],
@@ -69,8 +87,6 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
       params: {
         side,
         partnerId: selectedPartnerId || undefined,
-        start_time: timeSearch.startTime || undefined,
-        end_time: timeSearch.endTime || undefined,
         search: timeSearch.debouncedSearch || undefined,
       },
     },
@@ -81,6 +97,25 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
   const refetchHistory = historyRange.refetch;
 
   const filteredPartners = partners.filter((r) => r.side === side);
+
+  const sortedHistory = useMemo(() => {
+    const rows = history.filter((r) => r.side === side);
+    return [...rows].sort((a, b) => {
+      const dateCmp = (b.businessDate ?? '').localeCompare(a.businessDate ?? '');
+      if (dateCmp !== 0) return dateCmp;
+      const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      if (timeB !== timeA) return timeB - timeA;
+      return (b.sequence ?? 0) - (a.sequence ?? 0);
+    });
+  }, [history, side]);
+
+  const pager = usePagination(sortedHistory, 50);
+  const { setPage } = pager;
+
+  useEffect(() => {
+    setPage(1);
+  }, [historyRange.from, historyRange.to, selectedPartnerId, timeSearch.debouncedSearch, setPage]);
 
   return (
     <div className="space-y-6">
@@ -116,19 +151,6 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
         </div>
       )}
 
-      {partnersFailed && (
-        <QueryErrorNotice error={partnersError} onRetry={() => void refetchPartners()} />
-      )}
-
-      <SupplierGoldSummaryDashboard
-        side={side}
-        partners={filteredPartners}
-        isLoading={partnersLoading}
-        isError={partnersFailed}
-        selectedPartnerId={selectedPartnerId}
-        onSelectPartner={setSelectedPartnerId}
-      />
-
       <div data-fade className="card">
         <div className="card-header"><h2 className="card-title">ຍອດລວມ {side} (GOLD)</h2></div>
         <div className="table-wrap" tabIndex={0} role="region" aria-label={`ຍອດລວມ ${side} (GOLD)`}>
@@ -156,9 +178,9 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
               {summary.filter((r) => r.side === side).map((row) => (
                 <tr key={row.side}>
                   <td className="font-medium">{SIDE_LABEL[row.side]}</td>
-                  <td className="num text-right">{formatWeight(row.startG)}</td>
-                  <td className="num text-right">{formatWeight(row.netMovementG)}</td>
-                  <td className="num text-right font-semibold">{formatWeight(row.totalG)}</td>
+                  <td className="num text-right">{formatGrams(row.startG)}</td>
+                  <td className="num text-right">{formatGrams(row.netMovementG)}</td>
+                  <td className="num text-right font-semibold">{formatGrams(row.totalG)}</td>
                   <td className="num text-right">{formatWeight(row.totalBaht)}</td>
                 </tr>
               ))}
@@ -166,6 +188,19 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
           </table>
         </div>
       </div>
+
+      {partnersFailed && (
+        <QueryErrorNotice error={partnersError} onRetry={() => void refetchPartners()} />
+      )}
+
+      <SupplierGoldSummaryDashboard
+        side={side}
+        partners={filteredPartners}
+        isLoading={partnersLoading}
+        isError={partnersFailed}
+        selectedPartnerId={selectedPartnerId}
+        onSelectPartner={setSelectedPartnerId}
+      />
 
       {/* ຕາຕະລາງ ແຍກຕາມແຫຼ່ງ (ຖືກແທນດ້ວຍ SupplierGoldSummaryDashboard ຂ້າງເທິງ)
       <div data-fade className="card">
@@ -243,15 +278,15 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
       */}
 
       <div data-fade className="card">
-        <div className="card-header flex flex-wrap items-center justify-between gap-3">
+        <div className="card-header flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <h2 className="card-title">ປະຫວັດ AP-AR (GOLD)</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
             <label htmlFor="partner-filter" className="text-xs font-medium text-muted">
               ແຫຼ່ງ/ຄູ່ຄ້າ:
             </label>
             <select
               id="partner-filter"
-              className="input h-8 !w-auto text-xs py-0 px-2"
+              className="filter-date h-9 text-xs"
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
             >
@@ -265,9 +300,43 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
             {selectedPartnerId && (
               <button
                 type="button"
-                className="btn-ghost btn-sm text-xs py-0 h-8 cursor-pointer"
+                className="filter-clear cursor-pointer"
                 onClick={() => setSelectedPartnerId('')}
                 title="ລ້າງການເລືອກແຫຼ່ງ"
+              >
+                ລ້າງ
+              </button>
+            )}
+            <div className="relative min-w-[200px] flex-1 sm:w-64">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                className="filter-date h-9 w-full pl-9 text-xs"
+                placeholder="ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ໝາຍເຫດ..."
+                aria-label="ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ໝາຍເຫດ"
+                value={timeSearch.searchTerm}
+                onChange={(e) => timeSearch.setSearchTerm(e.target.value)}
+              />
+            </div>
+            {timeSearch.searchTerm && (
+              <button
+                type="button"
+                className="filter-clear cursor-pointer"
+                onClick={timeSearch.clearSearch}
               >
                 ລ້າງ
               </button>
@@ -275,12 +344,6 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
           </div>
         </div>
         <DateRangeFilter history={historyRange} />
-        <TimeSearchFilterBar
-          filter={timeSearch}
-          fromDate={historyRange.from}
-          toDate={historyRange.to}
-          searchPlaceholder="ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ໝາຍເຫດ..."
-        />
         <div className="table-wrap" tabIndex={0} role="region" aria-label={`ປະຫວັດ AP-AR (GOLD)`}>
           <table className="table">
             <thead>
@@ -304,37 +367,63 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
                 isLoading={historyRange.isLoading}
                 isError={historyFailed}
                 error={historyError}
-                isEmpty={history.filter((r) => r.side === side).length === 0}
+                isEmpty={sortedHistory.length === 0}
                 emptyText="ຍັງບໍ່ມີລາຍການ"
                 onRetry={() => void refetchHistory()}
               />
-              {history.filter((r) => r.side === side).map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    <div>{formatDate(row.businessDate)}</div>
-                    {row.createdAt && (
-                      <div className="num text-[11px] text-muted">
-                        {formatDateTime(row.createdAt).split(' ')[1]}
+              {pager.pageItems.map((row) => {
+                const createdTime = extractTime(row.createdAt);
+                const hasIn = isPositiveWeight(row.goldInG);
+                const hasOut = isPositiveWeight(row.goldOutG);
+
+                return (
+                  <tr key={row.id}>
+                    <td className="align-top">
+                      <div className="flex flex-col leading-tight">
+                        <span className="num font-medium text-fg-strong">
+                          {formatDate(row.businessDate)}
+                        </span>
+                        {createdTime && (
+                          <span className="num mt-0.5 text-[11px] text-muted">
+                            {createdTime}
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </td>
-                  <td>{row.partner.nameLo}</td>
-                  <td className="text-muted">
-                    <div>{row.typeLabel}</div>
-                    {row.note && <div className="text-xs text-muted/80 italic">{row.note}</div>}
-                  </td>
-                  <td className="num text-right">{formatWeight(row.goldInG)}</td>
-                  <td className="num text-right">{formatWeight(row.goldOutG)}</td>
-                  <td className="num text-right font-medium">{formatWeight(row.weightG)}</td>
-                  <td className="num text-right">{formatLak(row.priceIn)}</td>
-                  <td className="num text-right">{formatLak(row.priceOut)}</td>
-                  <td className="num text-right font-medium">{formatLak(row.cost)}</td>
-                  <td className="text-muted">{row.createdBy}</td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="align-top font-medium text-fg-strong">{row.partner.nameLo}</td>
+                    <td className="align-top text-muted">
+                      <div>{row.typeLabel}</div>
+                      {row.note && (
+                        <div
+                          className="mt-0.5 max-w-[260px] truncate text-xs text-muted/80 italic"
+                          title={row.note}
+                        >
+                          {row.note}
+                        </div>
+                      )}
+                    </td>
+                    <td className={`align-top num text-right ${hasIn ? 'font-medium text-success' : 'text-muted'}`}>
+                      {formatGrams(row.goldInG)}
+                    </td>
+                    <td className={`align-top num text-right ${hasOut ? 'font-medium text-danger' : 'text-muted'}`}>
+                      {formatGrams(row.goldOutG)}
+                    </td>
+                    <td className="align-top num text-right font-semibold text-fg-strong">
+                      {formatGrams(row.weightG)}
+                    </td>
+                    <td className="align-top num text-right">{formatLak(row.priceIn)}</td>
+                    <td className="align-top num text-right">{formatLak(row.priceOut)}</td>
+                    <td className="align-top num text-right font-semibold text-fg-strong">
+                      {formatLak(row.cost)}
+                    </td>
+                    <td className="align-top text-muted">{row.createdBy}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        <Pagination {...pager} />
       </div>
     </div>
   );

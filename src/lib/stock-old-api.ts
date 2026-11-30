@@ -28,7 +28,7 @@ export const stockOldKeys = {
 
 export const catalogKeys = {
   skus: () => ['skus'] as const,
-  goldTypes: () => ['catalog', 'gold-types'] as const,
+  goldTypes: () => ['catalog', 'gold-types', 'stock-only'] as const,
   goldItems: () => ['catalog', 'gold-items'] as const,
   partners: () => ['catalog', 'partners'] as const,
 };

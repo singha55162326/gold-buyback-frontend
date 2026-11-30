@@ -16,12 +16,12 @@ import {
   newPaymentLines,
   paymentPayload,
   useInsufficientFundsError,
-  useWalletChangeFundsError,
 } from '@/components/multi-payment';
 import type { PaymentLine, Rates } from '@/components/multi-payment';
 import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-bar';
 import { Pagination, usePagination } from '@/components/pagination';
 import { Dialog } from '@/components/dialog';
+import { GoldItemIdCombobox } from '@/components/gold-item-combobox';
 import { SkuCombobox } from '@/components/sku-combobox';
 import { useRealtimeInvalidate } from '@/lib/realtime';
 import {
@@ -105,6 +105,7 @@ interface ExchangeRow {
   status: ExchangeStatus;
   rejectReason?: string | null;
   createdAt: string;
+  approvedAt?: string | null;
   createdById?: string;
   createdBy?: string;
   updatedBy?: string;
@@ -157,6 +158,15 @@ const STATUS_LABEL: Record<ExchangeStatus, { lo: string }> = {
   REJECTED: { lo: 'ປະຕິເສດ' },
   COMPLETED: { lo: 'ສຳເລັດ' },
   CANCELLED: { lo: 'ຍົກເລີກ' },
+};
+
+const AUDIT_ACTION_LABEL: Record<string, string> = {
+  CREATE: 'ສ້າງລາຍການ',
+  UPDATE: 'ອັບເດດ',
+  APPROVE: 'ອະນຸມັດ',
+  COMPLETE: 'ສຳເລັດ',
+  REJECT: 'ປະຕິເສດ',
+  DELETE: 'ລຶບ',
 };
 
 const emptyOld = (): OldLine => ({
@@ -246,7 +256,7 @@ export default function ExchangePage() {
     queryKey: ['catalog', 'gold-types'],
     queryFn: () => api.get<GoldType[]>('/catalog/gold-types?stockOnly=true'),
   });
-  const { data: goldItems = [], isError: goldItemsFailed, error: goldItemsError, refetch: refetchGoldItems } = useQuery({
+  const { data: goldItems = [], isLoading: goldItemsLoading, isError: goldItemsFailed, error: goldItemsError, refetch: refetchGoldItems } = useQuery({
     queryKey: ['catalog', 'gold-items'],
     queryFn: () => api.get<GoldItem[]>('/catalog/gold-items'),
   });
@@ -313,13 +323,16 @@ export default function ExchangePage() {
     () => ({
       txnType,
       shapeCondition,
-      oldLines: oldLines.filter(isOldLineReady).map((l) => ({
-        goldTypeId: l.goldTypeId,
-        goldItemId: l.goldItemId || undefined,
-        weightG: l.weightG.trim(),
-        quantity: qty(l.quantity),
-        standardWeightG: l.standardWeightG.trim(),
-      })),
+      oldLines: oldLines.filter(isOldLineReady).map((l) => {
+        const isBarLine = goldTypes.find((t) => t.id === l.goldTypeId)?.code === 'BAR';
+        return {
+          goldTypeId: l.goldTypeId,
+          goldItemId: isBarLine ? undefined : (l.goldItemId || undefined),
+          weightG: l.weightG.trim(),
+          quantity: qty(l.quantity),
+          standardWeightG: l.standardWeightG.trim(),
+        };
+      }),
       newLines: newLines.filter(isNewLineReady).map((l) => ({
         goldSkuId: l.goldSkuId,
         cabinetId: l.cabinetId || undefined,
@@ -332,7 +345,7 @@ export default function ExchangePage() {
         quantity: qty(l.quantity),
       })),
     }),
-    [txnType, shapeCondition, oldLines, newLines, remainingLines],
+    [txnType, shapeCondition, oldLines, newLines, remainingLines, goldTypes],
   );
   const previewKey = JSON.stringify(previewPayload);
 
@@ -399,13 +412,17 @@ export default function ExchangePage() {
     setShapeCondition(row.shapeCondition === 'DAMAGED' ? 'DAMAGED' : 'GOOD');
     setOldLines(
       row.oldLines.length
-        ? row.oldLines.map((l) => ({
-            goldTypeId: l.goldTypeId ?? l.goldType?.id ?? '',
-            goldItemId: l.goldItemId ?? l.goldItem?.id ?? '',
-            weightG: String(Number(l.weightG)),
-            quantity: String(l.quantity),
-            standardWeightG: l.standardWeightG ? String(Number(l.standardWeightG)) : String(Number(l.weightG)),
-          }))
+        ? row.oldLines.map((l) => {
+            const typeId = l.goldTypeId ?? l.goldType?.id ?? '';
+            const isBarLine = goldKindFor(typeId) === 'BAR' || l.goldType?.code === 'BAR';
+            return {
+              goldTypeId: typeId,
+              goldItemId: isBarLine ? '' : (l.goldItemId ?? l.goldItem?.id ?? ''),
+              weightG: String(Number(l.weightG)),
+              quantity: String(l.quantity),
+              standardWeightG: l.standardWeightG ? String(Number(l.standardWeightG)) : String(Number(l.weightG)),
+            };
+          })
         : [emptyOld()],
     );
     setNewLines(
@@ -547,6 +564,9 @@ export default function ExchangePage() {
         const next = { ...l, ...patch };
         if ('goldTypeId' in patch || 'weightG' in patch) {
           const kind = goldKindFor(next.goldTypeId);
+          if (kind === 'BAR') {
+            next.goldItemId = '';
+          }
           if (kind && Number(next.weightG) > 0) {
             const derived = deriveOldStandardWeight(kind, next.weightG);
             next.standardWeightG = derived.valid
@@ -642,14 +662,9 @@ export default function ExchangePage() {
   useScrollOnAdd(newLines.length, scrollNewRef, newListRef, 'new-sku');
   useScrollOnAdd(remainingLines.length, scrollRemainingRef, remainingListRef, 'rem-weight');
 
+  // ບໍ່ຕ້ອງກວດຍອດ ກະເປົ໋າເງິນສົດ (To Day) / Module Bank ຢູ່ໜ້າສ້າງລາຍການ ເພາະ Payment ເປັນຜູ້ຕັດສິນໃຈອະນຸມັດ.
   const paymentLines = paymentPayload(payments);
   const bankLegReady = paymentLines.every((l) => l.method !== 'BANK' || Boolean(l.bankAccountId));
-  const insufficientFundsError = useInsufficientFundsError(
-    payments,
-    showForm && payableNum > 0,
-    'ປ່ຽນເປັນເງິນ (Exchange)',
-    'wallet',
-  );
 
   const paymentDirection = isIncomingPayment ? 'in' : 'out';
   const hasCashLakLeg = paymentLines.some((l) => l.method === 'CASH' && l.currency === 'LAK');
@@ -661,11 +676,6 @@ export default function ExchangePage() {
   const paymentRemaining = paymentSettlement ? paymentSettlement.remainingLak.toNumber() : 0;
   // ກົງກັບ MultiPayment: ຖ້າຍອດ "ຍັງຂາດ" > 0 ຫ້າມ submit ລາຍການ.
   const hasPaymentShortfall = paymentRemaining > 0;
-  const incomingChangeWalletError = useWalletChangeFundsError(
-    paymentSettlement?.changeLak.toFixed(0) ?? '0',
-    showForm && isIncomingPayment && !hasPaymentShortfall,
-    'ເງິນທອນປ່ຽນເປັນເງິນ (LAK)',
-  );
 
   const lakLegsTotal = paymentLines
     .filter((l) => l.currency === 'LAK')
@@ -687,9 +697,7 @@ export default function ExchangePage() {
       (paymentLines.length > 0 &&
         bankLegReady &&
         !hasPaymentShortfall &&
-        (isIncomingPayment
-          ? !incomingChangeWalletError
-          : !insufficientFundsError && !lakExceedsPayable && !mixedLakInvalid)));
+        (isIncomingPayment || (!lakExceedsPayable && !mixedLakInvalid))));
 
   const phoneValid = /^\d{8}$/.test(phone);
   const canSave =
@@ -1061,6 +1069,7 @@ export default function ExchangePage() {
                     {oldLines.map((line, i) => {
                       const ready = isOldLineReady(line);
                       const kind = goldKindFor(line.goldTypeId);
+                      const isBar = kind === 'BAR';
                       const oldCheck =
                         kind && Number(line.weightG) > 0
                           ? deriveOldStandardWeight(kind, line.weightG)
@@ -1120,25 +1129,25 @@ export default function ExchangePage() {
                             </div>
                             <div className="min-w-0">
                               <label className="label mb-1 text-xs" htmlFor={`old-item-${i}`}>ລາຍການຄຳ</label>
-                              <select
+                              <GoldItemIdCombobox
                                 id={`old-item-${i}`}
-                                className="input"
-                                value={line.goldItemId}
-                                onChange={(e) => setOld(i, { goldItemId: e.target.value })}
-                              >
-                                <option value="">— ບໍ່ລະບຸ —</option>
-                                {goldItems.map((it) => (
-                                  <option key={it.id} value={it.id}>{it.nameLo}</option>
-                                ))}
-                              </select>
+                                ariaLabel="ລາຍການຄຳ"
+                                value={isBar ? '' : line.goldItemId}
+                                options={goldItems}
+                                loading={goldItemsLoading}
+                                disabled={isBar}
+                                placeholder={isBar ? '— ບໍ່ຕ້ອງເລືອກ —' : undefined}
+                                showIcon={false}
+                                onSelect={(nextId) => setOld(i, { goldItemId: nextId })}
+                              />
                             </div>
                             <div className="min-w-0">
                               <label className="label mb-1 text-xs" htmlFor={`old-weight-${i}`}>ນ້ຳໜັກຈິງ (g)</label>
                               <NumberInput
                                 id={`old-weight-${i}`}
-                                decimals={4}
+                                decimals={3}
                                 className="input num font-semibold"
-                                placeholder="0.00"
+                                placeholder="0.000"
                                 value={line.weightG}
                                 onValueChange={(v) => setOld(i, { weightG: v })}
                               />
@@ -1276,7 +1285,7 @@ export default function ExchangePage() {
                                   loading={skusLoading}
                                   onSelect={(sku) => {
                                     if (!sku) {
-                                      setNew(i, { goldSkuId: '' });
+                                      setNew(i, { goldSkuId: '', weightG: '' });
                                       return;
                                     }
                                     setNew(i, {
@@ -1290,11 +1299,14 @@ export default function ExchangePage() {
                                 <label className="label mb-1 text-xs" htmlFor={`new-weight-${i}`}>ນ້ຳໜັກ (g)</label>
                                 <NumberInput
                                   id={`new-weight-${i}`}
-                                  decimals={4}
-                                  className="input num font-semibold"
-                                  placeholder="0.00"
+                                  decimals={3}
+                                  readOnly
+                                  aria-readonly="true"
+                                  tabIndex={-1}
+                                  className="input num font-semibold bg-recessed text-fg-strong cursor-not-allowed select-none"
+                                  placeholder="0.000"
                                   value={line.weightG}
-                                  onValueChange={(v) => setNew(i, { weightG: v })}
+                                  onValueChange={() => {}}
                                 />
                               </div>
                               <div className="min-w-0">
@@ -1466,9 +1478,9 @@ export default function ExchangePage() {
                                 <label className="label mb-1 text-xs" htmlFor={`rem-weight-${i}`}>ນ້ຳໜັກ (g)</label>
                                 <NumberInput
                                   id={`rem-weight-${i}`}
-                                  decimals={4}
+                                  decimals={3}
                                   className="input num font-semibold"
-                                  placeholder="0.00"
+                                  placeholder="0.000"
                                   value={line.weightG}
                                   onValueChange={(v) => setRemaining(i, { weightG: v })}
                                 />
@@ -1536,6 +1548,7 @@ export default function ExchangePage() {
                         owedLak={absOwedLak}
                         direction={paymentDirection}
                         cashSource="wallet"
+                        skipFundsCheck
                         labelLo={
                           isIncomingPayment
                             ? 'ຮັບເງິນຈາກລູກຄ້າ — ສົດ / ໂອນ (ແຍກແຖວໄດ້)'
@@ -1674,7 +1687,7 @@ export default function ExchangePage() {
               >
                 <option value="">ທຸກສະຖານະ</option>
                 <option value="PENDING">ລໍຖ້າອະນຸມັດ</option>
-                <option value="APPROVED">ອະນຸມັດແລ້ວ</option>
+                <option value="COMPLETED">ສຳເລັດ</option>
                 <option value="REJECTED">ປະຕິເສດ</option>
                 <option value="CANCELLED">ຍົກເລີກ</option>
               </select>
@@ -1764,7 +1777,7 @@ export default function ExchangePage() {
                     </td>
                     <td className="text-right">
                       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
-                        {row.status === 'APPROVED' && hasOutstanding && (
+                        {(row.status === 'APPROVED' || row.status === 'COMPLETED') && hasOutstanding && (
                           <button
                             type="button"
                             className="btn-secondary !h-8 !min-h-0 !px-2.5 text-xs"
@@ -1834,93 +1847,661 @@ export default function ExchangePage() {
             ? `${viewingDetail.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'} · ເບີໂທ ${viewingDetail.customer.phone}`
             : undefined
         }
-        size="lg"
+        size="xl"
         dismissOnScrim
         footer={
-          <button type="button" className="btn-primary" onClick={() => setViewingRow(null)}>
-            ປິດ
-          </button>
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-muted">
+              {viewingDetail && (
+                <>
+                  ສ້າງເມື່ອ:{' '}
+                  <span className="num font-medium text-fg">
+                    {formatDateTime(viewingDetail.createdAt)}
+                  </span>
+                  {' · '}ຜູ້ບັນທຶກ:{' '}
+                  <span className="font-medium text-fg">{viewingDetail.createdBy ?? '—'}</span>
+                  {viewingDetail.updatedBy && viewingDetail.updatedBy !== viewingDetail.createdBy && (
+                    <>
+                      {' · '}ອະນຸມັດ/ແກ້ໄຂ:{' '}
+                      <span className="font-medium text-fg">{viewingDetail.updatedBy}</span>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {viewingDetail &&
+                (viewingDetail.status === 'APPROVED' || viewingDetail.status === 'COMPLETED') &&
+                Number(viewingDetail.outstandingAmount) > 0 && (
+                  <button
+                    type="button"
+                    className="btn-secondary cursor-pointer"
+                    onClick={() => {
+                      const target = viewingDetail;
+                      setViewingRow(null);
+                      setSettlingRow(target);
+                      setSettlePayments(newPaymentLines());
+                    }}
+                  >
+                    ຊຳລະຄ້າງ
+                  </button>
+                )}
+              {viewingDetail &&
+                viewingDetail.status === 'PENDING' &&
+                canManageRow(viewingDetail) && (
+                  <button
+                    type="button"
+                    className="btn-secondary cursor-pointer"
+                    onClick={() => {
+                      const target = viewingDetail;
+                      setViewingRow(null);
+                      startEdit(target);
+                    }}
+                  >
+                    ແກ້ໄຂ
+                  </button>
+                )}
+              <button
+                type="button"
+                className="btn-primary cursor-pointer"
+                onClick={() => setViewingRow(null)}
+              >
+                ປິດ
+              </button>
+            </div>
+          </div>
         }
       >
-        {viewingDetail && (
-          <div className="space-y-4 text-sm">
-            {detailLoading && <p className="text-xs text-muted">ກຳລັງໂຫຼດລາຍລະອຽດ...</p>}
-            {viewingDetail.rejectReason && (
-              <div className="notice status-danger text-xs">
-                ເຫດຜົນປະຕິເສດ / ຍົກເລີກ: <b>{viewingDetail.rejectReason}</b>
-              </div>
-            )}
+        {viewingDetail && (() => {
+          const oldQtyTotal = viewingDetail.oldLines.reduce((s, l) => s + l.quantity, 0);
+          const oldActualTotalDec = viewingDetail.oldLines.reduce(
+            (s, l) => s.plus(dec(l.weightG).mul(l.quantity)),
+            dec(0),
+          );
+          const oldStdTotalDec = viewingDetail.oldLines.reduce(
+            (s, l) => s.plus(dec(l.standardWeightG ?? l.weightG).mul(l.quantity)),
+            dec(0),
+          );
 
-            <div className="recessed rounded-xl p-3.5 grid gap-3 sm:grid-cols-3 text-xs">
-              <div>
-                <span className="text-muted block">ລວມເງິນຕ້ອງຈ່າຍ</span>
-                <strong className="num text-base text-fg-strong">{formatLak(viewingDetail.totalPayable)} LAK</strong>
-              </div>
-              <div>
-                <span className="text-muted block">ຄ່າອ່ອນ</span>
-                <strong className="num text-base text-fg-strong">{formatLak(viewingDetail.softGoldFee ?? '0')} LAK</strong>
-              </div>
-              <div>
-                <span className="text-muted block">ຍອດຄ້າງ</span>
-                <strong className="num text-base text-fg-strong">{formatLak(viewingDetail.outstandingAmount)} LAK</strong>
-              </div>
-            </div>
+          const newQtyTotal = viewingDetail.newLines.reduce((s, l) => s + l.quantity, 0);
+          const newWeightTotalDec = viewingDetail.newLines.reduce(
+            (s, l) => s.plus(dec(l.weightG).mul(l.quantity)),
+            dec(0),
+          );
+          const newHumpTotalDec = viewingDetail.newLines.reduce(
+            (s, l) => s.plus(dec(l.humpFee ?? 0).mul(l.quantity)),
+            dec(0),
+          );
+          const newBarFeeTotalDec = viewingDetail.newLines.reduce(
+            (s, l) => s.plus(dec(l.barConvertFee ?? 0).mul(l.quantity)),
+            dec(0),
+          );
+          const newPatternTotalDec = viewingDetail.newLines.reduce(
+            (s, l) => s.plus(dec(l.patternFee ?? 0).mul(l.quantity)),
+            dec(0),
+          );
+          const newFeeGrandTotalDec = newHumpTotalDec
+            .plus(newBarFeeTotalDec)
+            .plus(newPatternTotalDec);
 
-            <div>
-              <h4 className="section-label mb-1.5">ລາຍການຄຳເກົ່າ</h4>
-              <div className={viewingDetail.oldLines.length > 1 ? 'nav-scroll max-h-[200px] space-y-1 overflow-y-auto pr-1 text-xs' : 'space-y-1 text-xs'}>
-                {viewingDetail.oldLines.map((l) => (
-                  <div key={l.id} className="flex justify-between rounded-lg border border-line px-3 py-2">
-                    <span>{l.goldType?.nameLo ?? 'ຄຳເກົ່າ'}{l.goldItem?.nameLo ? ` · ${l.goldItem.nameLo}` : ''}</span>
-                    <span className="num">{formatWeight(l.weightG)} g (standard {formatWeight(l.standardWeightG ?? l.weightG)} g) × {l.quantity}</span>
+          const remLines = viewingDetail.remainingLines ?? [];
+          const remQtyTotal = remLines.reduce((s, l) => s + l.quantity, 0);
+          const remWeightTotalDec = remLines.reduce(
+            (s, l) => s.plus(dec(l.weightG).mul(l.quantity)),
+            dec(0),
+          );
+          const remBuybackTotalDec = remLines.reduce(
+            (s, l) => s.plus(dec(l.shopBuybackPrice)),
+            dec(0),
+          );
+
+          const detailPayments = viewingDetail.payments ?? [];
+          const paymentLakTotalDec = detailPayments.reduce(
+            (s, p) => s.plus(dec(p.amountLak)),
+            dec(0),
+          );
+          const paymentChangeTotalDec = detailPayments.reduce(
+            (s, p) => s.plus(dec(p.changeLak)),
+            dec(0),
+          );
+
+          const payableDec = dec(viewingDetail.totalPayable);
+          const isIncoming = payableDec.lt(0);
+          const paidVal = viewingDetail.paidAmount ?? '0';
+          const hasOutstanding = Number(viewingDetail.outstandingAmount) > 0;
+          const audits = [...(viewingDetail.audits ?? [])].sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+          );
+
+          return (
+            <div className="space-y-4 text-sm">
+              {detailLoading && (
+                <p className="text-xs text-muted">ກຳລັງໂຫຼດລາຍລະອຽດ...</p>
+              )}
+              {viewingDetail.rejectReason && (
+                <div className="notice status-danger text-xs">
+                  ເຫດຜົນປະຕິເສດ / ຍົກເລີກ: <b>{viewingDetail.rejectReason}</b>
+                </div>
+              )}
+
+              {/* 1. ຂໍ້ມູນທົ່ວໄປ */}
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-recessed p-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <div className="text-[11px] text-muted">ລະຫັດ / ວັນທີສ້າງ</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-fg-strong">
+                    {viewingDetail.code}
                   </div>
-                ))}
+                  <div className="num mt-0.5 text-xs text-muted">
+                    {formatDateTime(viewingDetail.createdAt)}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-[11px] text-muted">ລູກຄ້າ &amp; ທຸລະກຳ</div>
+                  <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
+                    {viewingDetail.customer.phone}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="rounded border border-line bg-surface px-2 py-0.5 font-medium text-fg">
+                      {viewingDetail.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'}
+                    </span>
+                    {viewingDetail.shapeCondition && (
+                      <span className="rounded border border-line bg-surface px-2 py-0.5 text-muted">
+                        ຮູບປະພັນ: {viewingDetail.shapeCondition === 'DAMAGED' ? 'ເສຍ' : 'ດີ'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-[11px] text-muted">ສະຫຼຸບນ້ຳໜັກ</div>
+                  <div className="num mt-0.5 text-xs text-fg">
+                    ເກົ່າຈິງ: <strong className="text-fg-strong">{formatWeight(oldActualTotalDec)} g</strong>
+                    <span className="text-muted"> (std {formatWeight(oldStdTotalDec)} g)</span>
+                  </div>
+                  <div className="num mt-0.5 text-xs text-fg">
+                    ໃໝ່: <strong className="text-fg-strong">{formatWeight(newWeightTotalDec)} g</strong>
+                    {' · '}ຄົງເຫຼືອ: <strong className="text-fg-strong">{formatWeight(remWeightTotalDec)} g</strong>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-[11px] text-muted">ສະຖານະ</div>
+                  <div className="mt-1">
+                    <span className={statusClass(viewingDetail.status)}>
+                      {STATUS_LABEL[viewingDetail.status]?.lo ?? viewingDetail.status}
+                    </span>
+                  </div>
+                  {viewingDetail.approvedAt && (
+                    <div className="num mt-1 text-[11px] text-muted">
+                      ອະນຸມັດ: {formatDateTime(viewingDetail.approvedAt)}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. ສະຫຼຸບຍອດເງິນ & ຄ່າທຳນຽມ */}
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-xl border border-line bg-recessed/60 p-3.5">
+                    <div className="text-xs text-muted">
+                      {isIncoming ? 'ລູກຄ້າຈ່າຍເພີ່ມໃຫ້ຮ້ານ' : 'ລວມເງິນຕ້ອງຈ່າຍໃຫ້ລູກຄ້າ'}
+                    </div>
+                    <div className="num mt-1 text-lg font-bold text-gold">
+                      {formatLak(payableDec.abs())} LAK
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-line bg-recessed/60 p-3.5">
+                    <div className="text-xs text-muted">
+                      {isIncoming ? 'ຮັບແລ້ວ' : 'ຈ່າຍແລ້ວ'}
+                    </div>
+                    <div className="num mt-1 text-lg font-bold text-success">
+                      {formatLak(paidVal)} LAK
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-line bg-recessed/60 p-3.5">
+                    <div className="text-xs text-muted">ຍອດຄ້າງຈ່າຍ</div>
+                    <div
+                      className={`num mt-1 text-lg font-bold ${
+                        hasOutstanding ? 'text-danger' : 'text-fg-strong'
+                      }`}
+                    >
+                      {formatLak(viewingDetail.outstandingAmount)} LAK
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-3 text-xs sm:grid-cols-5">
+                  <div>
+                    <span className="block text-[11px] text-muted">ລາຄາຊື້ຄືນຄົງເຫຼືອ</span>
+                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                      {formatLak(remBuybackTotalDec)} LAK
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-muted">ຄ່າອ່ອນ</span>
+                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                      {formatLak(viewingDetail.softGoldFee ?? '0')} LAK
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-muted">ຄ່າຫຍຸບ</span>
+                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                      {formatLak(newHumpTotalDec)} LAK
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-muted">ຄ່າປ່ຽນຄຳແທ່ງ</span>
+                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                      {formatLak(newBarFeeTotalDec)} LAK
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-muted">ຄ່າລາຍ</span>
+                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                      {formatLak(newPatternTotalDec)} LAK
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. ຕາຕະລາງ ລາຍການຄຳເກົ່າ */}
+              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
+                    <svg
+                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 3h12l4 6-10 13L2 9z" />
+                      <path d="M2 9h20" />
+                    </svg>
+                    ລາຍການຄຳເກົ່າ
+                  </div>
+                  <span className="num text-xs text-muted">
+                    {viewingDetail.oldLines.length} ລາຍການ · {formatWeight(oldActualTotalDec)} g
+                  </span>
+                </div>
+                <div className="table-wrap rounded-lg border border-line bg-surface">
+                  <table className="table text-xs">
+                    <thead>
+                      <tr>
+                        <th className="w-10">#</th>
+                        <th>ປະເພດຄຳ</th>
+                        <th>ລາຍການຄຳ</th>
+                        <th className="text-right">ນ້ຳໜັກຈິງ (g)</th>
+                        <th className="text-right">ເກນ standard (g)</th>
+                        <th className="text-right">ຈຳນວນ</th>
+                        <th className="text-right">ລວມຈິງ (g)</th>
+                        <th className="text-right">ລວມ standard (g)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {viewingDetail.oldLines.map((l, idx) => {
+                        const stdW = l.standardWeightG ?? l.weightG;
+                        const rowActual = dec(l.weightG).mul(l.quantity);
+                        const rowStd = dec(stdW).mul(l.quantity);
+                        return (
+                          <tr key={l.id}>
+                            <td className="num text-muted">{idx + 1}</td>
+                            <td className="font-medium text-fg-strong">
+                              {l.goldType?.nameLo ?? 'ຄຳເກົ່າ'}
+                            </td>
+                            <td>{l.goldItem?.nameLo ?? '—'}</td>
+                            <td className="num text-right">{formatWeight(l.weightG)}</td>
+                            <td className="num text-right">{formatWeight(stdW)}</td>
+                            <td className="num text-right">{l.quantity}</td>
+                            <td className="num text-right font-medium text-fg-strong">
+                              {formatWeight(rowActual)}
+                            </td>
+                            <td className="num text-right font-medium text-fg-strong">
+                              {formatWeight(rowStd)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
+                        <td colSpan={5} className="border-b-0">ລວມຄຳເກົ່າທັງໝົດ</td>
+                        <td className="num border-b-0 text-right">{oldQtyTotal}</td>
+                        <td className="num border-b-0 text-right">
+                          {formatWeight(oldActualTotalDec)} g
+                        </td>
+                        <td className="num border-b-0 text-right">
+                          {formatWeight(oldStdTotalDec)} g
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+
+              {/* 4. ຕາຕະລາງ ລາຍການຄຳໃໝ່ */}
+              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
+                    <svg
+                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                      <path d="m3.3 7 8.7 5 8.7-5" />
+                      <path d="M12 22V12" />
+                    </svg>
+                    ລາຍການຄຳໃໝ່
+                  </div>
+                  <span className="num text-xs text-muted">
+                    {viewingDetail.newLines.length} ລາຍການ · {formatWeight(newWeightTotalDec)} g
+                  </span>
+                </div>
+                <div className="table-wrap rounded-lg border border-line bg-surface">
+                  <table className="table text-xs">
+                    <thead>
+                      <tr>
+                        <th className="w-10">#</th>
+                        <th>ລາຍການ (SKU)</th>
+                        <th>ຕູ້ເຄື່ອງ</th>
+                        <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
+                        <th className="text-right">ຈຳນວນ</th>
+                        <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
+                        <th className="text-right">ຄ່າຫຍຸບ</th>
+                        <th className="text-right">ຄ່າປ່ຽນແທ່ງ</th>
+                        <th className="text-right">ຄ່າລາຍ</th>
+                        <th className="text-right">ລວມຄ່າປ່ຽນ (LAK)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {viewingDetail.newLines.length === 0 ? (
+                        <tr>
+                          <td colSpan={10} className="py-4 text-center text-muted">
+                            ບໍ່ມີລາຍການຄຳໃໝ່ (ປ່ຽນຄຳເກົ່າເປັນເງິນທັງໝົດ)
+                          </td>
+                        </tr>
+                      ) : (
+                        viewingDetail.newLines.map((l, idx) => {
+                          const rowWeight = dec(l.weightG).mul(l.quantity);
+                          const rowHump = dec(l.humpFee ?? 0).mul(l.quantity);
+                          const rowBar = dec(l.barConvertFee ?? 0).mul(l.quantity);
+                          const rowPattern = dec(l.patternFee ?? 0).mul(l.quantity);
+                          const rowFeeTotal = rowHump.plus(rowBar).plus(rowPattern);
+                          return (
+                            <tr key={l.id}>
+                              <td className="num text-muted">{idx + 1}</td>
+                              <td className="font-medium text-fg-strong">
+                                {l.goldSku?.fullSkuName ?? 'SKU'}
+                              </td>
+                              <td>{l.cabinet?.nameLo ?? '—'}</td>
+                              <td className="num text-right">{formatWeight(l.weightG)}</td>
+                              <td className="num text-right">{l.quantity}</td>
+                              <td className="num text-right font-medium text-fg-strong">
+                                {formatWeight(rowWeight)}
+                              </td>
+                              <td className="num text-right">{formatLak(rowHump)}</td>
+                              <td className="num text-right">{formatLak(rowBar)}</td>
+                              <td className="num text-right">{formatLak(rowPattern)}</td>
+                              <td className="num text-right font-medium text-fg-strong">
+                                {formatLak(rowFeeTotal)}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                    {viewingDetail.newLines.length > 0 && (
+                      <tfoot>
+                        <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
+                          <td colSpan={4} className="border-b-0">ລວມຄຳໃໝ່ທັງໝົດ</td>
+                          <td className="num border-b-0 text-right">{newQtyTotal}</td>
+                          <td className="num border-b-0 text-right">
+                            {formatWeight(newWeightTotalDec)} g
+                          </td>
+                          <td className="num border-b-0 text-right">{formatLak(newHumpTotalDec)}</td>
+                          <td className="num border-b-0 text-right">{formatLak(newBarFeeTotalDec)}</td>
+                          <td className="num border-b-0 text-right">{formatLak(newPatternTotalDec)}</td>
+                          <td className="num border-b-0 text-right">
+                            {formatLak(newFeeGrandTotalDec)} LAK
+                          </td>
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
+              </div>
+
+              {/* 5. ຕາຕະລາງ ຄຳເກົ່າຄົງເຫຼືອ */}
+              {remLines.length > 0 && (
+                <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-gold">
+                      <svg
+                        className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 8v8M8 12h8" />
+                      </svg>
+                      ຄຳເກົ່າຄົງເຫຼືອ
+                    </div>
+                    <span className="num text-xs text-muted">
+                      {remLines.length} ລາຍການ · {formatWeight(remWeightTotalDec)} g
+                    </span>
+                  </div>
+                  <div className="table-wrap rounded-lg border border-line bg-surface">
+                    <table className="table text-xs">
+                      <thead>
+                        <tr>
+                          <th className="w-10">#</th>
+                          <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
+                          <th className="text-right">ຈຳນວນ</th>
+                          <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
+                          <th className="text-right">ລາຄາຊື້ຄືນ (LAK)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {remLines.map((l, idx) => (
+                          <tr key={l.id}>
+                            <td className="num text-muted">{idx + 1}</td>
+                            <td className="num text-right">{formatWeight(l.weightG)}</td>
+                            <td className="num text-right">{l.quantity}</td>
+                            <td className="num text-right font-medium text-fg-strong">
+                              {formatWeight(dec(l.weightG).mul(l.quantity))}
+                            </td>
+                            <td className="num text-right font-medium text-fg-strong">
+                              {formatLak(l.shopBuybackPrice)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
+                          <td colSpan={2} className="border-b-0">ລວມຄຳເກົ່າຄົງເຫຼືອ</td>
+                          <td className="num border-b-0 text-right">{remQtyTotal}</td>
+                          <td className="num border-b-0 text-right">
+                            {formatWeight(remWeightTotalDec)} g
+                          </td>
+                          <td className="num border-b-0 text-right">
+                            {formatLak(remBuybackTotalDec)} LAK
+                          </td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 6. ຕາຕະລາງ ລາຍລະອຽດການຈ່າຍເງິນ */}
+              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
+                    <svg
+                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="2" y="5" width="20" height="14" rx="2" />
+                      <line x1="2" y1="10" x2="22" y2="10" />
+                    </svg>
+                    ລາຍລະອຽດການຈ່າຍເງິນ
+                  </div>
+                  <span className="num text-xs text-muted">
+                    {detailPayments.length} ຊ່ອງທາງ
+                  </span>
+                </div>
+                <div className="table-wrap rounded-lg border border-line bg-surface">
+                  <table className="table text-xs">
+                    <thead>
+                      <tr>
+                        <th className="w-10">#</th>
+                        <th>ຮູບແບບຈ່າຍ</th>
+                        <th>ສະກຸນເງິນ</th>
+                        <th className="text-right">ຈຳນວນ</th>
+                        <th className="text-right">= LAK</th>
+                        <th className="text-right">ເງິນທອນ (LAK)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detailPayments.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-4 text-center text-muted">
+                            ບໍ່ມີຂໍ້ມູນການຈ່າຍເງິນ
+                          </td>
+                        </tr>
+                      ) : (
+                        detailPayments.map((p, idx) => (
+                          <tr key={p.id}>
+                            <td className="num text-muted">{idx + 1}</td>
+                            <td>
+                              {p.method === 'BANK' ? 'ໂອນຜ່ານທະນາຄານ' : 'ເງິນສົດ'}
+                              {p.method === 'BANK' && (
+                                <span className="text-muted"> — {p.bankAccount?.nameLo ?? '—'}</span>
+                              )}
+                            </td>
+                            <td>
+                              <span className="rounded border border-line bg-recessed px-2 py-0.5 text-[11px] font-semibold text-fg">
+                                {p.currency}
+                              </span>
+                            </td>
+                            <td className="num text-right font-medium">
+                              {formatByCurrency(p.amount, p.currency)}
+                            </td>
+                            <td className="num text-right font-medium text-fg-strong">
+                              {formatLak(p.amountLak)}
+                            </td>
+                            <td className="num text-right">{formatLak(p.changeLak)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                    {detailPayments.length > 0 && (
+                      <tfoot>
+                        <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
+                          <td colSpan={4} className="border-b-0">ລວມການຊຳລະ</td>
+                          <td className="num border-b-0 text-right">
+                            {formatLak(paymentLakTotalDec)} LAK
+                          </td>
+                          <td className="num border-b-0 text-right">
+                            {formatLak(paymentChangeTotalDec)} LAK
+                          </td>
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
+              </div>
+
+              {/* 7. ຕາຕະລາງ ປະຫວັດການດຳເນີນການ */}
+              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
+                    <svg
+                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <polyline points="12 7 12 12 15 14" />
+                    </svg>
+                    ປະຫວັດການດຳເນີນການ
+                  </div>
+                  <span className="num text-xs text-muted">
+                    {detailLoading ? 'ກຳລັງໂຫຼດ...' : `${audits.length} ລາຍການ`}
+                  </span>
+                </div>
+                <div className="table-wrap rounded-lg border border-line bg-surface">
+                  <table className="table text-xs">
+                    <thead>
+                      <tr>
+                        <th>ວັນທີ / ເວລາ</th>
+                        <th>ເຫດການ</th>
+                        <th>ຜູ້ດຳເນີນການ</th>
+                        <th>ລາຍລະອຽດ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detailLoading && audits.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-4 text-center text-muted">
+                            ກຳລັງໂຫຼດປະຫວັດ...
+                          </td>
+                        </tr>
+                      ) : audits.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="py-4 text-center text-muted">
+                            ຍັງບໍ່ມີປະຫວັດການດຳເນີນການ
+                          </td>
+                        </tr>
+                      ) : (
+                        audits.map((a) => (
+                          <tr key={a.id}>
+                            <td className="num text-muted">{formatDateTime(a.createdAt)}</td>
+                            <td>
+                              <span className="rounded border border-line bg-recessed px-2 py-0.5 text-[11px] font-medium text-fg">
+                                {AUDIT_ACTION_LABEL[a.action] ?? a.action}
+                              </span>
+                            </td>
+                            <td className="font-medium text-fg-strong">
+                              {a.actor?.fullName ?? '—'}
+                            </td>
+                            <td className="whitespace-normal text-fg">{a.summary ?? '—'}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
-
-            {viewingDetail.newLines.length > 0 && (
-              <div>
-                <h4 className="section-label mb-1.5">ລາຍການຄຳໃໝ່</h4>
-                <div className={viewingDetail.newLines.length > 1 ? 'nav-scroll max-h-[200px] space-y-1 overflow-y-auto pr-1 text-xs' : 'space-y-1 text-xs'}>
-                  {viewingDetail.newLines.map((l) => (
-                    <div key={l.id} className="flex justify-between rounded-lg border border-line px-3 py-2">
-                      <span>{l.goldSku?.fullSkuName ?? 'SKU'}{l.cabinet?.nameLo ? ` · ${l.cabinet.nameLo}` : ''}</span>
-                      <span className="num">{formatWeight(l.weightG)} g × {l.quantity}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(viewingDetail.remainingLines?.length ?? 0) > 0 && (
-              <div>
-                <h4 className="section-label mb-1.5">ຄຳເກົ່າຄົງເຫຼືອ</h4>
-                <div className={(viewingDetail.remainingLines?.length ?? 0) > 1 ? 'nav-scroll max-h-[200px] space-y-1 overflow-y-auto pr-1 text-xs' : 'space-y-1 text-xs'}>
-                  {viewingDetail.remainingLines!.map((l) => (
-                    <div key={l.id} className="flex justify-between rounded-lg border border-line px-3 py-2">
-                      <span>{formatWeight(l.weightG)} g × {l.quantity}</span>
-                      <span className="num font-medium">{formatLak(l.shopBuybackPrice)} LAK</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(viewingDetail.payments?.length ?? 0) > 0 && (
-              <div>
-                <h4 className="section-label mb-1.5">ການຈ່າຍເງິນ</h4>
-                <div className={(viewingDetail.payments?.length ?? 0) > 1 ? 'nav-scroll max-h-[200px] space-y-1 overflow-y-auto pr-1 text-xs' : 'space-y-1 text-xs'}>
-                  {viewingDetail.payments!.map((p) => (
-                    <div key={p.id} className="flex justify-between rounded-lg border border-line px-3 py-2">
-                      <span>{p.method === 'BANK' ? `ໂອນ · ${p.bankAccount?.nameLo ?? ''}` : 'ເງິນສົດ'} ({p.currency})</span>
-                      <span className="num font-medium">{formatByCurrency(p.amount, p.currency)} {p.currency}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+          );
+        })()}
       </Dialog>
 
       {/* ── Cancel Dialog ── */}

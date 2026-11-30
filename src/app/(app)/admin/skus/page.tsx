@@ -10,7 +10,7 @@ import { PageHead } from '@/components/page-head';
 import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
-import { formatGrams, formatWeight } from '@/lib/format';
+import { formatGrams } from '@/lib/format';
 
 interface GoldItem {
   id: string;
@@ -219,7 +219,7 @@ export default function SkusPage() {
               ບາດຄຳ = ນ້ຳໜັກ / 15
             </div>
             <div className="num mt-0.5 text-lg font-semibold text-fg-strong">
-              {bahtWeight ? formatWeight(bahtWeight, 3) : '—'}
+              {bahtWeight ? formatGrams(bahtWeight, 3) : '—'}
             </div>
           </div>
           <div>
@@ -305,7 +305,7 @@ export default function SkusPage() {
                   <td className="font-medium">{sku.fullSkuName}</td>
                   <td className="text-muted">{sku.goldItem.nameLo}</td>
                   <td className="num text-right">{formatGrams(sku.weightG, 2)}</td>
-                  <td className="num text-right">{formatWeight(sku.bahtWeight, 3)}</td>
+                  <td className="num text-right">{formatGrams(sku.bahtWeight, 3)}</td>
                   <td className="text-muted">{sku.createdBy}</td>
                   <td className="text-right">
                     <button
@@ -371,7 +371,7 @@ export default function SkusPage() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-muted">ບາດຄຳ:</span>
-                <span className="num text-fg-strong">{formatWeight(deletingSku.bahtWeight, 3)}</span>
+                <span className="num text-fg-strong">{formatGrams(deletingSku.bahtWeight, 3)}</span>
               </div>
             </div>
           </div>

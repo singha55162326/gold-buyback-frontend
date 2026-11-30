@@ -30,6 +30,7 @@ import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-
 import { OrderTimeline, type OrderStatusHistoryItem } from '@/components/order-timeline';
 import { OrderGoldItemsCard } from '@/components/order-gold-items-card';
 import { OrderBillInfoCard } from '@/components/order-bill-info-card';
+import { GoldItemIdCombobox } from '@/components/gold-item-combobox';
 
 interface GoldItem { id: string; nameLo: string }
 interface Partner { id: string; nameLo: string }
@@ -1152,22 +1153,21 @@ export default function OrdersPage() {
                   key={i}
                   className="grid gap-2 grid-cols-[2.5fr_1.2fr_0.8fr_auto] items-center"
                 >
-                  <select
-                    className="input"
-                    aria-label={`ລາຍການ ${i + 1}`}
+                  <GoldItemIdCombobox
+                    id={`create-line-item-${i}`}
+                    ariaLabel={`ລາຍການ ${i + 1}`}
+                    placeholder="— ເລືອກລາຍການ (ພິມຄົ້ນຫາ) —"
                     value={line.goldItemId}
-                    onChange={(e) => setLine(i, { goldItemId: e.target.value })}
-                  >
-                    <option value="">— ເລືອກລາຍການ —</option>
-                    {goldItems.map((it) => (
-                      <option key={it.id} value={it.id}>{it.nameLo}</option>
-                    ))}
-                  </select>
+                    options={goldItems}
+                    loading={goldItemsQuery.isLoading}
+                    showIcon={false}
+                    onSelect={(nextId) => setLine(i, { goldItemId: nextId })}
+                  />
 
                   <div className="relative flex items-center">
                     <NumberInput
                       className="input num w-full pr-6"
-                      decimals={4}
+                      decimals={2}
                       placeholder="ນ້ຳໜັກ"
                       aria-label={`ນ້ຳໜັກ ${i + 1}`}
                       value={line.weightG}
