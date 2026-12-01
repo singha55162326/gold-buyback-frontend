@@ -179,6 +179,31 @@ const emptyRemaining = (): RemainingLine => ({
   weightG: '', quantity: '1',
 });
 
+/** Split a remaining weight into standard tiers, grouping identical tiers by quantity. */
+const buildAutoRemainingLines = (
+  targetWeightG: string,
+  primaryKind: Exclude<ExchangeGoldKind, 'BOILED'>,
+): RemainingLine[] => {
+  const { tiers, remainder } = splitWeightIntoExchangeTiers(targetWeightG, primaryKind);
+  const rawWeights = [
+    ...tiers.map((t) => trimTrailingZeros(t.toFixed())),
+    ...(remainder.gt(0) ? [trimTrailingZeros(remainder.toFixed())] : []),
+  ];
+  if (rawWeights.length === 0) {
+    return [{ weightG: trimTrailingZeros(dec(targetWeightG).toFixed()), quantity: '1' }];
+  }
+  const grouped: RemainingLine[] = [];
+  for (const w of rawWeights) {
+    const last = grouped[grouped.length - 1];
+    if (last && last.weightG === w) {
+      last.quantity = String(Number(last.quantity) + 1);
+    } else {
+      grouped.push({ weightG: w, quantity: '1' });
+    }
+  }
+  return grouped;
+};
+
 const qty = (value: string) => Math.max(1, Math.trunc(Number(value) || 0) || 1);
 
 const safeDec = (value: string) => {
@@ -230,6 +255,8 @@ export default function ExchangePage() {
   const scrollOldRef = useRef(false);
   const scrollNewRef = useRef(false);
   const scrollRemainingRef = useRef(false);
+  const skipAutoRemainingRef = useRef(false);
+  const lastOldNewSigRef = useRef('');
   const [preview, setPreview] = useState<Preview | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [payments, setPayments] = useState<PaymentLine[]>(newPaymentLines);
@@ -385,6 +412,8 @@ export default function ExchangePage() {
   }, [showForm, previewKey]);
 
   const resetForm = () => {
+    skipAutoRemainingRef.current = false;
+    lastOldNewSigRef.current = '';
     setShowForm(false);
     setEditingId(null);
     setStep(1);
@@ -406,6 +435,7 @@ export default function ExchangePage() {
   };
 
   const startEdit = (row: ExchangeRow) => {
+    skipAutoRemainingRef.current = true;
     setEditingId(row.id);
     setPhone(row.customer.phone);
     setTxnType(row.txnType === 'FREE_EXCHANGE' ? 'FREE_EXCHANGE' : 'EXCHANGE_TO_CASH');
@@ -605,26 +635,20 @@ export default function ExchangePage() {
     const diff = Number(preview.difference);
     if (!Number.isFinite(diff) || diff <= 0) return;
 
-    const primaryKind = goldKindFor(oldLines[0]?.goldTypeId ?? '') ?? 'HUMP';
-    const { tiers, remainder } = splitWeightIntoExchangeTiers(preview.difference, primaryKind);
-    const weightsToFill = [
-      ...tiers.map((t) => trimTrailingZeros(t.toFixed())),
-      ...(remainder.gt(0) ? [trimTrailingZeros(remainder.toFixed())] : []),
-    ];
-    if (weightsToFill.length === 0) {
-      weightsToFill.push(formatWeight(preview.difference));
-    }
+    const firstOld = oldLines.find(isOldLineReady) ?? oldLines[0];
+    const primaryKind = goldKindFor(firstOld?.goldTypeId ?? '') ?? 'HUMP';
+    const linesToFill = buildAutoRemainingLines(preview.difference, primaryKind);
 
     setStep(3);
     setRemainingLines((prev) => {
       const next = [...prev];
       const added: RemainingLine[] = [];
-      for (const weightStr of weightsToFill) {
+      for (const item of linesToFill) {
         const emptyIdx = next.findIndex((l) => !l.weightG.trim() || Number(l.weightG) <= 0);
         if (emptyIdx !== -1) {
-          next[emptyIdx] = { ...next[emptyIdx]!, weightG: weightStr, quantity: '1' };
+          next[emptyIdx] = { ...next[emptyIdx]!, weightG: item.weightG, quantity: item.quantity };
         } else {
-          added.push({ weightG: weightStr, quantity: '1' });
+          added.push(item);
         }
       }
       if (added.length > 0) scrollRemainingRef.current = true;
@@ -632,16 +656,23 @@ export default function ExchangePage() {
     });
   };
 
-  const oldStdWeightSum = useMemo(
-    () => oldLines.reduce((s, l) => s + (Number(l.standardWeightG) || 0) * qty(l.quantity), 0),
+  const oldStdWeightSumDec = useMemo(
+    () =>
+      oldLines
+        .filter(isOldLineReady)
+        .reduce((s, l) => s.plus(safeDec(l.standardWeightG).mul(qty(l.quantity))), dec(0)),
     [oldLines],
   );
+  const oldStdWeightSum = oldStdWeightSumDec.toNumber();
   const oldActualWeightSumDec = useMemo(
     () => oldLines.reduce((s, l) => s.plus(safeDec(l.weightG).mul(qty(l.quantity))), dec(0)),
     [oldLines],
   );
   const newWeightSumDec = useMemo(
-    () => newLines.reduce((s, l) => s.plus(safeDec(l.weightG).mul(qty(l.quantity))), dec(0)),
+    () =>
+      newLines
+        .filter(isNewLineReady)
+        .reduce((s, l) => s.plus(safeDec(l.weightG).mul(qty(l.quantity))), dec(0)),
     [newLines],
   );
   const newWeightSum = newWeightSumDec.toNumber();
@@ -649,14 +680,59 @@ export default function ExchangePage() {
     () => remainingLines.reduce((s, l) => s + (Number(l.weightG) || 0) * qty(l.quantity), 0),
     [remainingLines],
   );
-  const newExceedsActualOld =
-    (oldActualWeightSumDec.gt(0) && newWeightSumDec.gt(oldActualWeightSumDec)) ||
-    preview?.newExceedsActualOld === true;
-  const newExceedsActualOldAmount =
-    oldActualWeightSumDec.gt(0) && newWeightSumDec.gt(oldActualWeightSumDec)
-      ? trimTrailingZeros(newWeightSumDec.minus(oldActualWeightSumDec).toDecimalPlaces(4).toFixed())
-      : null;
+  const exceedsActualOldLocal = oldActualWeightSumDec.gt(0) && newWeightSumDec.gt(oldActualWeightSumDec);
+  const newExceedsActualOld = exceedsActualOldLocal || preview?.newExceedsActualOld === true;
+  const newExceedsActualOldAmount = exceedsActualOldLocal
+    ? trimTrailingZeros(newWeightSumDec.minus(oldActualWeightSumDec).toDecimalPlaces(4).toFixed())
+    : null;
   const differenceNum = preview ? Number(preview.difference) : 0;
+
+  const oldNewSignature = useMemo(
+    () =>
+      JSON.stringify({
+        old: oldLines.filter(isOldLineReady).map((l) => ({
+          t: l.goldTypeId,
+          w: l.weightG.trim(),
+          q: qty(l.quantity),
+          s: l.standardWeightG.trim(),
+        })),
+        new: newLines.filter(isNewLineReady).map((l) => ({
+          w: l.weightG.trim(),
+          q: qty(l.quantity),
+        })),
+      }),
+    [oldLines, newLines],
+  );
+
+  /* Auto-populate ຄຳເກົ່າຄົງເຫຼືອ whenever old/new gold weights change, so remaining weight and buyback price update without clicking. */
+  useEffect(() => {
+    if (!showForm) {
+      lastOldNewSigRef.current = '';
+      return;
+    }
+    if (skipAutoRemainingRef.current) {
+      skipAutoRemainingRef.current = false;
+      lastOldNewSigRef.current = oldNewSignature;
+      return;
+    }
+    if (lastOldNewSigRef.current === oldNewSignature) return;
+    lastOldNewSigRef.current = oldNewSignature;
+
+    const readyOld = oldLines.filter(isOldLineReady);
+    if (readyOld.length === 0 || exceedsActualOldLocal) {
+      setRemainingLines([]);
+      return;
+    }
+    const targetRemainingDec = oldStdWeightSumDec.minus(newWeightSumDec);
+    if (targetRemainingDec.lte(0)) {
+      setRemainingLines([]);
+      return;
+    }
+    const code = goldTypes.find((t) => t.id === readyOld[0]!.goldTypeId)?.code;
+    const primaryKind: Exclude<ExchangeGoldKind, 'BOILED'> =
+      code === 'GOOD' || code === 'HUMP' || code === 'BAR' ? code : 'HUMP';
+    setRemainingLines(buildAutoRemainingLines(targetRemainingDec.toFixed(), primaryKind));
+  }, [showForm, oldNewSignature, oldStdWeightSumDec, newWeightSumDec, exceedsActualOldLocal, oldLines, goldTypes]);
 
   useScrollOnAdd(oldLines.length, scrollOldRef, oldListRef, 'old-type');
   useScrollOnAdd(newLines.length, scrollNewRef, newListRef, 'new-sku');
@@ -1391,6 +1467,11 @@ export default function ExchangePage() {
                         {remainingLines.length} ລາຍການ
                       </span>
                     )}
+                    {remainingLines.length > 0 && preview && (
+                      <span className="num badge border border-[var(--border-active)] bg-[var(--gold-tint)] text-[11px] font-semibold text-gold">
+                        ລວມລາຄາຊື້ຄືນ: {formatLak(preview.shopBuybackPrice)} LAK
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -1457,11 +1538,13 @@ export default function ExchangePage() {
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
-                                {remPreview && (
+                                {remPreview ? (
                                   <span className="num text-xs font-bold text-fg-strong">
                                     ລາຄາຊື້ຄືນ: {formatLak(remPreview.shopBuybackPrice)} LAK
                                   </span>
-                                )}
+                                ) : ready && isPreviewing ? (
+                                  <span className="live-dot text-[11px]">ກຳລັງຄຳນວນລາຄາ...</span>
+                                ) : null}
                                 <button
                                   type="button"
                                   className="btn-ghost h-7 min-h-[28px] cursor-pointer px-2 text-xs text-danger"
@@ -1502,7 +1585,7 @@ export default function ExchangePage() {
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[11px] text-muted">ເກນມາດຕະຖານ:</span>
                               {(
-                                (goldKindFor(oldLines[0]?.goldTypeId ?? '') === 'BAR'
+                                (goldKindFor((oldLines.find(isOldLineReady) ?? oldLines[0])?.goldTypeId ?? '') === 'BAR'
                                   ? BAR_TIER_PRESETS
                                   : JEWELRY_TIER_PRESETS) as readonly string[]
                               ).map((preset) => (
@@ -1526,6 +1609,9 @@ export default function ExchangePage() {
                     })()}
                   </div>
                 )}
+                <p className="text-xs text-muted">
+                  ລະບົບດຶງນ້ຳໜັກຄົງເຫຼືອ (ເກນເກົ່າ − ຄຳໃໝ່) ແລະ ລາຄາຊື້ຄືນອັດຕະໂນມັດ — ສາມາດແກ້ໄຂ ຫຼື ແຍກເກນໄດ້ຕາມຕ້ອງການ
+                </p>
               </section>
             )}
 
