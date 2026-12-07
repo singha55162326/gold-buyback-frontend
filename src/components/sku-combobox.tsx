@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { truncateWeight2 } from '@kpv/domain';
 import { formatWeight } from '@/lib/format';
 
 export interface SkuComboboxOption {
   id: string;
   fullSkuName: string;
   weightG: string;
+  category?: 'JEWELRY' | 'BAR';
   availableWeightG?: string | null;
   availableQty?: number | null;
 }
@@ -107,11 +109,14 @@ export function SkuCombobox({
     for (const opt of sortedOptions) {
       const lowerName = opt.fullSkuName.toLowerCase();
       const fmtW = formatWeight(opt.weightG).toLowerCase();
+      const truncW = formatWeight(truncateWeight2(opt.weightG)).toLowerCase();
       const rawW = opt.weightG.toLowerCase();
       const numW = Number(opt.weightG);
 
       const matchesAll = tokens.every((tok) => {
-        if (lowerName.includes(tok) || fmtW.includes(tok) || rawW.includes(tok)) return true;
+        if (lowerName.includes(tok) || fmtW.includes(tok) || truncW.includes(tok) || rawW.includes(tok)) {
+          return true;
+        }
         if (/^\d+(\.\d+)?$/.test(tok) && Number.isFinite(numW)) {
           return numW === Number(tok);
         }
@@ -340,7 +345,7 @@ export function SkuCombobox({
         disabled={disabled}
         placeholder={placeholder}
         value={query}
-        title={selectedSku ? `${selectedSku.fullSkuName} (${formatWeight(selectedSku.weightG)} g)` : undefined}
+        title={selectedSku ? `${selectedSku.fullSkuName} (${formatWeight(truncateWeight2(selectedSku.weightG))} g)` : undefined}
         onFocus={() => {
           if (!open) openMenu(false);
         }}
@@ -515,8 +520,19 @@ export function SkuCombobox({
                       </span>
 
                       <span className="flex shrink-0 items-center gap-1.5">
+                        {opt.category && (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                              opt.category === 'BAR'
+                                ? 'border border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
+                                : 'border border-line bg-recessed text-muted'
+                            }`}
+                          >
+                            {opt.category === 'BAR' ? 'ຄຳແທ່ງ' : 'ຮູບປະພັນ'}
+                          </span>
+                        )}
                         <span className="num rounded-md border border-line bg-recessed px-1.5 py-0.5 text-[11px] font-medium text-muted">
-                          {formatWeight(opt.weightG)} g
+                          {formatWeight(truncateWeight2(opt.weightG))} g
                         </span>
                         {showAvailability && (
                           <span

@@ -250,10 +250,10 @@ export default function FactoryTrackingPage() {
                 return (
                   <tr key={row.id}>
                     <td className="font-mono text-xs">{row.movement.code}</td>
-                    <td>
-                      <div>{formatDate(row.createdAt)}</div>
+                    <td className="num whitespace-nowrap">
+                      <span>{formatDate(row.createdAt)}</span>
                       {createdTime && (
-                        <div className="num text-[11px] text-muted">{createdTime}</div>
+                        <span className="ml-1.5 text-xs text-muted">{createdTime}</span>
                       )}
                     </td>
                     <td>{row.partner.nameLo}</td>

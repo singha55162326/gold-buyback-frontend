@@ -14,6 +14,7 @@ interface OrderBillInfoCardProps {
   statusLabel: string;
   phone: string;
   staffName?: string | null;
+  staffPosition?: string | null;
   staffLabel?: string;
   currency: string;
   note?: string | null;
@@ -30,6 +31,7 @@ export function OrderBillInfoCard({
   statusLabel,
   phone,
   staffName,
+  staffPosition,
   staffLabel = 'ພະນັກງານຮັບ Order',
   currency,
   note,
@@ -82,6 +84,9 @@ export function OrderBillInfoCard({
         <div>
           <div className="text-xs text-muted mb-0.5">{staffLabel}</div>
           <div className="font-medium text-sm text-fg-strong">{staffName || '—'}</div>
+          {staffPosition && (
+            <div className="mt-0.5 text-xs text-muted">{staffPosition}</div>
+          )}
         </div>
 
         <div>

@@ -1,57 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { PageHead } from '@/components/page-head';
-import { api, ApiError } from '@/lib/api';
-import { formatLak, formatMoney, formatRate, formatWeight, formatDate } from '@/lib/format';
-import { StatCard } from '@/components/stat-card';
+import { api } from '@/lib/api';
+import { formatWeight, formatDate } from '@/lib/format';
 import { TableStateRow } from '@/components/query-state';
 import { canPickDates, today } from '@/components/date-range';
+import { Pagination } from '@/components/pagination';
 
-interface WealthChannel {
-  key: string;
-  labelLo: string;
-  lak: string;
-  thb: string;
-  usd: string;
-  totalInLak: string;
-}
-
-interface WealthBank {
-  bankAccountId: string;
-  bankCode: string;
-  bankNameLo: string;
-  lak: string;
-  thb: string;
-  usd: string;
-  totalInLak: string;
-}
-
-interface Wealth {
-  asOf?: string | null;
-  totalLak: string;
-  totalThb: string;
-  totalUsd: string;
-  thbSellRate: string;
-  usdSellRate: string;
-  thbBuybackRate?: string;
-  usdBuybackRate?: string;
-  /** Converted server-side in Decimal — never multiplied in the browser. */
-  thbInLak: string;
-  usdInLak: string;
-  price1Baht: string;
-  grandTotalLak: string;
-  cashBaht: string;
-  cashWeightG: string;
-  newGoldG: string;
-  oldGoldG: string;
-  stockGoldG: string;
-  weightG: string;
-  baht: string;
-  channels?: WealthChannel[];
-  banks?: WealthBank[];
-}
+const PAGE_SIZE = 30;
 
 /** ໜຶ່ງແຖວຕໍ່ມື້ການຄ້າ — ຕົວເລກລ້ວນມາຈາກ server. */
 interface WealthDay {
@@ -62,317 +20,135 @@ interface WealthDay {
   differenceG: string;
 }
 
+interface WealthHistoryResponse {
+  rows: WealthDay[];
+  page: number;
+  pageSize: number;
+  total: number;
+  pageCount: number;
+  fromDate: string | null;
+  toDate: string | null;
+}
+
 /**
- * TOR §3.7 — Module Wealth.
+ * TOR §3.7 — Wealth (ຍອດຄຳຕໍ່ມື້).
  *
- * 1. ລວມຍອດເງິນສົດ + ທະນາຄານ (ສົດ, BCEL, LDB, ທະນາຄານອື່ນ) ແປງເປັນ LAK ດ້ວຍອັດຕາຂາຍ
- * 2. ແປງ LAK ລວມເປັນນ້ຳໜັກຄຳດ້ວຍ ລາຄາຂາຍ/ບາດຮູບປະພັນ (× 15 g)
- * 3. ບວກນ້ຳໜັກຄຳໃນສາງ (ຄຳໃໝ່ + ຄຳເກົ່າ) = Wealth ລວມທັງໝົດ (g)
- * 4. ຕາຕະລາງປະຫວັດຍອດຄຳຕໍ່ມື້ 30 ມື້ລ່າສຸດ
+ * ສະແດງສະເພາະຕາຕະລາງປະຫວັດຍອດຄຳຕໍ່ມື້ ພ້ອມຕົວກອງຊ່ວງວັນທີ (ຈາກວັນທີ – ຫາວັນທີ)
+ * ແລະ Server-side Pagination ຈຳກັດ 30 ລາຍການຕໍ່ໜ້າ.
  */
 export default function WealthPage() {
-  const [draft, setDraft] = useState(today());
-  const [asOf, setAsOf] = useState(today());
-  const isToday = asOf === today();
-  const [viewMode, setViewMode] = useState<'summary' | 'detailed'>('summary');
+  const [draftFrom, setDraftFrom] = useState('');
+  const [draftTo, setDraftTo] = useState('');
+  const [appliedFrom, setAppliedFrom] = useState('');
+  const [appliedTo, setAppliedTo] = useState('');
+  const [page, setPage] = useState(1);
 
-  const wealthQuery = useQuery({
-    queryKey: ['ledger', 'wealth', asOf],
-    queryFn: () => api.get<Wealth>(isToday ? '/ledger/wealth' : `/ledger/wealth?as_of=${asOf}`),
+  const rangeInvalid = Boolean(draftFrom && draftTo && draftFrom > draftTo);
+  const dirty = draftFrom !== appliedFrom || draftTo !== appliedTo;
+  const hasFilter = Boolean(appliedFrom || appliedTo || draftFrom || draftTo);
+
+  const search = new URLSearchParams({
+    page: String(page),
+    page_size: String(PAGE_SIZE),
+  });
+  if (appliedFrom) search.set('from_date', appliedFrom);
+  if (appliedTo) search.set('to_date', appliedTo);
+
+  const days = useQuery({
+    queryKey: ['ledger', 'wealth', 'history', page, appliedFrom, appliedTo],
+    queryFn: () => api.get<WealthHistoryResponse>(`/ledger/wealth/history?${search.toString()}`),
     placeholderData: keepPreviousData,
     retry: false,
   });
 
-  // 404 ໝາຍຄວາມວ່າຍັງບໍ່ໄດ້ຕັ້ງລາຄາຄຳ ຫຼື ອັດຕາແລກປ່ຽນ — ສະແດງເປັນສະຖານະວ່າງແທນ error.
-  const wealthError =
-    wealthQuery.isError &&
-    !(wealthQuery.error instanceof ApiError && wealthQuery.error.status === 404);
-  const data = wealthQuery.data;
+  const data = days.data;
+  const historyRows = data?.rows ?? [];
+  const total = data?.total ?? 0;
+  const pageCount = data?.pageCount ?? 1;
 
-  const days = useQuery({
-    queryKey: ['ledger', 'wealth', 'history'],
-    queryFn: () => api.get<WealthDay[]>('/ledger/wealth/history'),
-    retry: false,
-  });
-  const historyRows = days.data ?? [];
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
 
-  const handleSearch = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (draft && draft !== asOf && !wealthQuery.isFetching) {
-      setAsOf(draft);
-    }
+  const fromRow = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const toRow = Math.min(page * PAGE_SIZE, total);
+
+  const handleApply = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (rangeInvalid || !dirty || days.isFetching) return;
+    setAppliedFrom(draftFrom);
+    setAppliedTo(draftTo);
+    setPage(1);
   };
 
-  const channels = data?.channels ?? [];
-  const banks = data?.banks ?? [];
-  const cashRow = channels.find((c) => c.key === 'CASH');
-  const displayRows: WealthChannel[] =
-    viewMode === 'detailed' && banks.length > 0
-      ? [
-          ...(cashRow ? [cashRow] : []),
-          ...banks.map((b) => ({
-            key: b.bankAccountId,
-            labelLo: b.bankNameLo || b.bankCode,
-            lak: b.lak,
-            thb: b.thb,
-            usd: b.usd,
-            totalInLak: b.totalInLak,
-          })),
-        ]
-      : channels;
+  const handleClear = () => {
+    setDraftFrom('');
+    setDraftTo('');
+    setAppliedFrom('');
+    setAppliedTo('');
+    setPage(1);
+  };
 
   return (
     <div className="space-y-6">
       <PageHead
         title="Wealth"
-        subtitle="ມູນຄ່າເງິນສົດ + ທະນາຄານ ທຽບເປັນທອງຄຳ ບວກ ນ້ຳໜັກຄຳໃນສາງ (TOR §3.7)"
+        subtitle="ຍອດຄຳຕໍ່ມື້: ຍອດຄຳຍົກມາ, ຍອດຄຳສຸດທິ ແລະ ສ່ວນຕ່າງລາຍວັນ (TOR §3.7)"
       />
 
       {canPickDates() && (
-        <form onSubmit={handleSearch} className="filter-bar">
+        <form onSubmit={handleApply} className="filter-bar">
           <div className="filter-dates">
-            <span className="filter-select-label">ຢູ່ວັນທີ</span>
+            <span className="filter-select-label">ວັນທີ</span>
             <input
               className="filter-date"
               type="date"
-              aria-label="ຢູ່ວັນທີ"
-              value={draft}
+              aria-label="ຈາກວັນທີ"
+              value={draftFrom}
+              max={draftTo || today()}
+              onChange={(e) => setDraftFrom(e.target.value)}
+            />
+            <span className="filter-sep">–</span>
+            <input
+              className="filter-date"
+              type="date"
+              aria-label="ຫາວັນທີ"
+              value={draftTo}
+              min={draftFrom || undefined}
               max={today()}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => setDraftTo(e.target.value)}
             />
             <button
               type="submit"
               className="btn-secondary h-9 py-0"
-              disabled={!draft || draft === asOf || wealthQuery.isFetching}
+              disabled={!dirty || rangeInvalid || days.isFetching}
             >
               ຄົ້ນຫາ
             </button>
-            {!isToday && (
-              <button
-                type="button"
-                className="filter-clear"
-                onClick={() => {
-                  setDraft(today());
-                  setAsOf(today());
-                }}
-              >
+            {hasFilter && (
+              <button type="button" className="filter-clear" onClick={handleClear}>
                 ລ້າງ
               </button>
             )}
           </div>
           <div className="filter-tail">
+            {rangeInvalid && (
+              <span className="text-xs font-medium text-warning">ຈາກວັນທີ ຕ້ອງບໍ່ຫຼັງ ຫາວັນທີ</span>
+            )}
             <span className="filter-note">
-              {wealthQuery.isFetching ? 'ກຳລັງໂຫຼດ...' : isToday ? 'ຍອດມື້ນີ້' : `ຍອດ ຢູ່ ${asOf}`}
+              {days.isFetching ? 'ກຳລັງໂຫຼດ...' : `${total.toLocaleString('en-US')} ມື້`}
             </span>
           </div>
         </form>
       )}
 
-      {/* ສະຫຼຸບ 4 ຕົວເລກຫຼັກຕາມສູດ Excel */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="ລວມ LAK (ເງິນສົດ + ທະນາຄານ)"
-          value={data && !wealthError ? formatLak(data.grandTotalLak) : '—'}
-          sub={
-            data && !wealthError
-              ? `THB × ${formatRate(data.thbSellRate)} · USD × ${formatRate(data.usdSellRate)}`
-              : 'ແປງທຸກສະກຸນເງິນເປັນກີບດ້ວຍອັດຕາຂາຍ'
-          }
-        />
-        <StatCard
-          label="ທຽບເປັນທອງຈາກເງິນ"
-          value={
-            data && !wealthError
-              ? `${formatWeight(data.cashWeightG)} g / ${formatWeight(data.cashBaht)} ບາດ`
-              : '—'
-          }
-          sub={
-            data && !wealthError
-              ? `ລາຄາຂາຍ/ບາດ: ${formatLak(data.price1Baht)} ກີບ`
-              : '= (ລວມ LAK ÷ ລາຄາຂາຍ 1 ບາດ) × 15'
-          }
-        />
-        <StatCard
-          label="ນ້ຳໜັກຄຳໃນສາງ (ໃໝ່ + ເກົ່າ)"
-          value={data && !wealthError ? `${formatWeight(data.stockGoldG)} g` : '—'}
-          sub={
-            data && !wealthError
-              ? `ຄຳໃໝ່ ${formatWeight(data.newGoldG)} g + ຄຳເກົ່າ ${formatWeight(data.oldGoldG)} g`
-              : 'ນ້ຳໜັກຄຳໃໝ່ + ນ້ຳໜັກຄຳເກົ່າ'
-          }
-        />
-        <StatCard
-          accent
-          label="Wealth ລວມທັງໝົດ"
-          value={
-            data && !wealthError
-              ? `${formatWeight(data.weightG)} g / ${formatWeight(data.baht)} ບາດ`
-              : '—'
-          }
-          sub="ທອງຈາກເງິນ + ນ້ຳໜັກຄຳໃນສາງ"
-        />
-      </div>
-
-      {/* ຕາຕະລາງແຍກຕາມຊ່ອງທາງ ແລະ ສະກຸນເງິນ → ແປງເປັນ LAK */}
-      <div data-fade className="card">
-        <div className="card-header flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="card-title">ລາຍລະອຽດເງິນສົດ ແລະ ທະນາຄານ</h2>
-            <p className="mt-0.5 text-xs text-muted">
-              ແຍກຊ່ອງທາງຕາມສູດ Wealth (ສົດ, BCEL, LDB, ທະນາຄານອື່ນ) ແປງເປັນ LAK ດ້ວຍອັດຕາຂາຍ
-            </p>
-          </div>
-          {banks.length > 0 && (
-            <div className="seg" role="tablist" aria-label="ມຸມມອງທະນາຄານ">
-              <button
-                type="button"
-                role="tab"
-                className="seg-btn"
-                aria-selected={viewMode === 'summary'}
-                onClick={() => setViewMode('summary')}
-              >
-                ພາບລວມ
-              </button>
-              <button
-                type="button"
-                role="tab"
-                className="seg-btn"
-                aria-selected={viewMode === 'detailed'}
-                onClick={() => setViewMode('detailed')}
-              >
-                ແຍກທະນາຄານ
-                <span className="seg-count">{banks.length}</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍລະອຽດເງິນສົດ ແລະ ທະນາຄານ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ຊ່ອງທາງ / ລາຍການ</th>
-                <th className="text-right">ກີບ (LAK)</th>
-                <th className="text-right">ບາດ (THB)</th>
-                <th className="text-right">ດອນລາ (USD)</th>
-                <th className="text-right">ລວມເປັນກີບ (LAK)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <TableStateRow
-                colSpan={5}
-                isLoading={wealthQuery.isLoading}
-                isError={wealthError}
-                error={wealthQuery.error}
-                isEmpty={!wealthQuery.isLoading && !wealthError && !data}
-                emptyText="ຍັງບໍ່ມີການຕັ້ງລາຄາຄຳ ຫຼື ອັດຕາແລກປ່ຽນ"
-                onRetry={() => void wealthQuery.refetch()}
-              />
-              {data && !wealthError && (
-                <>
-                  {displayRows.map((ch) => (
-                    <tr key={ch.key}>
-                      <td className="font-medium">{ch.labelLo}</td>
-                      <td className="num text-right">{formatLak(ch.lak)}</td>
-                      <td className="num text-right">{formatMoney(ch.thb)}</td>
-                      <td className="num text-right">{formatMoney(ch.usd)}</td>
-                      <td className="num text-right font-medium">{formatLak(ch.totalInLak)}</td>
-                    </tr>
-                  ))}
-                  <tr className="bg-recessed/60 font-medium [&>td]:border-t-2 [&>td]:border-line">
-                    <td>ຍອດຄົງເຫຼືອລວມ</td>
-                    <td className="num text-right">{formatLak(data.totalLak)}</td>
-                    <td className="num text-right">{formatMoney(data.totalThb)}</td>
-                    <td className="num text-right">{formatMoney(data.totalUsd)}</td>
-                    <td className="num text-right text-muted">—</td>
-                  </tr>
-                  <tr>
-                    <td className="text-muted">ອັດຕາແລກປ່ຽນ (ຂາຍ)</td>
-                    <td className="num text-right text-muted">1</td>
-                    <td className="num text-right">{formatRate(data.thbSellRate)}</td>
-                    <td className="num text-right">{formatRate(data.usdSellRate)}</td>
-                    <td className="num text-right text-muted">—</td>
-                  </tr>
-                  <tr className="font-semibold text-fg-strong [&>td]:border-t-2 [&>td]:border-gold">
-                    <td>ມູນຄ່າແປງເປັນ LAK</td>
-                    <td className="num text-right">{formatLak(data.totalLak)}</td>
-                    <td className="num text-right">{formatLak(data.thbInLak)}</td>
-                    <td className="num text-right">{formatLak(data.usdInLak)}</td>
-                    <td className="num text-right text-gold">{formatLak(data.grandTotalLak)}</td>
-                  </tr>
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
-          ລວມ LAK = ກີບ + (ບາດ × ອັດຕາຂາຍບາດ) + (ດອນລາ × ອັດຕາຂາຍ USD) ·
-          ອີງຕາມຍອດເງິນສົດ ແລະ ທະນາຄານຄົງເຫຼືອຈິງ (ບໍ່ຫັກ AP/Advance ແລະ ບໍ່ບວກ AR)
-        </p>
-      </div>
-
-      {/* ສະຫຼຸບສູດຄຳນວນ Wealth ລວມເປັນນ້ຳໜັກຄຳ */}
-      {data && !wealthError && (
-        <div data-fade className="card">
-          <div className="card-header">
-            <h2 className="card-title">ການຄຳນວນ Wealth ເປັນນ້ຳໜັກຄຳ</h2>
-            <span className="badge recessed num text-[11px] text-muted">1 ບາດ = 15 g</span>
-          </div>
-          <div className="table-wrap" tabIndex={0} role="region" aria-label="ການຄຳນວນ Wealth ເປັນນ້ຳໜັກຄຳ">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ຂັ້ນຕອນການຄຳນວນ</th>
-                  <th>ສູດ</th>
-                  <th className="text-right">ຜົນລັບ</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>ລວມມູນຄ່າເງິນເປັນ LAK</td>
-                  <td className="text-xs text-muted">ສົດ + BCEL + LDB + ທະນາຄານອື່ນ (ແປງເປັນ LAK)</td>
-                  <td className="num text-right font-medium">{formatLak(data.grandTotalLak)} ກີບ</td>
-                </tr>
-                <tr>
-                  <td>ລາຄາຂາຍ/ບາດຮູບປະພັນ</td>
-                  <td className="text-xs text-muted">ລາຄາຂາຍ 1 ບາດ ອ້າງອີງ</td>
-                  <td className="num text-right">{formatLak(data.price1Baht)} ກີບ</td>
-                </tr>
-                <tr>
-                  <td>ທຽບເປັນບາດຄຳຈາກເງິນ</td>
-                  <td className="text-xs text-muted">ລວມ LAK ÷ ລາຄາຂາຍ/ບາດ</td>
-                  <td className="num text-right">{formatWeight(data.cashBaht)} ບາດ</td>
-                </tr>
-                <tr>
-                  <td>ທຽບເປັນນ້ຳໜັກຄຳຈາກເງິນ</td>
-                  <td className="text-xs text-muted">ບາດຄຳ × 15</td>
-                  <td className="num text-right font-medium">{formatWeight(data.cashWeightG)} g</td>
-                </tr>
-                <tr>
-                  <td>ນ້ຳໜັກຄຳໃນສາງ (ຄຳໃໝ່ + ຄຳເກົ່າ)</td>
-                  <td className="num text-xs text-muted">
-                    {formatWeight(data.newGoldG)} g + {formatWeight(data.oldGoldG)} g
-                  </td>
-                  <td className="num text-right font-medium">{formatWeight(data.stockGoldG)} g</td>
-                </tr>
-                <tr className="font-semibold text-fg-strong [&>td]:border-t-2 [&>td]:border-gold">
-                  <td>Wealth ລວມທັງໝົດ</td>
-                  <td className="text-xs text-muted">ທອງຈາກເງິນ (g) + ນ້ຳໜັກຄຳໃນສາງ (g)</td>
-                  <td className="num text-right text-gold">
-                    {formatWeight(data.weightG)} g ({formatWeight(data.baht)} ບາດ)
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ຕາຕະລາງປະຫວັດຍອດຄຳຕໍ່ມື້ 30 ມື້ລ່າສຸດ (ຮັກສາໄວ້ຄືເກົ່າ) */}
+      {/* ຕາຕະລາງຍອດຄຳຕໍ່ມື້ (Pagination 30 ລາຍການຕໍ່ໜ້າ) */}
       <div data-fade className="card">
         <div className="card-header">
           <h2 className="card-title">ຍອດຄຳຕໍ່ມື້</h2>
-          <span className="num text-xs text-muted">{historyRows.length} ມື້</span>
+          <span className="num text-xs text-muted">
+            {total.toLocaleString('en-US')} ມື້ · ໜ້າ {page}/{pageCount}
+          </span>
         </div>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="ຍອດຄຳຕໍ່ມື້">
           <table className="table">
@@ -390,7 +166,7 @@ export default function WealthPage() {
                 isLoading={days.isLoading}
                 isError={days.isError}
                 error={days.error}
-                isEmpty={historyRows.length === 0}
+                isEmpty={!days.isLoading && !days.isError && historyRows.length === 0}
                 emptyText="ຍັງບໍ່ມີຂໍ້ມູນຍອດຄຳລາຍວັນ"
                 onRetry={() => void days.refetch()}
               />
@@ -407,6 +183,17 @@ export default function WealthPage() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          compact
+          page={page}
+          pageCount={pageCount}
+          pageSize={PAGE_SIZE}
+          total={total}
+          from={fromRow}
+          to={toRow}
+          setPage={setPage}
+          setPageSize={() => {}}
+        />
         <p className="border-t border-line px-5 py-3 text-xs text-muted">
           ຍົກມາ = ຍອດຕົ້ນມື້ຂອງ ສາງຄຳເກົ່າ + ສາງຄຳໃໝ່ · ສຸດທິ = ຍອດທ້າຍມື້ຂອງສອງສາງ ·
           ສ່ວນຕ່າງ = ຍົກມາ − ສຸດທິ

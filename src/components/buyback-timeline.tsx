@@ -11,12 +11,15 @@ export interface BuybackAuditItem {
 }
 
 interface BuybackTimelineProps {
+  mode?: 'BUYBACK' | 'EXCHANGE' | 'CREDIT';
   status: string;
   createdAt?: string | null;
   createdBy?: string | null;
   updatedBy?: string | null;
   approvedAt?: string | null;
   confirmedAt?: string | null;
+  settledAt?: string | null;
+  isSettled?: boolean;
   rejectReason?: string | null;
   audits?: BuybackAuditItem[];
   isLoadingAudits?: boolean;
@@ -84,12 +87,15 @@ function getAuditBadge(action: string, summary: string | null) {
  * ພ້ອມບັນທຶກປະຫວັດເຫດການ (Audit Log) ແບບອ່ານງ່າຍ.
  */
 export function BuybackTimeline({
+  mode = 'BUYBACK',
   status,
   createdAt,
   createdBy,
   updatedBy,
   approvedAt,
   confirmedAt,
+  settledAt,
+  isSettled,
   rejectReason,
   audits = [],
   isLoadingAudits = false,
@@ -106,12 +112,28 @@ export function BuybackTimeline({
 
   const isApproved = Boolean(approvedAt || approveAudit || status === 'APPROVED' || status === 'COMPLETED');
   const isCompleted = Boolean(confirmedAt || completeAudit || status === 'COMPLETED');
-  const hasSeparateConfirm = Boolean(completeAudit) || status === 'APPROVED';
+  const hasSeparateConfirm = mode === 'BUYBACK' && (Boolean(completeAudit) || status === 'APPROVED');
 
   const approveActor = approveAudit?.actor?.fullName ?? (isApproved && updatedBy && updatedBy !== createdBy ? updatedBy : null);
   const approveTime = approvedAt ?? approveAudit?.createdAt ?? null;
   const completeActor = completeAudit?.actor?.fullName ?? (isCompleted ? updatedBy : null);
   const completeTime = confirmedAt ?? completeAudit?.createdAt ?? null;
+
+  const approvedStepTitle =
+    mode === 'EXCHANGE'
+      ? '2. Payment ອະນຸມັດ & ບັນທຶກການເງິນ (Completed)'
+      : mode === 'CREDIT'
+        ? '2. Payment ອະນຸມັດ & ຕັດສະຕັອກ (Completed)'
+        : '2. Payment ອະນຸມັດ & ຈ່າຍເງິນ (Completed)';
+
+  const approvedCompletedDetail =
+    mode === 'EXCHANGE'
+      ? `${approveActor ? `ອະນຸມັດໂດຍ: ${approveActor} · ` : ''}ອັບເດດສະຕັອກຄຳໃໝ່/ເກົ່າ ແລະ ບັນທຶກການຊຳລະສຳເລັດ`
+      : mode === 'CREDIT'
+        ? `${approveActor ? `ອະນຸມັດໂດຍ: ${approveActor} · ` : ''}ຮັບເງິນວາງດາວ & ສ້າງບັນຊີລູກໜີ້ສິນເຊື່ອແລ້ວ`
+        : `${approveActor ? `ອະນຸມັດໂດຍ: ${approveActor} · ` : ''}ຈ່າຍເງິນ & ສົ່ງຄຳເຂົ້າໜ້າຄຳເກົ່າ (ລໍຖ້າມອບເຂົ້າສາງ)`;
+
+  const creditSettled = Boolean(settledAt || isSettled);
 
   const steps: Array<{
     key: string;
@@ -199,7 +221,7 @@ export function BuybackTimeline({
       : [
           {
             key: 'approved',
-            title: '2. Payment ອະນຸມັດ & ຈ່າຍເງິນ (Completed)',
+            title: approvedStepTitle,
             dateText: isRejected
               ? formatDateTime(rejectAudit?.createdAt ?? null)
               : isCancelled
@@ -210,7 +232,7 @@ export function BuybackTimeline({
               : isCancelled
                 ? `ຍົກເລີກລາຍການ${rejectReason ? ` · ${rejectReason}` : ''}`
                 : isCompleted
-                  ? `${approveActor ? `ອະນຸມັດໂດຍ: ${approveActor} · ` : ''}ຈ່າຍເງິນ & ສົ່ງຄຳເຂົ້າໜ້າຄຳເກົ່າ (ລໍຖ້າມອບເຂົ້າສາງ)`
+                  ? approvedCompletedDetail
                   : 'ລໍຖ້າ Payment ກົດ Approve',
             state: (isStopped ? 'cancelled' : isCompleted ? 'done' : 'active') as StepState,
             badgeLabel: isRejected
@@ -221,6 +243,22 @@ export function BuybackTimeline({
                   ? 'ສຳເລັດ'
                   : 'ຂັ້ນຕອນຕໍ່ໄປ',
           },
+          ...(mode === 'CREDIT' && !isStopped
+            ? [
+                {
+                  key: 'settled',
+                  title: '3. ປິດຍອດຊຳລະຄ່າງວດ (Settled)',
+                  dateText: settledAt ? formatDateTime(settledAt) : '—',
+                  detail: creditSettled
+                    ? 'ລູກຄ້າຊຳລະຍອດຄ້າງຄົບຖ້ວນແລ້ວ'
+                    : isCompleted
+                      ? 'ຍັງມີຍອດຄ້າງຊຳລະງວດຕໍ່ໄປ'
+                      : 'ລໍຖ້າການອະນຸມັດສິນເຊື່ອກ່ອນ',
+                  state: (creditSettled ? 'done' : isCompleted ? 'active' : 'pending') as StepState,
+                  badgeLabel: creditSettled ? 'ຊຳລະຄົບ' : isCompleted ? 'ຜ່ອນຊຳລະ' : undefined,
+                },
+              ]
+            : []),
         ]),
   ];
 

@@ -299,51 +299,75 @@ export function goldOnHand(input: CohGoldInput): { weightG: Decimal; baht: Decim
 }
 
 export interface WealthInput {
+  /** ຍອດ COH Cash LAK (coh_cash_lak). */
   totalLak: Numeric;
+  /** ຍອດ COH Cash THB (coh_cash_thb). */
   totalThb: Numeric;
+  /** ຍອດ COH Cash USD (coh_cash_usd). */
   totalUsd: Numeric;
   thbSellRate: Numeric;
   usdSellRate: Numeric;
-  /** ລາຄາຂາຍ 1 ບາດ (ຮູບປະພັນ), for the gold-equivalent weight. */
+  /** ລາຄາຂາຍຄຳຮູບປະພັນ 1 ບາດ (gold_sell_price_1baht). */
   price1Baht: Numeric;
-  /** ນ້ຳໜັກຄຳໃໝ່ (g) ໃນສາງ. */
+  /** ຍອດຄຳສົດໃນມື COH Gold (g) — ຄ່າລົບໝາຍເຖິງຕິດລົບ/ຂາດ. */
+  cohGoldG?: Numeric;
+  /** ນ້ຳໜັກຄຳໃໝ່ (g) ໃນສາງ (fallback when cohGoldG is omitted). */
   newGoldG?: Numeric;
-  /** ນ້ຳໜັກຄຳເກົ່າ (g) ໃນສາງ. */
+  /** ນ້ຳໜັກຄຳເກົ່າ (g) ໃນສາງ (fallback when cohGoldG is omitted). */
   oldGoldG?: Numeric;
 }
 
 export interface Wealth {
+  thbInLak: Decimal;
+  usdInLak: Decimal;
   totalLak: Decimal;
-  /** ບາດຄຳຈາກເງິນ (O18) = ລວມ LAK / ລາຄາຂາຍ 1 ບາດ */
+  /** ບາດຄຳຈາກເງິນ = ລວມ LAK / ລາຄາຂາຍ 1 ບາດ */
   cashBaht: Decimal;
-  /** ນ້ຳໜັກຄຳທຽບເທົ່າຈາກເງິນ (g, P18) = cashBaht × 15 */
+  /** ນ້ຳໜັກຄຳທຽບເທົ່າຈາກເງິນ (g) = cashBaht × 15 */
   cashWeightG: Decimal;
-  /** ນ້ຳໜັກຄຳໃນສາງລວມ (g, S12) = ຄຳໃໝ່ + ຄຳເກົ່າ */
+  /** ຍອດຄຳສົດໃນມື COH Gold (g) — ຮອງຮັບຄ່າລົບ. */
+  cohGoldG: Decimal;
+  /** Alias preserved for callers reading stockGoldG (equals cohGoldG). */
   stockGoldG: Decimal;
-  /** Wealth ລວມທັງໝົດ (g, Q18) = cashWeightG + stockGoldG */
+  /** Wealth ສຸດທິ (g) = cashWeightG + cohGoldG */
   weightG: Decimal;
-  /** Wealth ລວມທັງໝົດ (ບາດ) = weightG / 15 */
+  /** Wealth ສຸດທິ (ບາດ) = weightG / 15 */
   baht: Decimal;
 }
 
 /**
- * TOR §3.7 Module Wealth — total cash & bank holdings converted to LAK at the
- * sell rates, expressed as gold weight, then added to actual physical gold stock
- * (new gold + old gold).
+ * TOR §3.7 Module Wealth (Wealth_Calculation_Formula_Spec):
+ *
+ *   1. ແປງ COH Cash (LAK, THB, USD) ເປັນ LAK ດ້ວຍອັດຕາແລກປ່ຽນຂາຍ (×)
+ *   2. ແປງ LAK ລວມເປັນບາດຄຳ ແລະ ກຣາມ (× 15) ຕາມລາຄາຂາຍຄຳຮູບປະພັນ 1 ບາດ
+ *   3. ບວກ/ລົບ COH Gold (g) ເພື່ອໄດ້ Wealth ສຸດທິເປັນກຣາມ
  */
 export function calculateWealth(input: WealthInput): Wealth {
-  const totalLak = dec(input.totalLak)
-    .plus(dec(input.totalThb).mul(dec(input.thbSellRate)))
-    .plus(dec(input.totalUsd).mul(dec(input.usdSellRate)));
+  const thbInLak = dec(input.totalThb).mul(dec(input.thbSellRate));
+  const usdInLak = dec(input.totalUsd).mul(dec(input.usdSellRate));
+  const totalLak = dec(input.totalLak).plus(thbInLak).plus(usdInLak);
 
   const price1Baht = dec(input.price1Baht);
-  const cashBaht = price1Baht.isZero() ? dec(0) : totalLak.div(price1Baht);
+  const cashBaht = price1Baht.lte(0) ? dec(0) : totalLak.div(price1Baht);
   const cashWeightG = cashBaht.mul(GRAMS_PER_BAHT);
-  const stockGoldG = dec(input.newGoldG ?? 0).plus(dec(input.oldGoldG ?? 0));
-  const weightG = cashWeightG.plus(stockGoldG);
+  const cohGoldG =
+    input.cohGoldG !== undefined
+      ? dec(input.cohGoldG)
+      : dec(input.newGoldG ?? 0).plus(dec(input.oldGoldG ?? 0));
+  const weightG = cashWeightG.plus(cohGoldG);
   const baht = weightG.div(GRAMS_PER_BAHT);
 
-  return { totalLak, cashBaht, cashWeightG, stockGoldG, weightG, baht };
+  return {
+    thbInLak,
+    usdInLak,
+    totalLak,
+    cashBaht,
+    cashWeightG,
+    cohGoldG,
+    stockGoldG: cohGoldG,
+    weightG,
+    baht,
+  };
 }
 
 /* ------------------------------------------------------------------ *

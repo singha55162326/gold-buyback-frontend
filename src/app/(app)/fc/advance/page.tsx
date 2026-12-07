@@ -74,7 +74,7 @@ interface Row {
   orderSummary?: OrderSummary;
   order: {
     id: string; code: string; billNo: string; productType: string;
-    staffName: string; weightG: string; quantity: number;
+    staffName: string; staffPosition?: string | null; weightG: string; quantity: number;
     totalAmount: string; balanceAmount: string; status: string;
     currency?: string;
     originalTotalAmount?: string | null;
@@ -486,6 +486,25 @@ export default function AdvancePage() {
     [viewingEntries, viewingRow],
   );
   const modalHasOut = modalCurrencyTotals.some((t) => t.amountOut > 0);
+  const fallbackEmployeesQuery = useQuery({
+    queryKey: ['catalog', 'employees', 'include-inactive'],
+    queryFn: () =>
+      api.get<Array<{ id: string; fullName: string; position?: string | null }>>(
+        '/catalog/employees?includeInactive=true',
+      ),
+    enabled: Boolean(viewingRow && viewingRow.order.staffPosition === undefined),
+    staleTime: 60 * 1000,
+  });
+  const viewingStaffPosition = useMemo(() => {
+    if (!viewingRow) return null;
+    if (viewingRow.order.staffPosition !== undefined) return viewingRow.order.staffPosition;
+    const key = viewingRow.order.staffName.trim().toLowerCase();
+    return (
+      (fallbackEmployeesQuery.data ?? []).find(
+        (e) => e.fullName.trim().toLowerCase() === key,
+      )?.position ?? null
+    );
+  }, [viewingRow, fallbackEmployeesQuery.data]);
 
   return (
     <div className="space-y-6">
@@ -734,6 +753,7 @@ export default function AdvancePage() {
               statusLabel={ORDER_STATUS_LABELS[viewingRow.order.status] ?? viewingRow.order.status}
               phone={viewingRow.order.customer.phone}
               staffName={viewingRow.order.staffName}
+              staffPosition={viewingStaffPosition}
               currency={viewingOrderInfo.orderCurrency}
               note={viewingOrderInfo.cleanNote}
             />

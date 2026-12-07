@@ -18,12 +18,14 @@ import {
 } from '../src/buyback.js';
 import {
   calculateExchange,
+  deriveNewStandardWeight,
   deriveOldStandardWeight,
   exchangeRemainingBuybackPrice,
   resolveConversionFeeForWeight,
   softGoldFeeForLine,
   softGoldSteps,
   splitWeightIntoExchangeTiers,
+  truncateWeight2,
   validateExchangeBalance,
 } from '../src/exchange.js';
 import {
@@ -996,6 +998,40 @@ describe('TOR §3.7 — COH and Wealth', () => {
     expect(wealth.weightG.toNumber()).toBeCloseTo(133.822131, 5);
     expect(wealth.baht.toNumber()).toBeCloseTo(133.822131 / 15, 5);
   });
+
+  it('calculates Wealth from COH Cash and negative COH Gold per Wealth_Calculation_Formula_Spec', () => {
+    const wealth = calculateWealth({
+      totalLak: 85_188_000,
+      totalThb: 1_227_707.36,
+      totalUsd: 129_569.56,
+      thbSellRate: 675.76,
+      usdSellRate: 22_347.0,
+      price1Baht: 40_779_000,
+      cohGoldG: -198.85,
+    });
+    expect(wealth.thbInLak.toNumber()).toBeCloseTo(829_635_525.59, 2);
+    expect(wealth.usdInLak.toNumber()).toBeCloseTo(2_895_490_957.32, 2);
+    expect(wealth.totalLak.toNumber()).toBeCloseTo(3_810_314_482.91, 2);
+    expect(wealth.cashBaht.toNumber()).toBeCloseTo(93.438154, 5);
+    expect(wealth.cashWeightG.toNumber()).toBeCloseTo(1401.57231, 5);
+    expect(wealth.cohGoldG.toNumber()).toBeCloseTo(-198.85, 2);
+    expect(wealth.weightG.toNumber()).toBeCloseTo(1202.72231, 5);
+  });
+
+  it('guards against zero or negative gold sell price (division by zero)', () => {
+    const wealth = calculateWealth({
+      totalLak: 10_000_000,
+      totalThb: 0,
+      totalUsd: 0,
+      thbSellRate: 675.76,
+      usdSellRate: 22_347,
+      price1Baht: 0,
+      cohGoldG: -50,
+    });
+    expect(wealth.cashBaht.toNumber()).toBe(0);
+    expect(wealth.cashWeightG.toNumber()).toBe(0);
+    expect(wealth.weightG.toNumber()).toBe(-50);
+  });
 });
 
 describe('TOR §4.3 — ສະຫຼຸບປະເພດຄຳ averages', () => {
@@ -1109,5 +1145,54 @@ describe('CASH LAK 500-kip rounding', () => {
     expect(b4.cashRounded).toBe(true);
     expect(b4.remainingLak.toNumber()).toBe(1_000);
     expect(b4.appliedLak.toNumber()).toBe(9_999_000);
+  });
+});
+
+describe('New gold 2-decimal weight & deriveNewStandardWeight', () => {
+  it('truncates 3-decimal SKU weights down to 2 decimals without rounding up', () => {
+    expect(truncateWeight2('1.875').toFixed()).toBe('1.87');
+    expect(truncateWeight2('1.125').toFixed()).toBe('1.12');
+    expect(truncateWeight2('0.375').toFixed()).toBe('0.37');
+    expect(truncateWeight2('7.5').toFixed()).toBe('7.5');
+    expect(truncateWeight2('15').toFixed()).toBe('15');
+  });
+
+  it('derives standard weight for JEWELRY and BAR SKUs', () => {
+    const j5h = deriveNewStandardWeight('JEWELRY', '1.87');
+    expect(j5h.valid).toBe(true);
+    expect(j5h.standardWeightG.toNumber()).toBe(1.875);
+
+    const j5hExact = deriveNewStandardWeight('JEWELRY', '1.875');
+    expect(j5hExact.valid).toBe(true);
+    expect(j5hExact.standardWeightG.toNumber()).toBe(1.875);
+
+    expect(deriveNewStandardWeight('JEWELRY', '5').valid).toBe(false);
+    expect(deriveNewStandardWeight('BAR', '1').standardWeightG.toNumber()).toBe(1);
+    expect(deriveNewStandardWeight('BAR', '1.875').valid).toBe(false);
+  });
+
+  it('balances 1.87 actual / 1.875 standard new gold cleanly against 1.87 GOOD old gold', () => {
+    const oldDerived = deriveOldStandardWeight('GOOD', '1.87');
+    const newDerived = deriveNewStandardWeight('JEWELRY', '1.875');
+    const totals = calculateExchange({
+      txnType: 'EXCHANGE_TO_CASH',
+      shapeCondition: 'GOOD',
+      softGoldFeePerGram: 400_000,
+      oldLines: [{ weightG: '1.87', quantity: 1, standardWeightG: oldDerived.standardWeightG }],
+      newLines: [
+        {
+          weightG: truncateWeight2('1.875'),
+          standardWeightG: newDerived.standardWeightG,
+          quantity: 1,
+        },
+      ],
+      remainingLines: [],
+    });
+    const check = validateExchangeBalance(totals);
+    expect(totals.actualNewWeightG?.toNumber()).toBe(1.87);
+    expect(totals.totalNewWeightG.toNumber()).toBe(1.875);
+    expect(check.newExceedsActualOld).toBe(false);
+    expect(check.isBalanced).toBe(true);
+    expect(check.difference.toNumber()).toBe(0);
   });
 });

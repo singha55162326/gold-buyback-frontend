@@ -1,7 +1,7 @@
 'use client';
 
-import { dec } from '@kpv/domain';
-import { formatGrams, gramsToBaht } from '@/lib/format';
+import { dec, GRAMS_PER_BAHT } from '@kpv/domain';
+import { formatGrams } from '@/lib/format';
 
 export interface GoldPartnerSummaryRow {
   partnerId: string;
@@ -106,7 +106,7 @@ export function SupplierGoldSummaryDashboard({
           </span>
           <span className="badge recessed text-muted">{partners.length} ແຫຼ່ງ</span>
           <span className="badge recessed text-fg-strong num">
-            ລວມ {formatGrams(totalCurrent.toFixed())} g · {gramsToBaht(totalCurrent.toFixed())} ບາດ
+            ລວມ {formatGrams(totalCurrent, 2)} g · {formatGrams(totalCurrent.div(GRAMS_PER_BAHT), 2)} ບາດ
           </span>
         </div>
 
@@ -212,19 +212,19 @@ export function SupplierGoldSummaryDashboard({
                   <div className="min-w-0">
                     <div className="text-[11px] text-muted">ຍອດຍົກມາ (g)</div>
                     <div className="num mt-0.5 font-medium text-fg-strong">
-                      {formatGrams(row.broughtForwardG)}
+                      {formatGrams(row.broughtForwardG, 2)}
                     </div>
                   </div>
                   <div className="min-w-0 border-l border-line pl-2.5 sm:pl-3">
                     <div className="text-[11px] text-muted">ເພີ່ມ (+) g</div>
                     <div className="num mt-0.5 font-medium text-success">
-                      {formatGrams(row.increasesG)}
+                      {formatGrams(row.increasesG, 2)}
                     </div>
                   </div>
                   <div className="min-w-0 border-l border-line pl-2.5 sm:pl-3">
                     <div className="text-[11px] text-muted">ຫຼຸດ (−) g</div>
                     <div className="num mt-0.5 font-medium text-danger">
-                      {formatGrams(row.decreasesG)}
+                      {formatGrams(row.decreasesG, 2)}
                     </div>
                   </div>
                 </div>
@@ -237,11 +237,11 @@ export function SupplierGoldSummaryDashboard({
                   </div>
                   <div className="flex items-baseline justify-between gap-2">
                     <div className={`num text-xl sm:text-2xl font-bold tracking-tight ${valueToneClass}`}>
-                      {formatGrams(row.currentG)}{' '}
+                      {formatGrams(row.currentG, 2)}{' '}
                       <span className="text-xs sm:text-sm font-semibold text-muted">g</span>
                     </div>
                     <div className="num text-xs text-muted">
-                      {gramsToBaht(row.currentG)} ບາດ
+                      {formatGrams(current.div(GRAMS_PER_BAHT), 2)} ບາດ
                     </div>
                   </div>
                   <div

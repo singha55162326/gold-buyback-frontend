@@ -240,9 +240,10 @@ export function validateCreditReceipts(
   lines: PaymentLine[],
   owedLak: number | string,
   rates: Rates | null | undefined,
-  options?: { allowEmptyWhenZero?: boolean; requireCoverOwed?: boolean },
+  options?: { allowEmptyWhenZero?: boolean; requireCoverOwed?: boolean; disallowLakOverpay?: boolean },
 ): { ok: boolean; error: string | null } {
   const requireCoverOwed = options?.requireCoverOwed ?? true;
+  const disallowLakOverpay = options?.disallowLakOverpay ?? true;
   const owedDec = dec(String(owedLak || '0').replace(/,/g, '').trim() || '0');
   const owedNum = owedDec.toNumber();
   const payload = paymentPayload(lines);
@@ -275,7 +276,7 @@ export function validateCreditReceipts(
   }
 
   const ruleError = validatePaymentRules(lines, owedNum, rates, 'in', {
-    disallowLakOverpay: true,
+    disallowLakOverpay,
     changeLimits: CREDIT_CHANGE_LIMITS,
   });
   if (ruleError) {

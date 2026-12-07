@@ -102,7 +102,7 @@ export function TypeBalanceEditModal({ balance, onClose }: TypeBalanceEditModalP
           <div>
             <label className="label">ນໍ້າໜັກ (g) ຕັ້ງຕົ້ນ *</label>
             <NumberInput
-              decimals={4}
+              decimals={2}
               className="input num font-semibold text-base"
               value={openingWeightG}
               onValueChange={setOpeningWeightG}

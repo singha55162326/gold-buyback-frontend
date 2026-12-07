@@ -281,7 +281,12 @@ export function validatePaymentRules(
   }
 
   if (change > 0.0001 && changeLimits) {
-    let remainingChange = change;
+    // When LAK overpayment is allowed (`!disallowLakOverpay`), only foreign excess above owedLak
+    // is subject to `changeLimits`; any remaining change comes from LAK legs without a cap.
+    const foreignExcess = disallowLakOverpay
+      ? change
+      : Math.min(change, Math.max(0, foreignLakTotal - owedLak));
+    let remainingChange = foreignExcess;
     for (let i = resolved.length - 1; i >= 0 && remainingChange > 0.0001; i--) {
       const leg = resolved[i]!;
       if (leg.currency === 'LAK' || leg.rate <= 0) continue;
@@ -319,6 +324,7 @@ export function MultiPayment({
   labelLo = 'ການຈ່າຍເງິນ',
   fixedCurrency,
   hideEquivalent,
+  hideInputRateHints,
   preventOverpay,
   hideInsufficientNotice,
   onlyCashBalanceGuide,
@@ -331,6 +337,7 @@ export function MultiPayment({
   settlementMode = 'cash-leg',
   cashSource = 'cash',
   skipFundsCheck = false,
+  cashIntegerOnly = false,
 }: {
   lines: PaymentLine[];
   onChange: (lines: PaymentLine[]) => void;
@@ -347,6 +354,8 @@ export function MultiPayment({
   fixedCurrency?: PayCurrency;
   /** When set, hides "ລວມທຽບເທົ່າ ... LAK" and individual conversion rates. */
   hideEquivalent?: boolean;
+  /** When set, hides the "ໃຫ້ຍອດຂາດເປັນ 0" and rate-conversion lines under each amount input while keeping the footer summary. */
+  hideInputRateHints?: boolean;
   /** When true, caps/prevents entering an amount that exceeds the remaining amount owed. */
   preventOverpay?: boolean;
   /** When true, hides the built-in insufficient funds notice (e.g. when the parent renders its own). */
@@ -365,12 +374,14 @@ export function MultiPayment({
   partialAllowed?: boolean;
   /** Round physical CASH LAK amounts & cash change DOWN to 500 LAK (true for Exchange/Buyback/Credit; false for Orders). */
   roundCashLak?: boolean;
-  /** `'cash-leg'` waives <500 shortfall only when a CASH+LAK leg exists; `'always-500'` rounds any shortfall down in 500 LAK steps for all currencies/methods (Buyback). */
-  settlementMode?: 'cash-leg' | 'always-500';
+  /** `'cash-leg'` waives <500 shortfall only when a CASH+LAK leg exists; `'waive-sub-500'` waives <500 shortfall for any active payment leg (LAK/THB/USD, CASH/BANK); `'always-500'` rounds any shortfall down in 500 LAK steps for all currencies/methods (Buyback). */
+  settlementMode?: 'cash-leg' | 'always-500' | 'waive-sub-500';
   /** Source of cash balance checks & display: `'cash'` = Module Cash, `'wallet'` = Payment Wallet (To Day). */
   cashSource?: 'cash' | 'wallet';
   /** Skip checking or displaying cash/wallet/bank balances (e.g. when Payment approves payout later). */
   skipFundsCheck?: boolean;
+  /** When true, CASH legs disallow decimal input regardless of currency (THB/USD/LAK = integer only). */
+  cashIntegerOnly?: boolean;
 }) {
   const { data: banks = [] } = useQuery({
     queryKey: ['catalog', 'bank-accounts'],
@@ -484,11 +495,16 @@ export function MultiPayment({
     lines.some(
       (l) => l.method === 'CASH' && l.currency === 'LAK' && (Number(clean(l.amount)) || 0) > 0,
     );
+  const hasAnyPaymentLeg = lines.some((l) => (Number(clean(l.amount)) || 0) > 0);
   const cashSettlement =
-    !isForeign && hasOwed && (settlementMode === 'always-500' || roundCashLak)
+    !isForeign && hasOwed && (settlementMode === 'always-500' || settlementMode === 'waive-sub-500' || roundCashLak)
       ? settlementMode === 'always-500'
         ? resolveBuybackLakSettlement(numOwed, totalLak)
-        : resolveCashLakSettlement(numOwed, totalLak, hasCashLakLeg)
+        : resolveCashLakSettlement(
+            numOwed,
+            totalLak,
+            settlementMode === 'waive-sub-500' ? hasAnyPaymentLeg : hasCashLakLeg,
+          )
       : null;
   const strictPreventOverpay = preventOverpay === true;
   const roundedRemaining = isForeign
@@ -593,10 +609,20 @@ export function MultiPayment({
     return (remInTarget * tr) / lr;
   };
 
+  const isCashIntegerLine = (method: PayMethod, currency: PayCurrency) =>
+    currency === 'LAK' || (cashIntegerOnly && method === 'CASH');
+
+  const formatLineTarget = (value: number, method: PayMethod, currency: PayCurrency) =>
+    isCashIntegerLine(method, currency) ? formatLak(value) : formatByCurrency(value, currency);
+
   const getMaxForLine = (lineIndex: number, lineCurrency: PayCurrency, lineMethod: PayMethod) => {
     const maxVal = getRawRemainingForLine(lineIndex, lineCurrency);
     if (!Number.isFinite(maxVal)) return Infinity;
-    if (lineCurrency !== 'LAK') return Math.floor(maxVal * 100) / 100;
+    if (lineCurrency !== 'LAK') {
+      return cashIntegerOnly && lineMethod === 'CASH'
+        ? Math.floor(maxVal)
+        : Math.floor(maxVal * 100) / 100;
+    }
     return roundCashLak && lineMethod === 'CASH'
       ? roundDownCashLak(maxVal).toNumber()
       : Math.floor(maxVal);
@@ -606,7 +632,11 @@ export function MultiPayment({
   const getExactZeroForLine = (lineIndex: number, lineCurrency: PayCurrency, lineMethod: PayMethod) => {
     const rawVal = getRawRemainingForLine(lineIndex, lineCurrency);
     if (!Number.isFinite(rawVal) || rawVal <= 0) return 0;
-    if (lineCurrency !== 'LAK') return Math.ceil(rawVal * 100 - 1e-9) / 100;
+    if (lineCurrency !== 'LAK') {
+      return cashIntegerOnly && lineMethod === 'CASH'
+        ? Math.ceil(rawVal - 1e-9)
+        : Math.ceil(rawVal * 100 - 1e-9) / 100;
+    }
     return roundCashLak && lineMethod === 'CASH'
       ? roundDownCashLak(rawVal).toNumber()
       : Math.ceil(rawVal - 1e-9);
@@ -621,7 +651,9 @@ export function MultiPayment({
       const maxVal = getMaxForLine(i, curr, line.method);
 
       if (Number.isFinite(n) && n > maxVal) {
-        const capped = curr === 'LAK' ? String(maxVal) : String(Math.round(maxVal * 100) / 100);
+        const capped = isCashIntegerLine(line.method, curr)
+          ? String(maxVal)
+          : String(Math.round(maxVal * 100) / 100);
         set(i, { amount: capped });
         return;
       }
@@ -651,10 +683,23 @@ export function MultiPayment({
       // travelling with the request.
       bankAccountId: nextMethod === 'CASH' ? undefined : line.bankAccountId,
     };
-    if (roundCashLak && nextMethod === 'CASH' && line.currency === 'LAK') {
-      const rawClean = clean(line.amount);
-      if (rawClean !== '' && Number.isFinite(Number(rawClean))) {
-        patch.amount = roundDownCashLak(rawClean).toFixed(0);
+    const rawClean = clean(line.amount);
+    if (rawClean !== '' && Number.isFinite(Number(rawClean))) {
+      let nextNum = Number(rawClean);
+      if (roundCashLak && nextMethod === 'CASH' && line.currency === 'LAK') {
+        nextNum = roundDownCashLak(nextNum).toNumber();
+        patch.amount = String(nextNum);
+      } else if (cashIntegerOnly && nextMethod === 'CASH' && !Number.isInteger(nextNum)) {
+        nextNum = Math.trunc(nextNum);
+        patch.amount = String(nextNum);
+      }
+      if (shouldCapCurrency(line.currency) && hasOwed && numOwed > 0) {
+        const maxVal = getMaxForLine(i, line.currency, nextMethod);
+        if (Number.isFinite(maxVal) && nextNum > maxVal) {
+          patch.amount = isCashIntegerLine(nextMethod, line.currency)
+            ? String(maxVal)
+            : String(Math.round(maxVal * 100) / 100);
+        }
       }
     }
     set(i, patch);
@@ -667,8 +712,9 @@ export function MultiPayment({
       const n = Number(rawClean);
       const maxVal = getMaxForLine(i, nextCurrency, line.method);
       if (Number.isFinite(n) && n > maxVal) {
-        const capped =
-          nextCurrency === 'LAK' ? String(maxVal) : String(Math.round(maxVal * 100) / 100);
+        const capped = isCashIntegerLine(line.method, nextCurrency)
+          ? String(maxVal)
+          : String(Math.round(maxVal * 100) / 100);
         set(i, { currency: nextCurrency, amount: capped });
         return;
       }
@@ -710,9 +756,10 @@ export function MultiPayment({
           const fillTargetVal = lineCapped ? maxVal : exactZeroVal;
           const amountPlaceholder =
             hasOwed && numOwed > 0 && Number.isFinite(fillTargetVal) && fillTargetVal > 0
-              ? formatByCurrency(fillTargetVal, line.currency)
+              ? formatLineTarget(fillTargetVal, line.method, line.currency)
               : '0';
           const showForeignGuide =
+            !hideInputRateHints &&
             hasOwed &&
             numOwed > 0 &&
             !fixedCurrency &&
@@ -720,6 +767,12 @@ export function MultiPayment({
             rate > 0 &&
             Number.isFinite(fillTargetVal) &&
             fillTargetVal > 0;
+          const showInputRateHint =
+            !hideInputRateHints &&
+            !hideEquivalent &&
+            !fixedCurrency &&
+            line.currency !== 'LAK' &&
+            lineAmtNum > 0;
           const availBal = getAvailableForLine(line);
           const lineExceedsAvail = availBal !== null && lineAmtNum > availBal + 0.0001;
           const canFillAll =
@@ -804,7 +857,7 @@ export function MultiPayment({
                       id={`pay-amt-${i}`}
                       aria-label={`ຈຳນວນ ແຖວ ${i + 1}`}
                       className={`input h-9 num font-semibold ${canFillAll ? 'pr-16' : ''}`}
-                      decimals={line.currency === 'LAK' ? 0 : 2}
+                      decimals={isCashIntegerLine(line.method, line.currency) ? 0 : 2}
                       placeholder={amountPlaceholder}
                       value={line.amount}
                       onValueChange={(v) => handleAmountChange(i, v)}
@@ -824,18 +877,18 @@ export function MultiPayment({
 
                 {(showForeignGuide ||
                   (isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH')) ||
-                  (!hideEquivalent && !fixedCurrency && line.currency !== 'LAK' && lineAmtNum > 0)) && (
+                  showInputRateHint) && (
                   <div className="space-y-0.5 text-[11px]">
                     {showForeignGuide && (
                       <div className="flex items-center justify-between gap-2 text-gold">
                         <span>ໃຫ້ຍອດຂາດເປັນ 0</span>
                         <span className="num font-semibold">
-                          ≈ {formatByCurrency(fillTargetVal, line.currency)} {line.currency}
+                          ≈ {formatLineTarget(fillTargetVal, line.method, line.currency)} {line.currency}
                         </span>
                       </div>
                     )}
                     {((isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH')) ||
-                      (!hideEquivalent && !fixedCurrency && line.currency !== 'LAK' && lineAmtNum > 0)) && (
+                      showInputRateHint) && (
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                         {isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH') ? (
                           <span className={`num ${lineExceedsAvail ? 'font-medium text-danger' : 'text-muted'}`}>
@@ -846,7 +899,7 @@ export function MultiPayment({
                               : 'ບັນຊີຄົງເຫຼືອ'}: {formatByCurrency(availBal, line.currency)} {line.currency}
                           </span>
                         ) : <span />}
-                        {!hideEquivalent && !fixedCurrency && line.currency !== 'LAK' && lineAmtNum > 0 && (
+                        {showInputRateHint && (
                           <span className="num text-muted">
                             {rate > 0 ? `× ${formatRate(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
                           </span>
@@ -923,16 +976,15 @@ export function MultiPayment({
                       className="text-xs text-[var(--gold)] hover:underline"
                       onClick={() => handleAmountChange(i, String(fillTargetVal))}
                     >
-                      ໃສ່ທັງໝົດ ({formatByCurrency(fillTargetVal, line.currency)})
+                      ໃສ່ທັງໝົດ ({formatLineTarget(fillTargetVal, line.method, line.currency)})
                     </button>
                   )}
                 </div>
-                {/* ຕົວຂັ້ນຫຼັກພັນ ແລະ ຈຸດທົດສະນິຍົມຕາມສະກຸນເງິນ: ກີບບໍ່ມີອັດຕາ
-                    ຍ່ອຍ, ສ່ວນ THB/USD ມີ 2 ຕຳແໜ່ງ. */}
+                {/* ຕົວຂັ້ນຫຼັກພັນ ແລະ ຈຸດທົດສະນິຍົມຕາມສະກຸນເງິນ: ກີບ (ຫຼື ເງິນສົດເມື່ອ cashIntegerOnly) ບໍ່ມີທົດສະນິຍົມ. */}
                 <NumberInput
                   id={`pay-amt-${i}`}
                   className="input num"
-                  decimals={line.currency === 'LAK' ? 0 : 2}
+                  decimals={isCashIntegerLine(line.method, line.currency) ? 0 : 2}
                   placeholder={amountPlaceholder}
                   value={line.amount}
                   onValueChange={(v) => handleAmountChange(i, v)}
@@ -940,12 +992,12 @@ export function MultiPayment({
                 />
                 {showForeignGuide && (
                   <div className="num mt-1 text-xs text-gold">
-                    ໃຫ້ຍອດຂາດເປັນ 0 ≈ {formatByCurrency(fillTargetVal, line.currency)} {line.currency}
+                    ໃຫ້ຍອດຂາດເປັນ 0 ≈ {formatLineTarget(fillTargetVal, line.method, line.currency)} {line.currency}
                   </div>
                 )}
                 {lineCapped && hasOwed && Number.isFinite(maxVal) && maxVal > 0 && (
                   <div className="num mt-1 text-xs text-muted">
-                    ສູງສຸດ: {formatByCurrency(maxVal, line.currency)} {line.currency}
+                    ສູງສຸດ: {formatLineTarget(maxVal, line.method, line.currency)} {line.currency}
                   </div>
                 )}
                 {isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH') && (
@@ -957,7 +1009,7 @@ export function MultiPayment({
                       : 'ບັນຊີຄົງເຫຼືອ'}: {formatByCurrency(availBal, line.currency)} {line.currency}
                   </div>
                 )}
-                {!hideEquivalent && !fixedCurrency && line.currency !== 'LAK' && lineAmtNum > 0 && (
+                {showInputRateHint && (
                   <div className="num mt-1 text-xs text-muted">
                     {rate > 0 ? `× ${formatRate(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
                   </div>

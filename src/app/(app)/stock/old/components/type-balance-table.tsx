@@ -389,7 +389,7 @@ export function TypeBalanceTable({
         {filteredBalances.length > 0 && (
           <p className="num font-medium text-fg">
             ສະແດງ {formatInt(filteredBalances.length)} ປະເພດ ·{' '}
-            <span className="text-[var(--gold)]">{formatGrams(summary.totalWeight)} g</span> (
+            <span className="text-[var(--gold)]">{formatGrams(summary.totalWeight, 2)} g</span> (
             {gramsToBaht(summary.totalWeight)} ບາດ) · {formatLak(summary.totalCost)} LAK
           </p>
         )}

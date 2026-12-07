@@ -9,18 +9,22 @@ export function StatCard({
   value,
   sub,
   accent = false,
+  danger = false,
 }: {
   label: string;
   value: string;
   sub?: string;
   /** Gold value text instead of the default strong foreground. */
   accent?: boolean;
+  /** Red value text for negative / deficit metrics. */
+  danger?: boolean;
 }) {
   const [main, rest] = value.includes(' / ') ? value.split(/ \/ (.*)/s) : [value, null];
   const isLong = main.length >= 13;
   const sizeClass = isLong
     ? 'text-[18px] sm:text-[20px] xl:text-[22px]'
     : 'text-[20px] sm:text-[22px] xl:text-[26px]';
+  const valueTone = danger ? 'text-danger' : accent ? 'text-gold' : 'text-fg-strong';
   return (
     <div data-fade className="card relative min-w-0 p-5">
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -29,9 +33,7 @@ export function StatCard({
       <div className="section-label relative">{label}</div>
       <div
         title={value}
-        className={`num relative mt-2 whitespace-nowrap font-semibold leading-snug ${sizeClass} ${
-          accent ? 'text-gold' : 'text-fg-strong'
-        }`}
+        className={`num relative mt-2 whitespace-nowrap font-semibold leading-snug ${sizeClass} ${valueTone}`}
       >
         {main}
         {rest !== null && rest !== undefined && (

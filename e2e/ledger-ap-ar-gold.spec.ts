@@ -11,11 +11,11 @@ const CORS = {
   'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
 };
 
-test.describe('AP/AR (GOLD) — Supplier Dashboard & History Time Filter', () => {
+test.describe('AP/AR (GOLD) — Supplier Dashboard & 2-Decimal Weight Display', () => {
   for (const side of ['AP', 'AR'] as const) {
     const routePath = side === 'AP' ? '/ledger/ap-gold' : '/ledger/ar-gold';
 
-    test(`${side}: renders supplier current(g) dashboard, filters by supplier card & sends time filter params`, async ({
+    test(`${side}: renders 2-decimal weights/baht across summary, supplier cards & history, and filters history`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -101,11 +101,25 @@ test.describe('AP/AR (GOLD) — Supplier Dashboard & History Time Filter', () =>
       });
       await expect(dashboard).toBeVisible();
       await expect(dashboard.getByText('2 ແຫຼ່ງ')).toBeVisible();
-      await expect(dashboard.getByText('ລວມ 45 g · 3 ບາດ')).toBeVisible();
+      await expect(dashboard.getByText('ລວມ 45.00 g · 3.00 ບາດ')).toBeVisible();
 
       const easyCard = dashboard.getByRole('button', { name: /EASY/ });
       await expect(easyCard).toBeVisible();
-      await expect(easyCard.getByText('30 g')).toBeVisible();
+      await expect(easyCard.getByText('10.00', { exact: true })).toBeVisible();
+      await expect(easyCard.getByText('25.00', { exact: true })).toBeVisible();
+      await expect(easyCard.getByText('5.00', { exact: true })).toBeVisible();
+      await expect(easyCard.getByText('30.00 g')).toBeVisible();
+      await expect(easyCard.getByText('2.00 ບາດ')).toBeVisible();
+
+      // Summary table shows 2-decimal weights and baht
+      const summaryRegion = page.getByRole('region', { name: `ຍອດລວມ ${side} (GOLD)` });
+      await expect(summaryRegion.getByText(side === 'AP' ? '2.00' : '3.00', { exact: true })).toBeVisible();
+
+      // History table shows 2-decimal goldInG / goldOutG / weightG
+      const historyRegion = page.getByRole('region', { name: 'ປະຫວັດ AP-AR (GOLD)' });
+      await expect(historyRegion.getByText('15.00', { exact: true })).toBeVisible();
+      await expect(historyRegion.getByText('0.00', { exact: true })).toBeVisible();
+      await expect(historyRegion.getByText('30.00', { exact: true })).toBeVisible();
 
       // Clicking a supplier card filters history by partnerId
       await easyCard.click();
@@ -114,15 +128,10 @@ test.describe('AP/AR (GOLD) — Supplier Dashboard & History Time Filter', () =>
         .poll(() => historyRequests.some((q) => q.includes('partnerId=p-easy')))
         .toBe(true);
 
-      // Task 2: Time filter in Table History sends start_time & end_time params
-      await page.getByRole('button', { name: /ທຸກເວລາ/ }).click();
-      await page.getByRole('button', { name: 'ເຊົ້າ 08:00–12:00' }).click();
+      // Search box sends search param
+      await page.getByLabel('ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ໝາຍເຫດ').fill('EASY');
       await expect
-        .poll(() =>
-          historyRequests.some(
-            (q) => q.includes('start_time=08%3A00') && q.includes('end_time=12%3A00'),
-          ),
-        )
+        .poll(() => historyRequests.some((q) => q.includes('search=EASY')))
         .toBe(true);
 
       // Contrast + Axe check

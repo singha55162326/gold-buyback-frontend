@@ -22,7 +22,7 @@ import { PrintSheet } from '@/components/print-sheet';
 import { useRealtimeInvalidate } from '@/lib/realtime';
 
 interface GoldType { id: string; code: string; nameLo: string }
-interface GoldItem { id: string; nameLo: string }
+interface GoldItem { id: string; code?: string; nameLo: string }
 interface BankAccount { id: string; code: string; nameLo: string }
 interface Shift { id: string; status: 'OPEN' | 'PENDING_APPROVAL' | 'CLOSED' | 'REJECTED' }
 
@@ -170,19 +170,6 @@ const BUYBACK_SOURCE_FILTER_OPTIONS: FilterOption<'' | 'KPV' | 'OTHER_SHOP'>[] =
   { value: 'OTHER_SHOP', labelLo: 'ຄຳຮ້ານອື່ນ (ຄຳຕົ້ມ)', dotColor: 'var(--warning-dot)' },
 ];
 
-/** ສະຫຼຸບຊ່ອງທາງການຈ່າຍແບບກະທັດຮັດສຳລັບຕາຕະລາງປະຫວັດ. */
-function summarizeBuybackPayments(payments: BuybackPayment[] | undefined): string {
-  if (!payments || payments.length === 0) return 'ຍັງບໍ່ລະບຸ';
-  if (payments.length === 1) {
-    const leg = payments[0];
-    const methodLabel = METHOD_LABEL[leg.method] ?? leg.method;
-    const bankLabel = leg.bankAccount?.nameLo ? ` · ${leg.bankAccount.nameLo}` : '';
-    return `${methodLabel}${bankLabel} (${leg.currency})`;
-  }
-  const currencies = Array.from(new Set(payments.map((p) => p.currency))).join(', ');
-  return `${payments.length} ຊ່ອງທາງ (${currencies})`;
-}
-
 const REALTIME_KEYS = ['buyback', 'cash', 'notifications'] as const;
 
 const isLineReady = (l: FormLine, isBoiled: boolean) => {
@@ -193,6 +180,16 @@ const isLineReady = (l: FormLine, isBoiled: boolean) => {
   }
   return true;
 };
+
+/** ຄຳຮ້ານ KPV ປະເພດຄຳດີ (GOOD) ຫຼື ຄຳຫຍຸບ (HUMP) ຕ້ອງລະບຸລາຍການສິນຄ້າກ່ອນບັນທຶກ. */
+const requiresGoldItem = (goldTypeCode: string | undefined, isBoiled: boolean) =>
+  !isBoiled && (goldTypeCode === 'GOOD' || goldTypeCode === 'HUMP');
+
+const isLineSubmittable = (
+  l: FormLine,
+  isBoiled: boolean,
+  goldTypeCode: string | undefined,
+) => isLineReady(l, isBoiled) && (!requiresGoldItem(goldTypeCode, isBoiled) || Boolean(l.goldItemId.trim()));
 
 /**
  * TOR §5.1 — Buyback (ການຊື້ຄຳຄືນ).
@@ -261,6 +258,11 @@ export default function BuybackPage() {
     queryKey: ['catalog', 'gold-items'],
     queryFn: () => api.get<GoldItem[]>('/catalog/gold-items'),
   });
+  // ຄຳດີ (GOOD) ຫຼື ຄຳຫຍຸບ (HUMP) ບໍ່ໃຫ້ເລືອກ "ຄຳແທ່ງ" ໃນຊ່ອງລາຍການສິນຄ້າ.
+  const jewelryGoldItems = useMemo(
+    () => goldItems.filter((item) => item.code !== 'GOLD_BAR'),
+    [goldItems],
+  );
   const { data: rates } = useQuery({
     queryKey: ['rates', 'current'],
     queryFn: () => api.get<Rates>('/rates/current'),
@@ -444,12 +446,15 @@ export default function BuybackPage() {
     setShowForm(true);
   };
 
+  const goldTypeCodeOf = (goldTypeId: string) =>
+    goldTypes.find((t) => t.id === goldTypeId)?.code;
+
   /** ແຖວທີ່ພ້ອມຄິດລາຄາ preview ພ້ອມ mapping ກັບ index ໃນຟອມ. */
   const readyEntries = lines
     .map((l, idx) => ({ l, idx }))
     .filter(({ l }) => isLineReady(l, isBoiled));
   const readyLines = readyEntries.map(({ l }) => {
-    const isBarLine = goldTypes.find((t) => t.id === l.goldTypeId)?.code === 'BAR';
+    const isBarLine = goldTypeCodeOf(l.goldTypeId) === 'BAR';
     return {
       goldTypeId: l.goldTypeId,
       goldItemId: isBarLine ? undefined : l.goldItemId || undefined,
@@ -461,7 +466,10 @@ export default function BuybackPage() {
   const previewIndexByFormLine = new Map<number, number>(
     readyEntries.map((entry, previewIdx) => [entry.idx, previewIdx]),
   );
-  const allLinesValid = lines.length > 0 && lines.every((l) => isLineReady(l, isBoiled));
+  const submittableCount = lines.filter((l) =>
+    isLineSubmittable(l, isBoiled, goldTypeCodeOf(l.goldTypeId)),
+  ).length;
+  const allLinesValid = lines.length > 0 && submittableCount === lines.length;
   const linesKey = JSON.stringify(readyLines);
 
   /* Re-price whenever the inputs change. */
@@ -698,7 +706,7 @@ export default function BuybackPage() {
               <ReadinessPill ok={phoneValid} label={`ເບີໂທ ${phone.length}/8`} />
               <ReadinessPill
                 ok={allLinesValid && Boolean(preview && Number(preview.payableAmount) > 0)}
-                label={`ຄຳ ${readyLines.length}/${lines.length} ແຖວ`}
+                label={`ຄຳ ${submittableCount}/${lines.length} ແຖວ`}
               />
               <ReadinessPill ok={paymentReady} label="ການຈ່າຍເງິນ" />
             </div>
@@ -712,7 +720,10 @@ export default function BuybackPage() {
                 className="btn-primary min-w-[190px] cursor-pointer"
                 aria-describedby={error ? 'buyback-error-modal' : undefined}
                 disabled={!canSave || saveMutation.isPending}
-                onClick={() => saveMutation.mutate()}
+                onClick={() => {
+                  if (!canSave) return;
+                  saveMutation.mutate();
+                }}
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M20 6L9 17l-5-5" />
@@ -898,9 +909,12 @@ export default function BuybackPage() {
                   const lineReady = isLineReady(line, isBoiled);
                   const pIdx = previewIndexByFormLine.get(i);
                   const linePreview = pIdx !== undefined ? preview?.lines?.[pIdx] : undefined;
-                  const lineTypeCode = goldTypes.find((t) => t.id === line.goldTypeId)?.code;
+                  const lineTypeCode = goldTypeCodeOf(line.goldTypeId);
                   const isHump = !isBoiled && lineTypeCode === 'HUMP';
                   const isBar = lineTypeCode === 'BAR';
+                  const needsGoldItem = requiresGoldItem(lineTypeCode, isBoiled);
+                  const missingGoldItem = needsGoldItem && !line.goldItemId.trim();
+                  const lineSubmittable = lineReady && !missingGoldItem;
                   const weightNum = Number(line.weightG);
                   const bahtText = weightNum > 0 ? gramsToBaht(line.weightG) : null;
 
@@ -908,14 +922,18 @@ export default function BuybackPage() {
                     <div
                       key={i}
                       className={`recessed rounded-2xl p-3.5 transition-colors duration-150 ${
-                        lineReady ? 'border-[var(--border-hover)]' : ''
+                        lineSubmittable ? 'border-[var(--border-hover)]' : ''
                       }`}
                     >
                       <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--row-line)] pb-2">
                         <div className="flex items-center gap-2">
                           <span className="badge bg-[var(--gold-tint)] font-bold text-gold">#{i + 1}</span>
-                          <span className={lineReady ? 'status-success' : 'status-warning'}>
-                            {lineReady ? 'ພ້ອມຄຳນວນ' : 'ປ້ອນນ້ຳໜັກ'}
+                          <span className={lineSubmittable ? 'status-success' : 'status-warning'}>
+                            {!lineReady
+                              ? 'ປ້ອນນ້ຳໜັກ'
+                              : missingGoldItem
+                              ? 'ເລືອກລາຍການສິນຄ້າ'
+                              : 'ພ້ອມຄຳນວນ'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -946,9 +964,14 @@ export default function BuybackPage() {
                             onChange={(e) => {
                               const nextTypeId = e.target.value;
                               const nextCode = goldTypes.find((t) => t.id === nextTypeId)?.code;
+                              const currentItemIsBar =
+                                goldItems.find((item) => item.id === line.goldItemId)?.code === 'GOLD_BAR';
                               setLine(i, {
                                 goldTypeId: nextTypeId,
-                                ...(nextCode === 'BAR' ? { goldItemId: '' } : {}),
+                                ...(nextCode === 'BAR' ||
+                                ((nextCode === 'GOOD' || nextCode === 'HUMP') && currentItemIsBar)
+                                  ? { goldItemId: '' }
+                                  : {}),
                               });
                             }}
                           >
@@ -962,17 +985,38 @@ export default function BuybackPage() {
                         </div>
 
                         <div>
-                          <label className="label text-xs" htmlFor={`line-item-${i}`}>ລາຍການສິນຄ້າ</label>
+                          <label className="label text-xs" htmlFor={`line-item-${i}`}>
+                            ລາຍການສິນຄ້າ
+                            {needsGoldItem && (
+                              <span className="ml-1 text-danger" aria-hidden="true">*</span>
+                            )}
+                          </label>
                           <GoldItemIdCombobox
                             id={`line-item-${i}`}
                             value={isBar ? '' : line.goldItemId}
-                            options={goldItems}
+                            options={
+                              !isBoiled && (lineTypeCode === 'GOOD' || lineTypeCode === 'HUMP')
+                                ? jewelryGoldItems
+                                : goldItems
+                            }
                             loading={goldItemsLoading}
                             disabled={isBar}
-                            placeholder={isBar ? '— ບໍ່ຕ້ອງເລືອກ —' : undefined}
+                            placeholder={
+                              isBar
+                                ? '— ບໍ່ຕ້ອງເລືອກ —'
+                                : needsGoldItem
+                                ? '— ເລືອກລາຍການສິນຄ້າ —'
+                                : undefined
+                            }
+                            className={missingGoldItem ? '!border-[var(--warning-border)]' : undefined}
                             showIcon={false}
                             onSelect={(nextId) => setLine(i, { goldItemId: nextId })}
                           />
+                          {missingGoldItem && (
+                            <p className="mt-1 text-[11px] font-medium text-warning">
+                              ກະລຸນາເລືອກລາຍການສິນຄ້າ
+                            </p>
+                          )}
                         </div>
                       </div>
 
@@ -1136,6 +1180,7 @@ export default function BuybackPage() {
                   preventOverpay
                   settlementMode="always-500"
                   cashSource="wallet"
+                  cashIntegerOnly
                   skipFundsCheck
                   headerSlot={
                     <div className="flex items-center gap-2">
@@ -1216,20 +1261,21 @@ export default function BuybackPage() {
           <table className="table">
             <thead>
               <tr>
-                <th>ລະຫັດ / ວັນທີ</th>
+                <th>ລະຫັດ</th>
                 <th>ເບີໂທ</th>
                 <th>ແຫຼ່ງຄຳ / ປະເພດຄຳ</th>
-                <th className="text-right">ນ້ຳໜັກ / ຈຳນວນ</th>
+                <th className="text-right">ນ້ຳໜັກ (g) / ຈຳນວນ</th>
                 <th className="text-right">ຍອດຕ້ອງຈ່າຍ (LAK)</th>
                 <th className="text-right">ຄ້າງຈ່າຍ (LAK)</th>
                 <th>ສະຖານະ</th>
                 <th>ຜູ້ບັນທຶກ</th>
+                <th>ວັນທີ</th>
                 <th className="text-right">ຈັດການ</th>
               </tr>
             </thead>
             <tbody>
               <TableStateRow
-                colSpan={9}
+                colSpan={10}
                 isLoading={history.isLoading}
                 isError={rowsFailed}
                 error={rowsError}
@@ -1245,8 +1291,6 @@ export default function BuybackPage() {
                 const canAct = canManageRow(row);
                 const hasOutstanding = Number(row.outstandingAmount) > 0;
                 const extraLineCount = (row.lines?.length ?? 0) > 1 ? row.lines!.length - 1 : 0;
-                const bahtText = gramsToBaht(row.weightG);
-                const paymentSummary = summarizeBuybackPayments(row.payments);
                 const showUpdatedBy = Boolean(row.updatedBy && row.updatedBy !== row.createdBy);
                 const rowCreatedDay = localDateString(row.createdAt);
                 const isCarryOver = Boolean(
@@ -1261,14 +1305,6 @@ export default function BuybackPage() {
                       {extraLineCount > 0 && (
                         <span className="rounded-full border border-line bg-recessed px-1.5 py-0.5 text-[10px] font-medium text-muted">
                           {row.lines!.length} ລາຍການ
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                      <span className="num text-[11px] text-muted">{formatDateTime(row.createdAt)}</span>
-                      {isCarryOver && (
-                        <span className="status-warning text-[10px] px-1.5 py-0" title="ລາຍການຄ້າງຈາກມື້ກ່ອນໜ້າ">
-                          ຄ້າງຂ້າມມື້
                         </span>
                       )}
                     </div>
@@ -1293,9 +1329,6 @@ export default function BuybackPage() {
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-fg">
                       <span className="font-medium">{row.goldType.nameLo}</span>
-                      {extraLineCount === 0 && row.goldItem?.nameLo && (
-                        <span className="text-muted">· {row.goldItem.nameLo}</span>
-                      )}
                       {extraLineCount > 0 && (
                         <span className="text-[11px] text-muted">+{extraLineCount} ອື່ນໆ</span>
                       )}
@@ -1304,12 +1337,11 @@ export default function BuybackPage() {
                   <td className="text-right">
                     <div className="num font-semibold text-fg-strong">{formatWeight(row.weightG)} g</div>
                     <div className="num mt-0.5 text-[11px] text-muted">
-                      {bahtText} ບາດ · {row.quantity} ຊິ້ນ
+                      {row.quantity} ຊິ້ນ
                     </div>
                   </td>
-                  <td className="text-right">
-                    <div className="num font-semibold text-fg-strong">{formatLak(row.payableAmount)}</div>
-                    <div className="mt-0.5 text-[11px] text-muted">{paymentSummary}</div>
+                  <td className="num text-right font-semibold text-fg-strong">
+                    {formatLak(row.payableAmount)}
                   </td>
                   <td className="text-right">
                     {hasOutstanding ? (
@@ -1330,6 +1362,16 @@ export default function BuybackPage() {
                     {showUpdatedBy && (
                       <div className="mt-0.5 text-[11px] text-muted">ແກ້ໄຂ: {row.updatedBy}</div>
                     )}
+                  </td>
+                  <td>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="num whitespace-nowrap text-xs font-medium text-fg">{formatDateTime(row.createdAt)}</span>
+                      {isCarryOver && (
+                        <span className="status-warning text-[10px] px-1.5 py-0" title="ລາຍການຄ້າງຈາກມື້ກ່ອນໜ້າ">
+                          ຄ້າງຂ້າມມື້
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="text-right">
                     <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
@@ -1832,6 +1874,7 @@ export default function BuybackPage() {
               preventOverpay
               settlementMode="always-500"
               cashSource="wallet"
+              cashIntegerOnly
               labelLo="ຊຳລະເພີ່ມ — ສົດ / ໂອນ"
             />
           </div>

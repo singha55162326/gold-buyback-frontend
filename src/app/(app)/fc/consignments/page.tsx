@@ -30,6 +30,7 @@ interface Row {
   billId: string;
   customerName: string;
   staffName: string;
+  staffPosition?: string | null;
   totalWeightG: string;
   totalQuantity: number;
   status: 'HELD' | 'RETURNED';
@@ -131,6 +132,13 @@ export default function ConsignmentsPage() {
     staleTime: 5 * 60 * 1000,
   });
   const employees = employeesQ.data ?? [];
+
+  const viewingStaffPosition = useMemo(() => {
+    if (!viewingRow) return null;
+    if (viewingRow.staffPosition !== undefined) return viewingRow.staffPosition;
+    const key = viewingRow.staffName.trim().toLowerCase();
+    return employees.find((e) => e.fullName.trim().toLowerCase() === key)?.position ?? null;
+  }, [viewingRow, employees]);
 
   const suggestedItemNames = useMemo(() => {
     const fromApi = (goldItemsQ.data ?? []).map((i) => i.nameLo.trim()).filter(Boolean);
@@ -290,7 +298,6 @@ export default function ConsignmentsPage() {
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            ສ້າງລາຍການຝາກ
             ສ້າງລາຍການຝາກ
           </button>
         }
@@ -1118,9 +1125,14 @@ export default function ConsignmentsPage() {
                 <div className="font-semibold text-muted uppercase text-[11px] tracking-wider mb-1">
                   ຂໍ້ມູນເຈົ້າໜ້າທີ່ & ເວລາ
                 </div>
-                <div className="flex items-center justify-between py-1 border-b border-line/60">
-                  <span className="text-muted">ພະນັກງານຮັບຝາກ:</span>
-                  <span className="font-medium text-foreground">{viewingRow.staffName}</span>
+                <div className="flex items-start justify-between gap-3 py-1 border-b border-line/60">
+                  <span className="text-muted shrink-0">ພະນັກງານຮັບຝາກ:</span>
+                  <div className="text-right">
+                    <div className="font-medium text-foreground">{viewingRow.staffName}</div>
+                    {viewingStaffPosition && (
+                      <div className="mt-0.5 text-[11px] text-muted">{viewingStaffPosition}</div>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-line/60">
                   <span className="text-muted">ຜູ້ບັນທຶກລະບົບ:</span>

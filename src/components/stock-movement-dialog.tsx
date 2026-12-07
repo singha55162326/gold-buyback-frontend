@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { dec, expectedReturnWeight, GRAMS_PER_BAHT, type Decimal } from '@kpv/domain';
+import { dec, Decimal, expectedReturnWeight, GRAMS_PER_BAHT } from '@kpv/domain';
 import { api, ApiError } from '@/lib/api';
 import { formatGrams, formatLak, formatWeight } from '@/lib/format';
 import { Dialog } from './dialog';
@@ -288,7 +288,7 @@ export function StockMovementDialog({
         return /^\d+(\.\d+)?$/.test(w) ? sum.plus(dec(w)) : sum;
       }, dec(0));
       const rem = available.minus(otherUsed);
-      return rem.gt(0) ? rem : dec(0);
+      return rem.gt(0) ? rem.toDecimalPlaces(2, Decimal.ROUND_DOWN) : dec(0);
     }
     if (isTransferOld) {
       const typeId = targetId ?? goldTypeId;
@@ -301,7 +301,7 @@ export function StockMovementDialog({
       }, dec(0));
       const rem = available.minus(otherUsed);
       const rowQty = qty(currentLines[rowIndex]?.quantity ?? '1');
-      return rem.gt(0) ? rem.div(rowQty).toDecimalPlaces(4) : dec(0);
+      return rem.gt(0) ? rem.div(rowQty).toDecimalPlaces(2, Decimal.ROUND_DOWN) : dec(0);
     }
     if (isNewOut || isTransferNew) {
       const skuId = targetId ?? currentLines[rowIndex]?.goldSkuId ?? '';
@@ -617,7 +617,7 @@ export function StockMovementDialog({
                       const w = l.weightG.trim();
                       if (!/^\d+(\.\d+)?$/.test(w)) return l;
                       const q = qty(l.quantity);
-                      const maxUnit = remaining.gt(0) ? remaining.div(q).toDecimalPlaces(4) : dec(0);
+                      const maxUnit = remaining.gt(0) ? remaining.div(q).toDecimalPlaces(2, Decimal.ROUND_DOWN) : dec(0);
                       const clampedUnit = dec(w).gt(maxUnit) ? maxUnit : dec(w);
                       const nextRem = remaining.minus(clampedUnit.mul(q));
                       remaining = nextRem.gt(0) ? nextRem : dec(0);
@@ -746,7 +746,9 @@ export function StockMovementDialog({
                         setLine(i, { goldSkuId: '' });
                         return;
                       }
-                      let nextWeight = String(Number(sku.weightG));
+                      let nextWeight = isTransferOld
+                        ? dec(sku.weightG).toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed()
+                        : String(Number(sku.weightG));
                       if (isNewOut || isTransferNew) {
                         const maxForSku = getMaxWeightForLine(i, sku.id);
                         if (maxForSku !== null && dec(nextWeight).gt(maxForSku)) {
@@ -818,7 +820,7 @@ export function StockMovementDialog({
                   <NumberInput
                     className="input num"
                     aria-label="weight_g"
-                    decimals={isOldIn ? 2 : 4}
+                    decimals={scope === 'OLD' ? 2 : 4}
                     max={maxLineWeightStr}
                     placeholder={
                       maxLineWeight !== null

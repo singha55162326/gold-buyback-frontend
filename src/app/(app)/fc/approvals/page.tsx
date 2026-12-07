@@ -198,7 +198,7 @@ export default function FcApprovalsPage() {
     <div className="space-y-6">
       <PageHead
         title={activeTab === 'QUEUE' ? 'ອະນຸມັດ ເບີກ/ມອບ & ປິດກະ' : 'ປະຫວັດ Approve (FC)'}
-        subtitle="ເງິນຈະເຄື່ອນໄຫວຕໍ່ເມື່ອ payment ກົດຢືນຢັນຮັບເງິນ ຫຼັງຈາກ Approve ແລ້ວ (TOR §6)"
+        subtitle="ເບີກເງິນ (+) ເຄື່ອນໄຫວເມື່ອ Payment ຢືນຢັນຮັບເງິນ · ມອບເງິນ (−) ແລະ ປິດກະ ສຳເລັດທັນທີເມື່ອ Approve (TOR §6)"
         actions={
           <div className="seg" role="tablist" aria-label="ມຸມມອງການ Approve FC">
             <button

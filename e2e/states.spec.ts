@@ -157,21 +157,27 @@ for (const theme of THEMES) {
     await payAmt.fill('40000000');
     await expect(payAmt).toHaveValue('36,200,000');
 
-    // Switch to USD (buyback rate 22,300 in mock) -> guideline shows 1,623.32 USD (shortfall = 0)
+    // Switch to USD while CASH -> integer only (buyback rate 22,300 in mock) -> guideline shows 1,623 USD
     await payAmt.fill('');
     await dialog.locator('#pay-cur-0').selectOption('USD');
-    await expect(payAmt).toHaveAttribute('placeholder', '1,623.32');
+    await expect(payAmt).toHaveAttribute('placeholder', '1,623');
     await expect(dialog.getByText('ໃຫ້ຍອດຂາດເປັນ 0')).toBeVisible();
-    await expect(dialog.getByText('≈ 1,623.32 USD')).toBeVisible();
+    await expect(dialog.getByText('≈ 1,623 USD')).toBeVisible();
+    await payAmt.fill('100.75');
+    await expect(payAmt).toHaveValue('100');
 
-    // THB (buyback rate 640 in mock) -> guideline shows 56,562.50 THB, allows overpay & calculates CHANGE (LAK ONLY)
+    // THB while CASH -> integer only (56,562 THB); switch to BANK -> allows 2 decimals (56,562.50 THB)
+    await payAmt.fill('');
     await dialog.locator('#pay-cur-0').selectOption('THB');
+    await expect(payAmt).toHaveAttribute('placeholder', '56,562');
+    await expect(dialog.getByText('≈ 56,562 THB')).toBeVisible();
+    await dialog.locator('#pay-method-0').selectOption('BANK');
     await expect(payAmt).toHaveAttribute('placeholder', '56,562.50');
     await expect(dialog.getByText('≈ 56,562.50 THB')).toBeVisible();
     await payAmt.fill('60000');
-    await expect(payAmt).toHaveValue('60,000');
-    await expect(dialog.getByText('CHANGE (LAK ONLY)')).toBeVisible();
-    await expect(dialog.getByText('ເງິນທອນ 2,200,000 LAK')).toBeVisible();
+    await expect(payAmt).toHaveValue('56,562.5');
+    await dialog.locator('#pay-method-0').selectOption('CASH');
+    await expect(payAmt).toHaveValue('56,562');
     await check(page, 'buyback payment foreign change');
   });
 
@@ -484,7 +490,7 @@ for (const theme of THEMES) {
       });
     });
     await page.locator('#lak').fill('1000');
-    await page.getByRole('button', { name: /ສົ່ງຄຳຮ້ອງ/ }).click();
+    await page.getByRole('button', { name: /ຢືນຢັນການ/ }).click();
     const notice = page.locator('#wallet-error');
     await expect(notice).toBeVisible();
     await expect(notice).toHaveText('ຍອດເງິນບໍ່ພຽງພໍ ສຳລັບການເບີກ');

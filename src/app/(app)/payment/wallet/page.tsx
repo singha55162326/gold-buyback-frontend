@@ -81,8 +81,8 @@ function isToday(val: string | Date | null | undefined): boolean {
 /**
  * TOR §4.1 — ກະເປົ໋າເງິນສົດ (To Day).
  *
- * ເງິນຈະເຄື່ອນໄຫວຕອນ 'Completed' ເທົ່ານັ້ນ: ສ້າງລາຍການ → FC Approve →
- * payment ກົດຢືນຢັນຮັບ/ມອບເງິນຕົວຈິງ.
+ * - ເບີກເງິນ (+): ສ້າງລາຍການ → FC Approve → Payment ກົດຢືນຢັນຮັບເງິນ (Completed)
+ * - ມອບເງິນ (−): ສ້າງລາຍການ → FC Approve → ສຳເລັດ (Completed) ທັນທີ
  */
 export default function WalletPage() {
   const queryClient = useQueryClient();
@@ -276,7 +276,7 @@ export default function WalletPage() {
     <div className="space-y-6">
       <PageHead
         title="ກະເປົ໋າເງິນສົດ (To Day)"
-        subtitle="ເບີກເງິນ (+) / ມອບເງິນ (−) — ເງິນເຄື່ອນໄຫວຕອນກົດ Completed ເທົ່ານັ້ນ (TOR §4.1)"
+        subtitle="ເບີກເງິນ (+) ຕ້ອງຢືນຢັນຮັບເງິນຫຼັງ FC Approve · ມອບເງິນ (−) ສຳເລັດທັນທີເມື່ອ FC Approve (TOR §4.1)"
       />
       {balancesFailed && <QueryErrorNotice error={balancesError} onRetry={() => void refetchBalances()} />}
 
@@ -290,7 +290,7 @@ export default function WalletPage() {
 
       {pendingApprovedCount > 0 && (
         <div data-fade className="notice status-info">
-          ມີ <strong>{pendingApprovedCount}</strong> ລາຍການເບີກ/ມອບເງິນທີ່ໄດ້ຮັບການອະນຸມັດແລ້ວ — ກະລຸນາກົດປຸ່ມ <strong>"ຢືນຢັນ Completed"</strong> ຢູ່ຕາຕະລາງດ້ານລຸ່ມ ເພື່ອໃຫ້ຍອດເງິນເຄື່ອນໄຫວເຂົ້າ/ອອກກະເປົ໋າຕົວຈິງ
+          ມີ <strong>{pendingApprovedCount}</strong> ລາຍການເບີກເງິນທີ່ໄດ້ຮັບການອະນຸມັດແລ້ວ — ກະລຸນາກົດປຸ່ມ <strong>"ຢືນຢັນຮັບເງິນ"</strong> ຢູ່ຕາຕະລາງດ້ານລຸ່ມ ເພື່ອໃຫ້ຍອດເງິນເຂົ້າກະເປົ໋າຕົວຈິງ
         </div>
       )}
 
@@ -356,7 +356,9 @@ export default function WalletPage() {
               ? 'ຍອດເງິນບໍ່ພໍສຳລັບມອບເງິນ'
               : create.isPending
               ? 'ກຳລັງສົ່ງ...'
-              : `ສົ່ງຄຳຮ້ອງ${direction === 'WITHDRAW' ? 'ເບີກເງິນ' : 'ມອບເງິນ'}`}
+              : direction === 'WITHDRAW'
+              ? 'ຢືນຢັນການເບີກເງິນ'
+              : 'ຢືນຢັນການມອບເງິນ'}
           </button>
         </div>
       </div>
@@ -414,7 +416,11 @@ export default function WalletPage() {
                         canComplete ? (
                           <button className="btn-primary"
                             onClick={() => complete.mutate(row.id)} disabled={isThisCompleting}>
-                            {isThisCompleting ? 'ກຳລັງຢືນຢັນ...' : 'ຢືນຢັນ Completed'}
+                            {isThisCompleting
+                              ? 'ກຳລັງຢືນຢັນ...'
+                              : row.direction === 'WITHDRAW'
+                              ? 'ຢືນຢັນຮັບເງິນ'
+                              : 'ຢືນຢັນ Completed'}
                           </button>
                         ) : (
                           <span className="text-xs text-muted">ລໍຖ້າຜູ້ຮ້ອງຂໍຢືນຢັນ</span>

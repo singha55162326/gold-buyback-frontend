@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { formatByCurrency, formatDateTime, formatLak, formatWeight } from '@/lib/format';
+import { formatDateTime, formatLak } from '@/lib/format';
 import { statusClass } from '@/lib/status';
 import {
   canPickDates,
@@ -15,79 +15,19 @@ import {
 import { Dialog } from '@/components/dialog';
 import { DEFAULT_PAGE_SIZE, Pagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
+import {
+  EXCHANGE_TYPE_LABEL,
+  MODULE_LABEL,
+  PaymentApprovalDetail,
+  PaymentLegsCell,
+  exchangeDirectionLabel,
+  statusLabelFor,
+  type ApprovalHistoryItem,
+  type ApprovalModule,
+} from './payment-approval-detail';
 
-type Currency = 'LAK' | 'THB' | 'USD';
-type ApprovalModule = 'BUYBACK' | 'EXCHANGE' | 'CREDIT';
 type TypeFilter = '' | ApprovalModule;
 type StatusFilter = '' | 'DECISION_APPROVED' | 'APPROVED' | 'COMPLETED' | 'REJECTED';
-
-export interface ApprovalHistoryLeg {
-  id: string;
-  method: 'CASH' | 'BANK';
-  bankAccountId: string | null;
-  bankNameLo: string | null;
-  currency: Currency;
-  amount: string;
-  amountLak: string;
-  changeLak: string;
-}
-
-export interface ApprovalHistoryLine {
-  id: string;
-  label: string;
-  weightG: string;
-  quantity: number;
-  amountLak: string | null;
-}
-
-export interface ApprovalHistoryItem {
-  id: string;
-  type: ApprovalModule;
-  code: string;
-  decision: 'APPROVED' | 'REJECTED' | 'CANCELLED';
-  status: string;
-  createdAt: string;
-  approvedAt: string | null;
-  confirmedAt: string | null;
-  settledAt: string | null;
-  rejectReason: string | null;
-  customerPhone: string;
-  detailSummary: string;
-  amountLak: string;
-  sellPrice: string | null;
-  downPayment: string | null;
-  outstanding: string | null;
-  createdBy: string;
-  updatedBy: string;
-  legs: ApprovalHistoryLeg[];
-  lines: ApprovalHistoryLine[];
-}
-
-const MODULE_LABEL: Record<ApprovalModule, string> = {
-  BUYBACK: 'Buyback',
-  EXCHANGE: 'ປ່ຽນເປັນເງິນ',
-  CREDIT: 'ສິນເຊື່ອ',
-};
-
-function statusLabelFor(type: ApprovalModule, status: string): string {
-  if (status === 'APPROVED') {
-    return type === 'BUYBACK' ? 'ອະນຸມັດແລ້ວ — ລໍຖ້າຢືນຢັນ' : 'ອະນຸມັດແລ້ວ';
-  }
-  if (status === 'COMPLETED') return 'ສຳເລັດ';
-  if (status === 'REJECTED') return 'ປະຕິເສດ';
-  if (status === 'CANCELLED') return 'ຍົກເລີກ';
-  return status;
-}
-
-function formatLegsSummary(legs: ApprovalHistoryLeg[]): string {
-  if (legs.length === 0) return '—';
-  return legs
-    .map(
-      (leg) =>
-        `${leg.method === 'CASH' ? 'ສົດ' : `ໂອນ ${leg.bankNameLo ?? ''}`.trim()} ${formatByCurrency(leg.amount, leg.currency)}`,
-    )
-    .join(' + ');
-}
 
 /**
  * ແຖບ "ປະຫວັດ Approve" ສຳລັບໜ້າ Payment Approvals:
@@ -369,50 +309,112 @@ export function ApprovalHistoryTab() {
                 }
                 onRetry={() => void historyQuery.refetch()}
               />
-              {rows.map((item) => (
-                <tr key={`${item.type}:${item.id}`}>
-                  <td className="font-mono text-xs">{item.code}</td>
-                  <td>
-                    <span className="badge recessed text-fg">
-                      {MODULE_LABEL[item.type] ?? item.type}
-                    </span>
-                  </td>
-                  <td>{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</td>
-                  <td className="text-muted">{formatDateTime(item.createdAt)}</td>
-                  <td className="num">{item.customerPhone}</td>
-                  <td className="max-w-[240px] truncate" title={item.detailSummary}>
-                    {item.detailSummary}
-                  </td>
-                  <td className="num text-right font-medium">{formatLak(item.amountLak)}</td>
-                  <td className="max-w-[220px] truncate text-xs" title={formatLegsSummary(item.legs)}>
-                    {formatLegsSummary(item.legs)}
-                  </td>
-                  <td className="text-muted">{item.createdBy}</td>
-                  <td>{item.updatedBy}</td>
-                  <td>
-                    <div className="flex flex-col items-start gap-1">
-                      <span className={statusClass(item.status)}>
-                        {statusLabelFor(item.type, item.status)}
-                      </span>
-                      {item.status === 'REJECTED' && item.rejectReason && (
-                        <span className="max-w-[200px] truncate text-xs text-danger" title={item.rejectReason}>
-                          ເຫດຜົນ: {item.rejectReason}
-                        </span>
+              {rows.map((item) => {
+                const subBadge =
+                  item.type === 'BUYBACK' && item.subType
+                    ? item.subType === 'OTHER_SHOP'
+                      ? 'ຮ້ານອື່ນ'
+                      : 'ຮ້ານ KPV'
+                    : item.type === 'EXCHANGE' && item.subType
+                      ? EXCHANGE_TYPE_LABEL[item.subType] ?? item.subType
+                      : null;
+                const amountNum = Number(item.amountLak);
+                const exchDir = item.type === 'EXCHANGE' ? exchangeDirectionLabel(amountNum) : null;
+
+                return (
+                  <tr key={`${item.type}:${item.id}`}>
+                    <td>
+                      <div className="font-mono text-xs font-medium text-fg-strong">{item.code}</div>
+                      {(subBadge || (item.lineCount ?? 0) > 1) && (
+                        <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] text-muted">
+                          {subBadge && <span>{subBadge}</span>}
+                          {(item.lineCount ?? 0) > 1 && <span>· {item.lineCount} ແຖວ</span>}
+                        </div>
                       )}
-                    </div>
-                  </td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      aria-label={`ເບິ່ງ ${item.code}`}
-                      onClick={() => setViewing(item)}
-                    >
-                      ເບິ່ງ
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td>
+                      <span className="badge recessed text-fg">
+                        {MODULE_LABEL[item.type] ?? item.type}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap">{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</td>
+                    <td className="whitespace-nowrap text-muted">{formatDateTime(item.createdAt)}</td>
+                    <td className="num">{item.customerPhone}</td>
+                    <td className="max-w-[260px] truncate" title={item.detailSummary}>
+                      {item.detailSummary}
+                    </td>
+                    <td className="num text-right">
+                      <div className="font-medium text-fg-strong">
+                        {item.type === 'EXCHANGE'
+                          ? formatLak(String(Math.abs(amountNum)))
+                          : formatLak(item.amountLak)}
+                      </div>
+                      {exchDir && (
+                        <div className={`text-[11px] ${exchDir.toneClass}`}>{exchDir.text}</div>
+                      )}
+                      {item.type === 'BUYBACK' && Number(item.outstandingAmount ?? 0) > 0 && (
+                        <div className="text-[11px] text-danger">
+                          ຄ້າງ {formatLak(item.outstandingAmount)}
+                        </div>
+                      )}
+                      {item.type === 'CREDIT' && (
+                        <div className="text-[11px] text-muted">
+                          ດາວ {formatLak(item.downPayment)} · ຄ້າງ {formatLak(item.outstanding)}
+                        </div>
+                      )}
+                    </td>
+                    <PaymentLegsCell legs={item.legs} />
+                    <td className="text-muted">{item.createdBy}</td>
+                    <td>{item.updatedBy}</td>
+                    <td>
+                      <div className="flex flex-col items-start gap-1">
+                        <span className={statusClass(item.status)}>
+                          {statusLabelFor(item.type, item.status)}
+                        </span>
+                        {item.confirmedAt && (
+                          <span className="num text-[11px] text-muted">
+                            ຢືນຢັນ {formatDateTime(item.confirmedAt)}
+                          </span>
+                        )}
+                        {item.settledAt && (
+                          <span className="num text-[11px] text-success">
+                            ຊຳລະຄົບ {formatDateTime(item.settledAt)}
+                          </span>
+                        )}
+                        {item.status === 'REJECTED' && item.rejectReason && (
+                          <span className="max-w-[200px] truncate text-xs text-danger" title={item.rejectReason}>
+                            ເຫດຜົນ: {item.rejectReason}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="text-right">
+                      <button
+                        type="button"
+                        className="btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3"
+                        aria-label={`ເບິ່ງ ${item.code}`}
+                        onClick={() => setViewing(item)}
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        ເບິ່ງ
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -436,72 +438,24 @@ export function ApprovalHistoryTab() {
         open={Boolean(viewing)}
         onClose={() => setViewing(null)}
         title={`ລາຍລະອຽດ ${viewing?.code ?? ''}`}
-        subtitle={viewing ? MODULE_LABEL[viewing.type] : undefined}
+        subtitle={viewing ? `${MODULE_LABEL[viewing.type]} · ປະຫວັດ Approve` : undefined}
+        size="xl"
         footer={
-          <button type="button" className="btn-secondary" onClick={() => setViewing(null)}>
+          <button type="button" className="btn-secondary cursor-pointer" onClick={() => setViewing(null)}>
             ປິດ
           </button>
         }
       >
         {viewing && (
-          <div className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs text-muted">{viewing.code}</span>
-              <span className={statusClass(viewing.status)}>
-                {statusLabelFor(viewing.type, viewing.status)}
-              </span>
-            </div>
-
-            <div className="recessed rounded-lg p-3 space-y-1.5 text-xs">
-              <div>ປະເພດ: <b className="text-fg">{MODULE_LABEL[viewing.type]}</b></div>
-              <div>ເບີໂທລູກຄ້າ: <b className="num text-fg">{viewing.customerPhone}</b></div>
-              <div>ລາຍລະອຽດ: <b className="text-fg">{viewing.detailSummary}</b></div>
-              <div>ມູນຄ່າ: <b className="num text-fg">{formatLak(viewing.amountLak)} ກີບ</b></div>
-              <div>ຊ່ອງທາງຈ່າຍ/ຮັບ: <b className="num text-fg">{formatLegsSummary(viewing.legs)}</b></div>
-              <div>
-                ຜູ້ສ້າງລາຍການ: <b className="text-fg">{viewing.createdBy}</b> ({formatDateTime(viewing.createdAt)})
-              </div>
-              <div>
-                ຜູ້ Approve/Reject: <b className="text-fg">{viewing.updatedBy}</b>{' '}
-                {viewing.approvedAt ? `(${formatDateTime(viewing.approvedAt)})` : ''}
-              </div>
-              {viewing.confirmedAt && (
-                <div>ຢືນຢັນສຳເລັດ: <b className="text-fg">{formatDateTime(viewing.confirmedAt)}</b></div>
-              )}
-              {viewing.settledAt && (
-                <div>ຊຳລະຄົບ: <b className="text-fg">{formatDateTime(viewing.settledAt)}</b></div>
-              )}
-              {viewing.rejectReason && (
-                <div className="text-danger">ເຫດຜົນປະຕິເສດ: <b>{viewing.rejectReason}</b></div>
-              )}
-            </div>
-
-            {viewing.lines.length > 0 && (
-              <div className="space-y-1">
-                <div className="text-xs font-medium text-gold">ລາຍການຄຳໃນບິນ</div>
-                <div className="recessed rounded-lg p-3 space-y-1 text-xs">
-                  {viewing.lines.map((l) => (
-                    <div key={l.id} className="flex justify-between gap-2">
-                      <span>
-                        {l.label} ({formatWeight(l.weightG)} g × {l.quantity})
-                      </span>
-                      {l.amountLak !== null && (
-                        <span className="num font-medium">{formatLak(l.amountLak)}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {viewing.type === 'CREDIT' && (
-              <div className="recessed rounded-lg p-3 space-y-1 text-xs">
-                <div>ລາຄາຂາຍ: <b className="num text-fg">{formatLak(viewing.sellPrice)} ກີບ</b></div>
-                <div>ເງິນວາງດາວ: <b className="num text-fg">{formatLak(viewing.downPayment)} ກີບ</b></div>
-                <div>ຍອດຕິດໜີ້: <b className="num text-fg">{formatLak(viewing.outstanding)} ກີບ</b></div>
-              </div>
-            )}
-          </div>
+          <PaymentApprovalDetail
+            source={
+              viewing.type === 'BUYBACK'
+                ? { kind: 'buyback', id: viewing.id, historyItem: viewing }
+                : viewing.type === 'EXCHANGE'
+                  ? { kind: 'exchange', id: viewing.id, historyItem: viewing }
+                  : { kind: 'credit', id: viewing.id, historyItem: viewing }
+            }
+          />
         )}
       </Dialog>
     </>

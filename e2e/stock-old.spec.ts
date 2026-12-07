@@ -11,7 +11,7 @@ const CORS = {
 };
 
 test.describe('Stock (OLD) — Tasks 1-3', () => {
-  test('dashboard 3-decimal GOLD OLD & per-type rates, Stock OUT AP 2-decimal truncation, and history time filter', async ({
+  test('dashboard 2-decimal GOLD OLD & per-type rates, Stock OUT AP 2-decimal truncation, and history time filter', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -136,10 +136,10 @@ test.describe('Stock (OLD) — Tasks 1-3', () => {
     await page.waitForLoadState('networkidle');
     await waitForAnimations(page);
 
-    // Task 1: Dashboard removes ປະເພດຄຳ, shows GOLD (g) OLD to 3 decimals with unit (150.250 g), and shows per-type ລາຄາ/g & ລາຄາ/ບາດ
+    // Task 1: Dashboard removes ປະເພດຄຳ, shows GOLD (g) OLD to 2 decimals with unit (150.25 g), and shows per-type ລາຄາ/g & ລາຄາ/ບາດ
     await expect(page.getByText('ທີ່ມີຍອດໃນມື້ນີ້')).toHaveCount(0);
     await expect(page.getByText('GOLD (g) OLD')).toBeVisible();
-    await expect(page.getByTitle('150.250 g')).toBeVisible();
+    await expect(page.getByTitle('150.25 g')).toBeVisible();
     await expect(page.getByText('ຕົ້ນທຶນຄຳ OLD')).toBeVisible();
     await expect(page.getByText('350,000,000', { exact: true })).toBeVisible();
 
@@ -197,7 +197,10 @@ test.describe('Stock (OLD) — Tasks 1-3', () => {
     await expect(dialog.locator('#pct')).toBeVisible();
 
     await dialog.getByLabel('ປະເພດຄຳ').selectOption('gt1');
-    await dialog.getByLabel('weight_g').fill('33');
+    const outWeightInput = dialog.getByLabel('weight_g');
+    await outWeightInput.fill('12.345');
+    await expect(outWeightInput).toHaveValue('12.34');
+    await outWeightInput.fill('33');
     await dialog.locator('#pct').fill('96');
     // 33 * 0.96 = 31.68 -> 31.68 g (keeps 2 decimals, not rounded to 32)
     await expect(dialog.getByText('31.68 g', { exact: true })).toBeVisible();
@@ -384,7 +387,7 @@ test.describe('Stock (OLD) — Tasks 1-3', () => {
     await waitForAnimations(page);
 
     // Dashboard number formatting with thousands separators
-    await expect(page.getByTitle('1,250.500 g')).toBeVisible();
+    await expect(page.getByTitle('1,250.50 g')).toBeVisible();
     await expect(page.getByText('2,400,000,000', { exact: true })).toBeVisible();
 
     // Tab switcher defaults to ຍອດແຍກຕາມປະເພດຄຳ and hides history panel

@@ -154,7 +154,7 @@ export default function StockOldPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <StatCard
             label="GOLD (g) OLD"
-            value={wac ? `${formatGrams(wac.oldWeightG)} g` : '—'}
+            value={wac ? `${formatGrams(wac.oldWeightG, 2)} g` : '—'}
             sub={wac ? `${gramsToBaht(wac.oldWeightG)} ບາດ` : undefined}
           />
           <StatCard
@@ -188,7 +188,7 @@ export default function StockOldPage() {
                   <div className="relative flex items-center justify-between gap-2">
                     <span className="section-label">{b.goldType.nameLo}</span>
                     <span className="badge recessed num text-[11px] text-muted">
-                      {formatGrams(b.closingWeightG)} g
+                      {formatGrams(b.closingWeightG, 2)} g
                     </span>
                   </div>
                   <div className="relative mt-3 space-y-2 border-t border-line/60 pt-3">
@@ -280,7 +280,7 @@ export default function StockOldPage() {
             <span>
               ລວມ{' '}
               <strong className="font-semibold text-[var(--gold)]">
-                {formatGrams(balanceStats.totalWeight)} g
+                {formatGrams(balanceStats.totalWeight, 2)} g
               </strong>
             </span>
           </div>

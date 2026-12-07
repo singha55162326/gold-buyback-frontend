@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { dec } from '@kpv/domain';
 import { api } from '@/lib/api';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
-import { formatLak, formatGrams, formatWeight, formatDate, formatDateTime } from '@/lib/format';
+import { formatLak, formatGrams, formatDate, formatDateTime } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
 import { Pagination, usePagination } from '@/components/pagination';
@@ -178,10 +178,10 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
               {summary.filter((r) => r.side === side).map((row) => (
                 <tr key={row.side}>
                   <td className="font-medium">{SIDE_LABEL[row.side]}</td>
-                  <td className="num text-right">{formatGrams(row.startG)}</td>
-                  <td className="num text-right">{formatGrams(row.netMovementG)}</td>
-                  <td className="num text-right font-semibold">{formatGrams(row.totalG)}</td>
-                  <td className="num text-right">{formatWeight(row.totalBaht)}</td>
+                  <td className="num text-right">{formatGrams(row.startG, 2)}</td>
+                  <td className="num text-right">{formatGrams(row.netMovementG, 2)}</td>
+                  <td className="num text-right font-semibold">{formatGrams(row.totalG, 2)}</td>
+                  <td className="num text-right">{formatGrams(row.totalBaht, 2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -403,13 +403,13 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
                       )}
                     </td>
                     <td className={`align-top num text-right ${hasIn ? 'font-medium text-success' : 'text-muted'}`}>
-                      {formatGrams(row.goldInG)}
+                      {formatGrams(row.goldInG, 2)}
                     </td>
                     <td className={`align-top num text-right ${hasOut ? 'font-medium text-danger' : 'text-muted'}`}>
-                      {formatGrams(row.goldOutG)}
+                      {formatGrams(row.goldOutG, 2)}
                     </td>
                     <td className="align-top num text-right font-semibold text-fg-strong">
-                      {formatGrams(row.weightG)}
+                      {formatGrams(row.weightG, 2)}
                     </td>
                     <td className="align-top num text-right">{formatLak(row.priceIn)}</td>
                     <td className="align-top num text-right">{formatLak(row.priceOut)}</td>

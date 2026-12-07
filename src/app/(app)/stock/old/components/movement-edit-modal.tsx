@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { dec, expectedReturnWeight } from '@kpv/domain';
+import { dec, Decimal, expectedReturnWeight } from '@kpv/domain';
 import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
 import { formatGrams, formatLak, formatWeight } from '@/lib/format';
@@ -224,7 +224,7 @@ export function MovementEditModal({
       });
       const remaining = available.minus(otherLinesWeight);
       const maxPerUnit = remaining.gt(0) ? remaining.div(currentQty) : dec(0);
-      return Number(maxPerUnit.toDecimalPlaces(2).toFixed());
+      return Number(maxPerUnit.toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed());
     }
 
     const targetGoldTypeId =
@@ -250,7 +250,7 @@ export function MovementEditModal({
 
     const remaining = available.minus(otherLinesWeight);
     const maxPerUnit = remaining.gt(0) ? remaining.div(currentQty) : dec(0);
-    return Number(maxPerUnit.toDecimalPlaces(2).toFixed());
+    return Number(maxPerUnit.toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed());
   };
 
   const editOverweightMessage = useMemo(() => {
@@ -489,7 +489,7 @@ export function MovementEditModal({
                               const nextW =
                                 skuWeight && availW !== null && skuWeight.gt(availW)
                                   ? availW.gt(0)
-                                    ? availW.toDecimalPlaces(2).toFixed()
+                                    ? availW.toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed()
                                     : '0'
                                   : sku
                                     ? dec(sku.weightG).toFixed()
@@ -531,7 +531,7 @@ export function MovementEditModal({
                                   const maxUnit = avail.gt(0) ? avail.div(qty) : dec(0);
                                   try {
                                     if (dec(line.weightG).gt(maxUnit)) {
-                                      nextW = maxUnit.toDecimalPlaces(2).toFixed();
+                                      nextW = maxUnit.toDecimalPlaces(2, Decimal.ROUND_DOWN).toFixed();
                                     }
                                   } catch {
                                     // ignore
@@ -609,7 +609,7 @@ export function MovementEditModal({
                       >
                         <label className="label">weight_g *</label>
                         <NumberInput
-                          decimals={4}
+                          decimals={isTransferNewToOld ? 4 : 2}
                           className="input num"
                           value={line.weightG}
                           onValueChange={(v) => updateEditLine(idx, { weightG: v })}
@@ -750,7 +750,7 @@ export function MovementEditModal({
               <div>
                 <label className="label">ນ້ຳໜັກຄຳ (g) *</label>
                 <NumberInput
-                  decimals={4}
+                  decimals={2}
                   className="input num"
                   value={editLedgerWeightG}
                   onValueChange={setEditLedgerWeightG}

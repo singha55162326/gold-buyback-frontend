@@ -349,6 +349,7 @@ export default function OldGoldPage() {
   });
 
   const roundTypes = goldTypes.filter((t) => t.code !== BOILED);
+  const transferTypes = goldTypes.filter((t) => t.code === 'GOOD' || t.code === 'HUMP');
   const boiledType = goldTypes.find((t) => t.code === BOILED);
   const summaryByType = useMemo(
     () => new Map(summary.map((r) => [r.goldTypeId, r])),
@@ -826,9 +827,9 @@ export default function OldGoldPage() {
   });
 
   const openTransferModal = () => {
-    const firstWithStock = roundTypes.find((t) => (remainingByType.get(t.id) ?? dec(0)).gt(0));
-    const defaultFrom = firstWithStock?.id ?? roundTypes[0]?.id ?? '';
-    const defaultTo = roundTypes.find((t) => t.id !== defaultFrom)?.id ?? '';
+    const firstWithStock = transferTypes.find((t) => (remainingByType.get(t.id) ?? dec(0)).gt(0));
+    const defaultFrom = firstWithStock?.id ?? transferTypes[0]?.id ?? '';
+    const defaultTo = transferTypes.find((t) => t.id !== defaultFrom)?.id ?? '';
     setTransferFromId(defaultFrom);
     setTransferToId(defaultTo);
     setTransferWeight('');
@@ -844,8 +845,8 @@ export default function OldGoldPage() {
     setTransferError(null);
   };
 
-  const transferFromType = roundTypes.find((t) => t.id === transferFromId);
-  const transferToType = roundTypes.find((t) => t.id === transferToId);
+  const transferFromType = transferTypes.find((t) => t.id === transferFromId);
+  const transferToType = transferTypes.find((t) => t.id === transferToId);
   const transferFromRemaining = remainingByType.get(transferFromId) ?? dec(0);
   const transferToRemaining = remainingByType.get(transferToId) ?? dec(0);
   const transferWeightStr = transferWeight.trim();
@@ -919,7 +920,7 @@ export default function OldGoldPage() {
             <button
               type="button"
               className="btn-secondary"
-              disabled={roundTypes.length < 2}
+              disabled={transferTypes.length < 2}
               onClick={openTransferModal}
             >
               ⇄ ປ່ຽນປະເພດຄຳ (Transfer)
@@ -1084,7 +1085,7 @@ export default function OldGoldPage() {
           <summary className="cursor-pointer text-sm font-medium text-gold">ວິທີຄິດໄລ່</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>ນ້ຳໜັກຮັບມາ (①) = ນ້ຳໜັກ Buyback + ນ້ຳໜັກຄຳເກົ່າທັງໝົດຈາກການປ່ຽນເປັນເງິນ</li>
-            <li>ຕົ້ນທຶນ (①) = ຍອດເງິນທີ່ຈ່າຍຊື້ຄືນຈິງ (Buyback) + ມູນຄ່າຄຳໃໝ່ ແລະ ເງິນສ່ວນຕ່າງທີ່ຈ່າຍຈິງໃນການປ່ຽນເປັນເງິນ (Exchange) ± ຍອດປ່ຽນປະເພດຄຳ ແລະ ຍອດຍົກມາ</li>
+            <li>ຕົ້ນທຶນ (①) = ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK) ຈາກ Buyback + ຕົ້ນທຶນຄຳເກົ່າຈາກການປ່ຽນເປັນເງິນ (ຄຳດີ/ຄຳຫຍຸບ = ນ້ຳໜັກຄຳເກົ່າ ÷ 15 × ລາຄາຊື້ຄືນຮູບປະພັນ 1 ບາດ; ຄຳແທ່ງ = ນ້ຳໜັກຄຳເກົ່າ ÷ 15 × ລາຄາຊື້ຄືນຄຳແທ່ງ 1 ບາດ) ± ຍອດປ່ຽນປະເພດຄຳ ແລະ ຍອດຍົກມາ</li>
             <li>ສະເລ່ຍ/g = ຕົ້ນທຶນ ÷ ນ້ຳໜັກ · ສະເລ່ຍ/ບາດ = ສະເລ່ຍ/g × 15</li>
             <li>ນ້ຳໜັກຄົງເຫຼືອຫຼັງມອບ = ນ້ຳໜັກຮັບຈາກຜູ້ປະເມີນ − ນ້ຳໜັກລວມທີ່ມອບເຂົ້າສາງ (ຄຳດີ/ຫຍຸບ/ແທ່ງ ໃຊ້ “ນ້ຳໜັກລວມອອກ”, ຄຳຕົ້ມ ໃຊ້ນ້ຳໜັກລາຍການ)</li>
             <li>ຕົ້ນທຶນຄົງເຫຼືອ = ຕົ້ນທຶນ (①) − ຕົ້ນທຶນເຂົ້າສາງ</li>
@@ -1170,7 +1171,7 @@ export default function OldGoldPage() {
             <div>
               <h3 className="card-title">ຄຳຕົ້ມ</h3>
               <p className="text-xs text-muted">
-                ບັນທຶກຕາມລາຍການທີ່ພະນັກງານເລືອກ (ບໍ່ແບ່ງເປັນຮອບ) — ຕົ້ນທຶນເຂົ້າສາງ = ລາຄາທີ່ຈ່າຍຂອງລາຍການນັ້ນ
+                ບັນທຶກຕາມລາຍການທີ່ພະນັກງານເລືອກ (ບໍ່ແບ່ງເປັນຮອບ) — ຕົ້ນທຶນເຂົ້າສາງ = ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK) ຂອງລາຍການນັ້ນ
               </p>
             </div>
             <span className="num text-xs text-muted">{boils.length} ລາຍການ</span>
@@ -1568,7 +1569,7 @@ export default function OldGoldPage() {
             </div>
           )}
           <p className="notice recessed text-xs">
-            ປ່ຽນນ້ຳໜັກຄຳເກົ່າຄົງເຫຼືອລະຫວ່າງ ຄຳດີ · ຄຳຫຍຸບ · ຄຳແທ່ງ ກ່ອນມອບເຂົ້າສາງ (ບໍ່ສາມາດປ່ຽນເກີນຍອດຄົງເຫຼືອໄດ້).
+            ປ່ຽນນ້ຳໜັກຄຳເກົ່າຄົງເຫຼືອລະຫວ່າງ ຄຳດີ ແລະ ຄຳຫຍຸບ ກ່ອນມອບເຂົ້າສາງ (ບໍ່ສາມາດປ່ຽນເກີນຍອດຄົງເຫຼືອໄດ້).
           </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -1582,13 +1583,13 @@ export default function OldGoldPage() {
                   const nextFrom = e.target.value;
                   setTransferFromId(nextFrom);
                   if (nextFrom === transferToId) {
-                    const alt = roundTypes.find((t) => t.id !== nextFrom)?.id ?? '';
+                    const alt = transferTypes.find((t) => t.id !== nextFrom)?.id ?? '';
                     setTransferToId(alt);
                   }
                   setTransferError(null);
                 }}
               >
-                {roundTypes.map((t) => (
+                {transferTypes.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.nameLo} (ຄົງເຫຼືອ {formatWeight(remainingByType.get(t.id) ?? dec(0))} g)
                   </option>
@@ -1607,7 +1608,7 @@ export default function OldGoldPage() {
                   setTransferError(null);
                 }}
               >
-                {roundTypes
+                {transferTypes
                   .filter((t) => t.id !== transferFromId)
                   .map((t) => (
                     <option key={t.id} value={t.id}>
@@ -1913,7 +1914,7 @@ export default function OldGoldPage() {
                 <th className="text-right">ນ້ຳໜັກ (g)</th>
                 <th className="text-right">ຈຳນວນ</th>
                 <th className="text-right">% ຄຳ</th>
-                <th className="text-right">ລາຄາທີ່ຈ່າຍ (ກີບ)</th>
+                <th className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK)</th>
               </tr>
             </thead>
             <tbody>
@@ -2203,7 +2204,7 @@ export default function OldGoldPage() {
                     <th>ລະຫັດລາຍການ</th>
                     <th>ລາຍການຄຳ</th>
                     <th className="text-right">ນ້ຳໜັກ (g)</th>
-                    <th className="text-right">ລາຄາທີ່ຈ່າຍ (ກີບ)</th>
+                    <th className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK)</th>
                   </tr>
                 </thead>
                 <tbody>

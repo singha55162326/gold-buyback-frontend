@@ -7,12 +7,26 @@ import { api, ApiError } from '@/lib/api';
 import { formatLak, formatWeight, formatDateTime, formatByCurrency } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
 import { Dialog } from '@/components/dialog';
-import { QueryErrorNotice } from '@/components/query-state';
+import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { StatCard } from '@/components/stat-card';
+import { DEFAULT_PAGE_SIZE, Pagination, usePagination } from '@/components/pagination';
 import { useRealtime } from '@/lib/realtime';
 import { today, type PagedResult } from '@/components/date-range';
 import { creditApi, creditKeys, type CreditRow } from '@/services/credit.service';
 import { ApprovalHistoryTab } from './approval-history-tab';
+import {
+  EXCHANGE_TYPE_LABEL,
+  MODULE_LABEL,
+  PaymentApprovalDetail,
+  PaymentLegsCell,
+  SHAPE_LABEL,
+  exchangeDirectionLabel,
+  type ApprovalCurrency,
+  type ApprovalModule,
+  type PaymentLegDetail,
+  type PendingBuybackDetail,
+  type PendingExchangeDetail,
+} from './payment-approval-detail';
 
 /**
  * ຄິວລໍຖ້າອະນຸມັດ ບໍ່ຄວນຫາຍຕອນຂຶ້ນມື້ໃໝ່.
@@ -29,7 +43,12 @@ const PENDING_RANGE = (() => {
   return `from_date=${fromIso}&to_date=${to}&all=true&status=PENDING`;
 })();
 
-type Currency = 'LAK' | 'THB' | 'USD';
+type Currency = ApprovalCurrency;
+type PaymentLeg = PaymentLegDetail;
+type PendingBuyback = PendingBuybackDetail;
+type PendingExchange = PendingExchangeDetail;
+type TypeFilter = '' | ApprovalModule;
+type ReadinessFilter = '' | 'READY' | 'BLOCKED';
 
 interface WalletBalance {
   currency: Currency;
@@ -54,102 +73,28 @@ interface BankBalance {
   actual: string;
 }
 
-interface PaymentLeg {
-  id: string;
-  method: 'CASH' | 'BANK';
-  bankAccountId?: string | null;
-  bankAccount?: { nameLo: string } | null;
-  currency: Currency;
-  rate?: string;
-  amount: string;
-  amountLak?: string;
-  changeLak?: string;
-}
-
-interface BuybackLineDetail {
-  id: string;
-  weightG: string;
-  quantity: number;
-  goldPercent?: string | null;
-  shopBuybackPrice?: string;
-  deduction?: string;
-  payableAmount?: string;
-  goldType?: { nameLo: string };
-  goldItem?: { nameLo: string } | null;
-}
-
-interface PendingBuyback {
-  id: string;
-  code: string;
-  source?: 'KPV' | 'OTHER_SHOP';
-  weightG: string;
-  quantity: number;
-  goldPercent?: string | null;
-  shopBuybackPrice?: string;
-  deduction?: string;
-  payableAmount: string;
-  createdAt: string;
-  createdBy?: string;
-  customer: { phone: string };
-  goldType: { nameLo: string };
-  goldItem?: { nameLo: string } | null;
-  lines?: BuybackLineDetail[];
-  payments?: PaymentLeg[];
-}
-
-interface ExchangeOldLineDetail {
-  id: string;
-  weightG: string;
-  quantity: number;
-  standardWeightG?: string;
-  shopBuybackPrice?: string;
-  goldType?: { nameLo: string };
-  goldItem?: { nameLo: string } | null;
-}
-
-interface ExchangeNewLineDetail {
-  id: string;
-  weightG: string;
-  quantity: number;
-  humpFee?: string;
-  barConvertFee?: string;
-  patternFee?: string;
-  goldSku?: { fullSkuName: string };
-  cabinet?: { nameLo: string } | null;
-}
-
-interface ExchangeRemainingLineDetail {
-  id: string;
-  weightG: string;
-  quantity: number;
-  shopBuybackPrice?: string;
-}
-
-interface PendingExchange {
-  id: string;
-  code: string;
-  txnType?: 'EXCHANGE' | 'FREE_EXCHANGE';
-  shapeCondition?: 'GOOD' | 'DAMAGED';
-  softGoldFee?: string;
-  totalPayable: string;
-  createdAt: string;
-  createdBy?: string;
-  customer: { phone: string };
-  oldLines?: ExchangeOldLineDetail[];
-  newLines?: ExchangeNewLineDetail[];
-  remainingLines?: ExchangeRemainingLineDetail[];
-  payments?: PaymentLeg[];
-}
-
 type ApproveTarget =
   | { path: 'buyback'; label: 'Buyback'; row: PendingBuyback }
   | { path: 'exchange'; label: 'ລາຍການປ່ຽນເປັນເງິນ'; row: PendingExchange }
   | { path: 'credit'; label: 'ລາຍການສິນເຊື່ອ'; row: CreditRow };
 
-const SHAPE_LABEL: Record<string, string> = {
-  GOOD: 'ຮູບຊົງດີ',
-  DAMAGED: 'ບຸບ / ບໍ່ສົມບູນ',
-};
+interface PendingQueueItem {
+  key: string;
+  type: ApprovalModule;
+  target: ApproveTarget;
+  code: string;
+  createdAt: string;
+  createdBy: string;
+  customerPhone: string;
+  subBadges: string[];
+  lineCount: number;
+  detailSummary: string;
+  amountLak: string;
+  amountSub: { text: string; toneClass: string } | null;
+  legs: PaymentLeg[];
+  blockers: string[];
+  searchText: string;
+}
 
 function sumLineWeights(lines: Array<{ weightG: string; quantity: number }> | undefined): number {
   if (!lines || lines.length === 0) return 0;
@@ -259,371 +204,32 @@ function getApprovalBlockers(
   return reasons;
 }
 
-function PaymentLegsSummary({
-  payments,
-  blockers,
-}: {
-  payments?: PaymentLeg[];
-  blockers: string[];
-}) {
-  const legs = payments ?? [];
-  const totalChangeLak = legs.reduce((sum, l) => sum + Number(l.changeLak ?? 0), 0);
-  return (
-    <div className="space-y-1">
-      {legs.length === 0 ? (
-        <span className="text-xs text-muted">—</span>
-      ) : (
-        <div className="flex flex-col gap-0.5 text-xs">
-          {legs.map((leg) => (
-            <span key={leg.id} className="num whitespace-nowrap">
-              <span className="font-medium text-fg">
-                {leg.method === 'CASH' ? 'ສົດ' : `ໂອນ ${leg.bankAccount?.nameLo ?? ''}`.trim()}
-              </span>{' '}
-              {formatByCurrency(leg.amount, leg.currency)} {leg.currency}
-            </span>
-          ))}
-          {totalChangeLak > 0 && (
-            <span className="num whitespace-nowrap text-muted">
-              ທອນ: {formatLak(String(totalChangeLak))} ກີບ
-            </span>
-          )}
-        </div>
-      )}
-      {blockers.length > 0 && (
-        <div className="space-y-0.5 pt-0.5">
-          <span className="badge status-danger text-xs">ຍອດເງິນບໍ່ພໍ Approve</span>
-          {blockers.map((msg, idx) => (
-            <div key={idx} className="text-xs text-danger whitespace-normal">
-              {msg}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TargetDetailBlocks({ target }: { target: ApproveTarget }) {
+function toDetailSource(target: ApproveTarget) {
   if (target.path === 'buyback') {
-    const row = target.row;
-    const lines = row.lines ?? [];
-    const deductionNum = Number(row.deduction ?? 0);
-    return (
-      <div className="space-y-3 text-xs">
-        <div className="recessed rounded-lg p-3 grid gap-1.5 sm:grid-cols-2">
-          <div>
-            ປະເພດ: <b className="text-fg">{row.source === 'OTHER_SHOP' ? 'ຊື້ຄືນ (ຮ້ານອື່ນ / ຄຳຕົ້ມ)' : 'ຊື້ຄືນ (ຮ້ານ KPV)'}</b>
-          </div>
-          <div>
-            ວັນທີສ້າງ: <b className="text-fg">{formatDateTime(row.createdAt)}</b>
-          </div>
-          <div>
-            ເບີໂທລູກຄ້າ: <b className="num text-fg">{row.customer.phone}</b>
-          </div>
-          <div>
-            ຜູ້ປະເມີນ/ສ້າງ: <b className="text-fg">{row.createdBy ?? '—'}</b>
-          </div>
-          <div>
-            ນ້ຳໜັກລວມ: <b className="num text-fg">{formatWeight(row.weightG)} g</b> ({row.quantity} ຊິ້ນ)
-          </div>
-          {row.goldPercent && (
-            <div>
-              % ຄຳ: <b className="num text-fg">{formatWeight(row.goldPercent)}%</b>
-            </div>
-          )}
-          {row.shopBuybackPrice && (
-            <div>
-              ລາຄາຊື້ຄືນໜ້າຮ້ານ: <b className="num text-fg">{formatLak(row.shopBuybackPrice)} ກີບ</b>
-            </div>
-          )}
-          {deductionNum > 0 && (
-            <div>
-              ຄ່າຫັກ / ຄ່າອ່ອນ: <b className="num text-danger">−{formatLak(row.deduction)} ກີບ</b>
-            </div>
-          )}
-          <div className="sm:col-span-2 pt-1 border-t border-line flex items-center justify-between">
-            <span className="text-muted">ລວມເງິນຕ້ອງຈ່າຍ</span>
-            <b className="num text-sm text-gold">{formatLak(row.payableAmount)} ກີບ</b>
-          </div>
-        </div>
-
-        {lines.length > 0 && (
-          <div className="space-y-1">
-            <div className="font-medium text-gold">ລາຍການຄຳໃນບິນ ({lines.length} ແຖວ)</div>
-            <div className="recessed rounded-lg p-3 space-y-1.5">
-              {lines.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {l.goldType?.nameLo ?? row.goldType.nameLo}
-                    {l.goldItem?.nameLo ? ` · ${l.goldItem.nameLo}` : ''}{' '}
-                    <span className="num text-muted">
-                      ({formatWeight(l.weightG)} g × {l.quantity}
-                      {l.goldPercent ? ` · ${formatWeight(l.goldPercent)}%` : ''})
-                    </span>
-                  </span>
-                  {l.payableAmount && (
-                    <span className="num font-medium text-fg">{formatLak(l.payableAmount)} ກີບ</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {(row.payments?.length ?? 0) > 0 && (
-          <div className="space-y-1">
-            <div className="font-medium text-gold">ຊ່ອງທາງຈ່າຍເງິນ</div>
-            <div className="recessed rounded-lg p-3 space-y-1">
-              {row.payments!.map((leg) => (
-                <div key={leg.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {leg.method === 'CASH' ? 'ເງິນສົດ' : `ໂອນ ${leg.bankAccount?.nameLo ?? ''}`.trim()}
-                  </span>
-                  <span className="num font-medium text-fg">
-                    {formatByCurrency(leg.amount, leg.currency)} {leg.currency}
-                    {leg.amountLak && leg.currency !== 'LAK' ? ` (${formatLak(leg.amountLak)} ກີບ)` : ''}
-                    {Number(leg.changeLak ?? 0) > 0 ? ` · ທອນ ${formatLak(leg.changeLak)} ກີບ` : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    );
+    return { kind: 'buyback' as const, id: target.row.id, pendingRow: target.row };
   }
-
   if (target.path === 'exchange') {
-    const row = target.row;
-    const oldLines = row.oldLines ?? [];
-    const newLines = row.newLines ?? [];
-    const remainingLines = row.remainingLines ?? [];
-    const payableNum = Number(row.totalPayable);
-    const totalFees =
-      Number(row.softGoldFee ?? 0) +
-      newLines.reduce(
-        (s, l) => s + Number(l.humpFee ?? 0) + Number(l.barConvertFee ?? 0) + Number(l.patternFee ?? 0),
-        0,
-      );
-
-    return (
-      <div className="space-y-3 text-xs">
-        <div className="recessed rounded-lg p-3 grid gap-1.5 sm:grid-cols-2">
-          <div>
-            ປະເພດ: <b className="text-fg">{row.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'}</b>
-          </div>
-          <div>
-            ສະພາບຄຳເກົ່າ:{' '}
-            <b className="text-fg">{row.shapeCondition ? (SHAPE_LABEL[row.shapeCondition] ?? row.shapeCondition) : '—'}</b>
-          </div>
-          <div>
-            ວັນທີສ້າງ: <b className="text-fg">{formatDateTime(row.createdAt)}</b>
-          </div>
-          <div>
-            ເບີໂທລູກຄ້າ: <b className="num text-fg">{row.customer.phone}</b>
-          </div>
-          <div>
-            ຜູ້ປະເມີນ/ສ້າງ: <b className="text-fg">{row.createdBy ?? '—'}</b>
-          </div>
-          {totalFees > 0 && (
-            <div>
-              ລວມຄ່າທຳນຽມ: <b className="num text-fg">{formatLak(String(totalFees))} ກີບ</b>
-            </div>
-          )}
-          <div className="sm:col-span-2 pt-1 border-t border-line flex items-center justify-between">
-            <span className="text-muted">
-              {payableNum > 0
-                ? 'ຮ້ານຕ້ອງຈ່າຍໃຫ້ລູກຄ້າ'
-                : payableNum < 0
-                  ? 'ລູກຄ້າຕ້ອງຈ່າຍເພີ່ມ'
-                  : 'ສ່ວນຕ່າງເງິນ'}
-            </span>
-            <b className="num text-sm text-gold">{formatLak(String(Math.abs(payableNum)))} ກີບ</b>
-          </div>
-        </div>
-
-        {oldLines.length > 0 && (
-          <div className="space-y-1">
-            <div className="font-medium text-gold">ຄຳເກົ່າທີ່ນຳມາປ່ຽນ ({oldLines.length} ແຖວ)</div>
-            <div className="recessed rounded-lg p-3 space-y-1">
-              {oldLines.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {l.goldType?.nameLo ?? 'ຄຳເກົ່າ'}
-                    {l.goldItem?.nameLo ? ` · ${l.goldItem.nameLo}` : ''}
-                  </span>
-                  <span className="num text-fg">
-                    {formatWeight(l.weightG)} g × {l.quantity}
-                    {l.standardWeightG ? ` (ເກນ ${formatWeight(l.standardWeightG)} g)` : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {newLines.length > 0 && (
-          <div className="space-y-1">
-            <div className="font-medium text-gold">ຄຳໃໝ່ທີ່ລູກຄ້າຮັບ ({newLines.length} ແຖວ)</div>
-            <div className="recessed rounded-lg p-3 space-y-1">
-              {newLines.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {l.goldSku?.fullSkuName ?? 'ຄຳໃໝ່'}
-                    {l.cabinet?.nameLo ? ` · ຕູ້ ${l.cabinet.nameLo}` : ''}
-                  </span>
-                  <span className="num text-fg">
-                    {formatWeight(l.weightG)} g × {l.quantity}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {remainingLines.length > 0 && (
-          <div className="space-y-1">
-            <div className="font-medium text-gold">ຄຳເກົ່າຄົງເຫຼືອ ({remainingLines.length} ແຖວ)</div>
-            <div className="recessed rounded-lg p-3 space-y-1">
-              {remainingLines.map((l) => (
-                <div key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="num">
-                    {formatWeight(l.weightG)} g × {l.quantity}
-                  </span>
-                  {l.shopBuybackPrice && (
-                    <span className="num font-medium text-fg">{formatLak(l.shopBuybackPrice)} ກີບ</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {(row.payments?.length ?? 0) > 0 && (
-          <div className="space-y-1">
-            <div className="font-medium text-gold">ຊ່ອງທາງຈ່າຍ / ຮັບເງິນ</div>
-            <div className="recessed rounded-lg p-3 space-y-1">
-              {row.payments!.map((leg) => (
-                <div key={leg.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {leg.method === 'CASH' ? 'ເງິນສົດ' : `ໂອນ ${leg.bankAccount?.nameLo ?? ''}`.trim()}
-                  </span>
-                  <span className="num font-medium text-fg">
-                    {formatByCurrency(leg.amount, leg.currency)} {leg.currency}
-                    {Number(leg.changeLak ?? 0) > 0 ? ` · ທອນ ${formatLak(leg.changeLak)} ກີບ` : ''}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    );
+    return { kind: 'exchange' as const, id: target.row.id, pendingRow: target.row };
   }
-
-  const row = target.row;
-  const lines = row.lines ?? [];
-  const receipts = row.receipts ?? [];
-  return (
-    <div className="space-y-3 text-xs">
-      <div className="recessed rounded-lg p-3 grid gap-1.5 sm:grid-cols-2">
-        <div>
-          ປະເພດ: <b className="text-fg">ລາຍການສິນເຊື່ອ</b>
-        </div>
-        <div>
-          ວັນທີສ້າງ: <b className="text-fg">{formatDateTime(row.createdAt)}</b>
-        </div>
-        <div>
-          ເບີໂທລູກຄ້າ: <b className="num text-fg">{row.customer.phone}</b>
-        </div>
-        <div>
-          ຜູ້ປະເມີນ/ສ້າງ: <b className="text-fg">{row.createdBy ?? '—'}</b>
-        </div>
-        <div>
-          ລາຄາຂາຍ: <b className="num sell-price">{formatLak(row.sellPrice)} ກີບ</b>
-        </div>
-        <div>
-          ເງິນວາງດາວ: <b className="num text-fg">{formatLak(row.downPayment)} ກີບ</b>
-        </div>
-        {Number(row.patternFee ?? 0) > 0 && (
-          <div>
-            ຄ່າລາຍລວມ: <b className="num text-fg">{formatLak(row.patternFee)} ກີບ</b>
-          </div>
-        )}
-        <div>
-          ຍອດຕິດໜີ້: <b className="num text-gold">{formatLak(row.outstanding)} ກີບ</b>
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <div className="font-medium text-gold">
-          ລາຍການຄຳ ({lines.length > 0 ? lines.length : 1} ແຖວ)
-        </div>
-        <div className="recessed rounded-lg p-3 space-y-1">
-          {lines.length > 0 ? (
-            lines.map((l) => (
-              <div key={l.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  {l.goldItem.nameLo}
-                  {l.cabinet?.nameLo ? ` · ຕູ້ ${l.cabinet.nameLo}` : ''}{' '}
-                  <span className="num text-muted">
-                    ({formatWeight(l.weightG)} g × {l.quantity})
-                  </span>
-                </span>
-                <span className="num font-medium text-fg">{formatLak(l.sellPrice)} ກີບ</span>
-              </div>
-            ))
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {row.goldItem.nameLo}
-                {row.cabinet?.nameLo ? ` · ຕູ້ ${row.cabinet.nameLo}` : ''}{' '}
-                <span className="num text-muted">
-                  ({formatWeight(row.weightG)} g × {row.quantity})
-                </span>
-              </span>
-              <span className="num font-medium text-fg">{formatLak(row.sellPrice)} ກີບ</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {receipts.length > 0 && (
-        <div className="space-y-1">
-          <div className="font-medium text-gold">ຊ່ອງທາງຮັບເງິນວາງດາວ</div>
-          <div className="recessed rounded-lg p-3 space-y-1">
-            {receipts.map((rc) => (
-              <div key={rc.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span>
-                  {rc.method === 'CASH' ? 'ເງິນສົດ' : `ໂອນ ${rc.bankAccount?.nameLo ?? ''}`.trim()}
-                </span>
-                <span className="num font-medium text-fg">
-                  {formatByCurrency(rc.amount, rc.currency)} {rc.currency}
-                  {Number(rc.changeLak ?? 0) > 0 ? ` · ທອນ ${formatLak(rc.changeLak)} ກີບ` : ''}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return { kind: 'credit' as const, id: target.row.id, pendingRow: target.row };
 }
 
 /**
  * TOR §4.2 — payment reviews what the Valuer created.
  *
  * All three transaction types share one approve/reject shape, so they share
- * one screen rather than three near-identical ones.
+ * one unified queue table matching the Approval History layout.
  */
 export default function PaymentApprovalsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<'QUEUE' | 'HISTORY'>('QUEUE');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('');
+  const [readinessFilter, setReadinessFilter] = useState<ReadinessFilter>('');
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<ApproveTarget | null>(null);
   const [approving, setApproving] = useState<ApproveTarget | null>(null);
   const [viewing, setViewing] = useState<ApproveTarget | null>(null);
 
@@ -665,40 +271,148 @@ export default function PaymentApprovalsPage() {
   const exchangeRows = exchanges.data?.rows ?? [];
   const creditRows = credits.data?.rows ?? [];
 
+  const queueItems = useMemo<PendingQueueItem[]>(() => {
+    const items: PendingQueueItem[] = [];
+
+    for (const row of buybackRows) {
+      const target: ApproveTarget = { path: 'buyback', label: 'Buyback', row };
+      const blockers = getApprovalBlockers(target, wallet, bankBalances);
+      const lineCount = row.lines?.length ?? 0;
+      const primaryItem = row.lines?.[0]?.goldItem?.nameLo ?? row.goldItem?.nameLo;
+      const detailSummary = `${row.goldType.nameLo}${primaryItem ? ` · ${primaryItem}` : ''} · ${formatWeight(row.weightG)} g × ${row.quantity}`;
+      const subBadges = [
+        row.source === 'OTHER_SHOP' ? 'ຮ້ານອື່ນ' : 'ຮ້ານ KPV',
+        ...(row.goldPercent ? [`${formatWeight(row.goldPercent)}%`] : []),
+      ];
+      const deductionNum = Number(row.deduction ?? 0);
+
+      items.push({
+        key: `BUYBACK:${row.id}`,
+        type: 'BUYBACK',
+        target,
+        code: row.code,
+        createdAt: row.createdAt,
+        createdBy: row.createdBy ?? '',
+        customerPhone: row.customer.phone,
+        subBadges,
+        lineCount,
+        detailSummary,
+        amountLak: row.payableAmount,
+        amountSub:
+          deductionNum > 0
+            ? { text: `ຫັກ −${formatLak(row.deduction ?? '0')}`, toneClass: 'text-danger' }
+            : null,
+        legs: row.payments ?? [],
+        blockers,
+        searchText: [row.code, row.customer.phone, row.createdBy, detailSummary, ...subBadges]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase(),
+      });
+    }
+
+    for (const row of exchangeRows) {
+      const target: ApproveTarget = { path: 'exchange', label: 'ລາຍການປ່ຽນເປັນເງິນ', row };
+      const blockers = getApprovalBlockers(target, wallet, bankBalances);
+      const oldW = sumLineWeights(row.oldLines);
+      const newW = sumLineWeights(row.newLines);
+      const remW = sumLineWeights(row.remainingLines);
+      const oldType = row.oldLines?.[0]?.goldType?.nameLo;
+      const newSku = row.newLines?.[0]?.goldSku?.fullSkuName;
+      const detailSummary =
+        `ເກົ່າ ${formatWeight(String(oldW))} g${oldType ? ` (${oldType})` : ''} → ` +
+        `ໃໝ່ ${formatWeight(String(newW))} g${newSku ? ` (${newSku})` : ''}` +
+        (remW > 0 ? ` · ເຫຼືອ ${formatWeight(String(remW))} g` : '');
+      const subBadges = [
+        (row.txnType && EXCHANGE_TYPE_LABEL[row.txnType]) ?? 'ປ່ຽນເປັນເງິນ',
+        ...(row.shapeCondition ? [SHAPE_LABEL[row.shapeCondition] ?? row.shapeCondition] : []),
+      ];
+      const payableNum = Number(row.totalPayable);
+      const lineCount = Math.max(row.oldLines?.length ?? 0, row.newLines?.length ?? 0);
+
+      items.push({
+        key: `EXCHANGE:${row.id}`,
+        type: 'EXCHANGE',
+        target,
+        code: row.code,
+        createdAt: row.createdAt,
+        createdBy: row.createdBy ?? '',
+        customerPhone: row.customer.phone,
+        subBadges,
+        lineCount,
+        detailSummary,
+        amountLak: String(Math.abs(payableNum)),
+        amountSub: exchangeDirectionLabel(payableNum),
+        legs: row.payments ?? [],
+        blockers,
+        searchText: [row.code, row.customer.phone, row.createdBy, detailSummary, ...subBadges]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase(),
+      });
+    }
+
+    for (const row of creditRows) {
+      const target: ApproveTarget = { path: 'credit', label: 'ລາຍການສິນເຊື່ອ', row };
+      const blockers = getApprovalBlockers(target, wallet, bankBalances);
+      const lineCount = row.lines?.length ?? 0;
+      const detailSummary = `${row.goldItem.nameLo} · ${formatWeight(row.weightG)} g × ${row.quantity}${
+        row.cabinet?.nameLo ? ` · ${row.cabinet.nameLo}` : ''
+      }`;
+      const receiptLegs: PaymentLeg[] = (row.receipts ?? []).map((r) => ({
+        id: r.id,
+        method: r.method,
+        bankAccountId: r.bankAccountId,
+        bankAccount: r.bankAccount,
+        currency: r.currency,
+        amount: r.amount,
+        amountLak: r.amountLak,
+        changeLak: r.changeLak,
+      }));
+
+      items.push({
+        key: `CREDIT:${row.id}`,
+        type: 'CREDIT',
+        target,
+        code: row.code,
+        createdAt: row.createdAt,
+        createdBy: row.createdBy ?? '',
+        customerPhone: row.customer.phone,
+        subBadges: [],
+        lineCount,
+        detailSummary,
+        amountLak: row.sellPrice,
+        amountSub: {
+          text: `ດາວ ${formatLak(row.downPayment)} · ຄ້າງ ${formatLak(row.outstanding)}`,
+          toneClass: 'text-muted',
+        },
+        legs: receiptLegs,
+        blockers,
+        searchText: [row.code, row.customer.phone, row.createdBy, detailSummary]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase(),
+      });
+    }
+
+    items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return items;
+  }, [buybackRows, exchangeRows, creditRows, wallet, bankBalances]);
+
   const q = searchTerm.trim().toLowerCase();
-  const filteredBuybacks = useMemo(
+  const filteredItems = useMemo(
     () =>
-      !q
-        ? buybackRows
-        : buybackRows.filter((r) =>
-            [r.code, r.customer.phone, r.goldType.nameLo, r.goldItem?.nameLo, r.createdBy]
-              .filter(Boolean)
-              .some((v) => String(v).toLowerCase().includes(q)),
-          ),
-    [buybackRows, q],
+      queueItems.filter((item) => {
+        if (typeFilter && item.type !== typeFilter) return false;
+        if (readinessFilter === 'READY' && item.blockers.length > 0) return false;
+        if (readinessFilter === 'BLOCKED' && item.blockers.length === 0) return false;
+        if (q && !item.searchText.includes(q)) return false;
+        return true;
+      }),
+    [queueItems, typeFilter, readinessFilter, q],
   );
-  const filteredExchanges = useMemo(
-    () =>
-      !q
-        ? exchangeRows
-        : exchangeRows.filter((r) =>
-            [r.code, r.customer.phone, r.createdBy]
-              .filter(Boolean)
-              .some((v) => String(v).toLowerCase().includes(q)),
-          ),
-    [exchangeRows, q],
-  );
-  const filteredCredits = useMemo(
-    () =>
-      !q
-        ? creditRows
-        : creditRows.filter((r) =>
-            [r.code, r.customer.phone, r.goldItem.nameLo, r.createdBy]
-              .filter(Boolean)
-              .some((v) => String(v).toLowerCase().includes(q)),
-          ),
-    [creditRows, q],
-  );
+
+  const pager = usePagination(filteredItems, DEFAULT_PAGE_SIZE);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['approvals'] });
@@ -732,7 +446,7 @@ export default function PaymentApprovalsPage() {
       toast.success('ດຳເນີນການສຳເລັດ');
       setApproving(null);
       setViewing(null);
-      setRejecting(null);
+      setRejectTarget(null);
       setReason('');
       setError(null);
       invalidate();
@@ -750,78 +464,25 @@ export default function PaymentApprovalsPage() {
     setError(null);
   };
 
-  const actions = (target: ApproveTarget, blockers: string[]) => {
-    const { path, row } = target;
-    const isBlocked = blockers.length > 0;
-    return rejecting === row.id ? (
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <input
-          className="input w-44"
-          aria-label="ເຫດຜົນ"
-          aria-describedby={error ? 'approvals-error' : undefined}
-          placeholder="ເຫດຜົນ"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          autoFocus
-        />
-        <button
-          type="button"
-          className="btn-danger"
-          onClick={() => review.mutate({ path, id: row.id, decision: 'REJECTED', reason })}
-          disabled={review.isPending}
-        >
-          ຢືນຢັນ Reject
-        </button>
-        <button type="button" className="btn-secondary" onClick={() => setRejecting(null)}>
-          ຍົກເລີກ
-        </button>
-      </div>
-    ) : (
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          className="btn-ghost px-3"
-          aria-label={`ເບິ່ງ ${row.code}`}
-          onClick={() => {
-            setError(null);
-            setViewing(target);
-          }}
-        >
-          ເບິ່ງ
-        </button>
-        <button
-          type="button"
-          className="btn-primary"
-          aria-describedby={error ? 'approvals-error' : undefined}
-          title={isBlocked ? blockers.join(' · ') : undefined}
-          onClick={() => {
-            if (isBlocked) return;
-            setError(null);
-            setRejecting(null);
-            setReason('');
-            setApproving(target);
-          }}
-          disabled={review.isPending || balancesPending || isBlocked}
-        >
-          Approve
-        </button>
-        <button
-          type="button"
-          className="btn-danger"
-          aria-describedby={error ? 'approvals-error' : undefined}
-          onClick={() => {
-            setRejecting(row.id);
-            setReason('');
-          }}
-        >
-          Reject
-        </button>
-      </div>
-    );
+  const closeRejectModal = () => {
+    if (review.isPending) return;
+    setRejectTarget(null);
+    setReason('');
+    setError(null);
   };
 
-  const total = buybackRows.length + exchangeRows.length + creditRows.length;
-  const filteredTotal = filteredBuybacks.length + filteredExchanges.length + filteredCredits.length;
+  const hasFilters = Boolean(typeFilter || readinessFilter || searchTerm.trim());
+
+  const clearFilters = () => {
+    setTypeFilter('');
+    setReadinessFilter('');
+    setSearchTerm('');
+    pager.reset();
+  };
+
+  const total = queueItems.length;
+  const isQueueLoading = buybacks.isLoading || exchanges.isLoading || credits.isLoading;
+  const isQueueFetching = buybacks.isFetching || exchanges.isFetching || credits.isFetching;
   const approvingBlockers = approving ? getApprovalBlockers(approving, wallet, bankBalances) : [];
   const viewingBlockers = viewing ? getApprovalBlockers(viewing, wallet, bankBalances) : [];
 
@@ -835,7 +496,7 @@ export default function PaymentApprovalsPage() {
             <button
               type="button"
               role="tab"
-              className="seg-btn"
+              className="seg-btn cursor-pointer"
               aria-selected={activeTab === 'QUEUE'}
               onClick={() => setActiveTab('QUEUE')}
             >
@@ -845,7 +506,7 @@ export default function PaymentApprovalsPage() {
             <button
               type="button"
               role="tab"
-              className="seg-btn"
+              className="seg-btn cursor-pointer"
               aria-selected={activeTab === 'HISTORY'}
               onClick={() => setActiveTab('HISTORY')}
             >
@@ -894,10 +555,21 @@ export default function PaymentApprovalsPage() {
             </div>
           )}
 
-          {total > 0 && (
-            <div data-fade className="card px-5 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {error && !approving && !rejectTarget && (
+            <div id="approvals-error" role="alert" className="notice status-danger">
+              {error}
+            </div>
+          )}
+
+          <div data-fade className="card">
+            <div className="card-header flex-wrap gap-3">
+              <div>
+                <h2 className="card-title">ລາຍການລໍຖ້າ Approve</h2>
+                <p className="text-xs text-muted">
+                  ລາຍການ Buyback, ປ່ຽນເປັນເງິນ ແລະ ສິນເຊື່ອ ທີ່ລໍຖ້າການກວດສອບ ແລະ ອະນຸມັດ
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="badge status-warning">ລໍຖ້າທັງໝົດ {total} ລາຍການ</span>
                 {buybackRows.length > 0 && (
                   <span className="badge recessed text-fg">Buyback {buybackRows.length}</span>
                 )}
@@ -907,285 +579,252 @@ export default function PaymentApprovalsPage() {
                 {creditRows.length > 0 && (
                   <span className="badge recessed text-fg">ສິນເຊື່ອ {creditRows.length}</span>
                 )}
-              </div>
-              <div className="flex items-center gap-2 sm:w-80">
-                <input
-                  type="search"
-                  className="filter-date w-full"
-                  placeholder="ຄົ້ນຫາ ລະຫັດ / ເບີໂທ / ຜູ້ສ້າງ..."
-                  aria-label="ຄົ້ນຫາລາຍການລໍຖ້າ Approve"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    className="filter-clear text-xs shrink-0"
-                    onClick={() => setSearchTerm('')}
-                  >
-                    ລ້າງ
-                  </button>
-                )}
+                <span className="num text-muted">
+                  {isQueueFetching
+                    ? 'ກຳລັງໂຫຼດ...'
+                    : `${filteredItems.length.toLocaleString('en-US')} ລາຍການ`}
+                </span>
               </div>
             </div>
-          )}
 
-          {error && !approving && (
-            <div id="approvals-error" role="alert" className="notice status-danger">
-              {error}
-            </div>
-          )}
+            {/* Filter bar: ປະເພດ + ຄວາມພ້ອມ + ຄົ້ນຫາ */}
+            <div className="border-b border-line bg-recessed px-4 py-3.5 sm:px-5 space-y-2.5">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+                  <label className="flex items-center gap-2">
+                    <span className="filter-select-label">ປະເພດ</span>
+                    <select
+                      className="filter-date cursor-pointer"
+                      aria-label="ກັ່ນຕອງຕາມປະເພດ"
+                      value={typeFilter}
+                      onChange={(e) => {
+                        setTypeFilter(e.target.value as TypeFilter);
+                        pager.reset();
+                      }}
+                    >
+                      <option value="">ທຸກປະເພດ</option>
+                      <option value="BUYBACK">Buyback</option>
+                      <option value="EXCHANGE">ປ່ຽນເປັນເງິນ</option>
+                      <option value="CREDIT">ສິນເຊື່ອ</option>
+                    </select>
+                  </label>
 
-          {total === 0 && !buybacks.isError && !exchanges.isError && !credits.isError && (
-            <div data-fade className="card p-10 text-center text-muted">ບໍ່ມີລາຍການລໍຖ້າອະນຸມັດ</div>
-          )}
-
-          {total > 0 && filteredTotal === 0 && (
-            <div data-fade className="card p-10 text-center text-muted">
-              ບໍ່ພົບລາຍການລໍຖ້າອະນຸມັດທີ່ຕົງກັບ “{searchTerm.trim()}”
-            </div>
-          )}
-
-          {filteredBuybacks.length > 0 && (
-            <div data-fade className="card">
-              <div className="card-header">
-                <div>
-                  <h2 className="card-title">Buyback</h2>
-                  <p className="text-xs text-muted">ລາຍການຊື້ຄຳຄືນທີ່ລໍຖ້າການກວດສອບ ແລະ ຕັດຈ່າຍ</p>
+                  <label className="flex items-center gap-2">
+                    <span className="filter-select-label">ສະຖານະ</span>
+                    <select
+                      className="filter-date cursor-pointer"
+                      aria-label="ກັ່ນຕອງຕາມຄວາມພ້ອມ Approve"
+                      value={readinessFilter}
+                      onChange={(e) => {
+                        setReadinessFilter(e.target.value as ReadinessFilter);
+                        pager.reset();
+                      }}
+                    >
+                      <option value="">ທຸກສະຖານະ</option>
+                      <option value="READY">ພ້ອມ Approve</option>
+                      <option value="BLOCKED">ຍອດເງິນບໍ່ພໍ</option>
+                    </select>
+                  </label>
                 </div>
-                <span className="num text-xs text-muted">{filteredBuybacks.length} ລາຍການ</span>
+
+                <div className="flex w-full items-center gap-2 xl:w-auto xl:min-w-[300px] xl:max-w-[380px]">
+                  <div className="relative flex-1">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="8" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="search"
+                      className="filter-date w-full pl-9 pr-3"
+                      placeholder="ຄົ້ນຫາ ລະຫັດ / ເບີໂທ / ລາຍການ / ຜູ້ສ້າງ..."
+                      aria-label="ຄົ້ນຫາລາຍການລໍຖ້າ Approve"
+                      value={searchTerm}
+                      onChange={(e) => {
+                        setSearchTerm(e.target.value);
+                        pager.reset();
+                      }}
+                    />
+                  </div>
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      className="filter-clear cursor-pointer text-xs shrink-0"
+                      onClick={clearFilters}
+                    >
+                      ລ້າງ
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="Buyback">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ລະຫັດລາຍການ</th>
-                      <th>ວັນທີ / ຜູ້ສ້າງ</th>
-                      <th>ເບີໂທ</th>
-                      <th>ລາຍການຄຳ</th>
-                      <th className="text-right">ນ້ຳໜັກ (g)</th>
-                      <th className="text-right">ຈຳນວນ</th>
-                      <th className="text-right">ລາຄາຈ່າຍ</th>
-                      <th>ຊ່ອງທາງຈ່າຍ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredBuybacks.map((row) => {
-                      const target: ApproveTarget = { path: 'buyback', label: 'Buyback', row };
-                      const blockers = getApprovalBlockers(target, wallet, bankBalances);
-                      const lineCount = row.lines?.length ?? 0;
-                      const primaryItem = row.lines?.[0]?.goldItem?.nameLo ?? row.goldItem?.nameLo;
-                      const deductionNum = Number(row.deduction ?? 0);
-                      return (
-                        <tr key={row.id}>
-                          <td>
-                            <div className="font-mono text-xs font-medium text-fg">{row.code}</div>
-                            <div className="mt-0.5 flex flex-wrap gap-1">
-                              {row.source === 'OTHER_SHOP' && (
-                                <span className="badge recessed text-[11px] text-gold">ຮ້ານອື່ນ</span>
-                              )}
-                              {row.goldPercent && (
-                                <span className="badge recessed text-[11px] num text-muted">
-                                  {formatWeight(row.goldPercent)}%
+            </div>
+
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການລໍຖ້າ Approve">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ລະຫັດລາຍການ</th>
+                    <th>ປະເພດ</th>
+                    <th>ວັນທີສ້າງ</th>
+                    <th>ເບີໂທ</th>
+                    <th>ລາຍລະອຽດ</th>
+                    <th className="text-right">ມູນຄ່າ (LAK)</th>
+                    <th>ຊ່ອງທາງ</th>
+                    <th>ຜູ້ສ້າງ</th>
+                    <th>ສະຖານະ</th>
+                    <th className="text-right">ຈັດການ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <TableStateRow
+                    colSpan={10}
+                    isLoading={isQueueLoading}
+                    isEmpty={filteredItems.length === 0}
+                    emptyText={
+                      hasFilters
+                        ? 'ບໍ່ພົບລາຍການລໍຖ້າອະນຸມັດທີ່ຕົງກັບຕົວກອງ'
+                        : 'ບໍ່ມີລາຍການລໍຖ້າອະນຸມັດ'
+                    }
+                  />
+                  {pager.pageItems.map((item) => {
+                    const isBlocked = item.blockers.length > 0;
+                    return (
+                      <tr key={item.key}>
+                        <td>
+                          <div className="font-mono text-xs font-medium text-fg-strong">{item.code}</div>
+                          {(item.subBadges.length > 0 || item.lineCount > 1) && (
+                            <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] text-muted">
+                              {item.subBadges.map((label, idx) => (
+                                <span key={idx}>
+                                  {idx > 0 ? `· ${label}` : label}
+                                </span>
+                              ))}
+                              {item.lineCount > 1 && (
+                                <span>
+                                  {item.subBadges.length > 0 ? `· ${item.lineCount} ແຖວ` : `${item.lineCount} ແຖວ`}
                                 </span>
                               )}
                             </div>
-                          </td>
-                          <td>
-                            <div className="whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
-                            {row.createdBy && <div className="text-xs text-muted">{row.createdBy}</div>}
-                          </td>
-                          <td className="num">{row.customer.phone}</td>
-                          <td>
-                            <div className="text-fg">
-                              {row.goldType.nameLo}
-                              {primaryItem ? ` · ${primaryItem}` : ''}
+                          )}
+                        </td>
+                        <td>
+                          <span className="badge recessed text-fg">
+                            {MODULE_LABEL[item.type]}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap text-muted">{formatDateTime(item.createdAt)}</td>
+                        <td className="num">{item.customerPhone}</td>
+                        <td className="max-w-[260px] truncate" title={item.detailSummary}>
+                          {item.detailSummary}
+                        </td>
+                        <td className="num text-right">
+                          <div className="font-medium text-fg-strong">{formatLak(item.amountLak)}</div>
+                          {item.amountSub && (
+                            <div className={`text-[11px] ${item.amountSub.toneClass}`}>
+                              {item.amountSub.text}
                             </div>
-                            {lineCount > 1 && (
-                              <div className="text-xs text-gold">+{lineCount - 1} ລາຍການ (ກົດເບິ່ງ)</div>
-                            )}
-                          </td>
-                          <td className="num text-right">{formatWeight(row.weightG)}</td>
-                          <td className="num text-right">{row.quantity}</td>
-                          <td className="num text-right">
-                            <div className="font-medium text-fg">{formatLak(row.payableAmount)}</div>
-                            {deductionNum > 0 && (
-                              <div className="text-xs text-danger">ຫັກ −{formatLak(row.deduction)}</div>
-                            )}
-                          </td>
-                          <td><PaymentLegsSummary payments={row.payments} blockers={blockers} /></td>
-                          <td className="text-right">{actions(target, blockers)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          )}
+                        </td>
+                        <PaymentLegsCell legs={item.legs} />
+                        <td className="text-muted">{item.createdBy || '—'}</td>
+                        <td>
+                          {balancesPending ? (
+                            <span className="badge recessed text-muted">ກຳລັງກວດສອບ...</span>
+                          ) : isBlocked ? (
+                            <span
+                              className="status-danger cursor-help"
+                              title={item.blockers.join('\n')}
+                            >
+                              ຍອດເງິນບໍ່ພໍ
+                            </span>
+                          ) : (
+                            <span className="status-success">ພ້ອມ Approve</span>
+                          )}
+                        </td>
+                        <td className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              className="btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3"
+                              aria-label={`ເບິ່ງ ${item.code}`}
+                              onClick={() => {
+                                setError(null);
+                                setViewing(item.target);
+                              }}
+                            >
+                              <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>
+                              ເບິ່ງ
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-primary cursor-pointer"
+                              aria-describedby={error ? 'approvals-error' : undefined}
+                              title={isBlocked ? item.blockers.join(' · ') : undefined}
+                              onClick={() => {
+                                if (isBlocked) return;
+                                setError(null);
+                                setApproving(item.target);
+                              }}
+                              disabled={review.isPending || balancesPending || isBlocked}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-danger cursor-pointer"
+                              aria-describedby={error ? 'approvals-error' : undefined}
+                              onClick={() => {
+                                setError(null);
+                                setReason('');
+                                setRejectTarget(item.target);
+                              }}
+                              disabled={review.isPending}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          )}
 
-          {filteredExchanges.length > 0 && (
-            <div data-fade className="card">
-              <div className="card-header">
-                <div>
-                  <h2 className="card-title">ລາຍການປ່ຽນເປັນເງິນ</h2>
-                  <p className="text-xs text-muted">ສະຫຼຸບຄຳເກົ່າເຂົ້າ, ຄຳໃໝ່ອອກ ແລະ ສ່ວນຕ່າງເງິນທີ່ຕ້ອງຈ່າຍ/ຮັບ</p>
-                </div>
-                <span className="num text-xs text-muted">{filteredExchanges.length} ລາຍການ</span>
-              </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການປ່ຽນເປັນເງິນ">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ລະຫັດລາຍການ</th>
-                      <th>ວັນທີ / ຜູ້ສ້າງ</th>
-                      <th>ເບີໂທ</th>
-                      <th>ລາຍລະອຽດຄຳ (ເກົ່າ → ໃໝ່)</th>
-                      <th className="text-right">ລວມເງິນຕ້ອງຈ່າຍ</th>
-                      <th>ຊ່ອງທາງຈ່າຍ/ຮັບ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredExchanges.map((row) => {
-                      const target: ApproveTarget = { path: 'exchange', label: 'ລາຍການປ່ຽນເປັນເງິນ', row };
-                      const blockers = getApprovalBlockers(target, wallet, bankBalances);
-                      const oldW = sumLineWeights(row.oldLines);
-                      const newW = sumLineWeights(row.newLines);
-                      const remW = sumLineWeights(row.remainingLines);
-                      const payableNum = Number(row.totalPayable);
-                      return (
-                        <tr key={row.id}>
-                          <td>
-                            <div className="font-mono text-xs font-medium text-fg">{row.code}</div>
-                            <div className="mt-0.5 flex flex-wrap gap-1">
-                              <span className="badge recessed text-[11px] text-fg">
-                                {row.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'}
-                              </span>
-                              {row.shapeCondition && (
-                                <span className="badge recessed text-[11px] text-muted">
-                                  {SHAPE_LABEL[row.shapeCondition] ?? row.shapeCondition}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td>
-                            <div className="whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
-                            {row.createdBy && <div className="text-xs text-muted">{row.createdBy}</div>}
-                          </td>
-                          <td className="num">{row.customer.phone}</td>
-                          <td className="text-xs space-y-0.5">
-                            <div className="num">
-                              <span className="text-muted">ເກົ່າ:</span>{' '}
-                              <b className="text-fg">{formatWeight(String(oldW))} g</b>
-                              {row.oldLines?.[0]?.goldType?.nameLo ? ` (${row.oldLines[0].goldType.nameLo})` : ''}
-                              {' → '}
-                              <span className="text-muted">ໃໝ່:</span>{' '}
-                              <b className="text-fg">{formatWeight(String(newW))} g</b>
-                              {row.newLines?.[0]?.goldSku?.fullSkuName
-                                ? ` (${row.newLines[0].goldSku.fullSkuName})`
-                                : ''}
-                            </div>
-                            {remW > 0 && (
-                              <div className="num text-muted">
-                                ຄຳເກົ່າຄົງເຫຼືອ: {formatWeight(String(remW))} g
-                              </div>
-                            )}
-                          </td>
-                          <td className="num text-right">
-                            <div className="font-medium text-fg">
-                              {formatLak(String(Math.abs(payableNum)))}
-                            </div>
-                            <div className="text-xs text-muted">
-                              {payableNum > 0
-                                ? 'ຮ້ານຈ່າຍລູກຄ້າ'
-                                : payableNum < 0
-                                  ? 'ລູກຄ້າຈ່າຍເພີ່ມ'
-                                  : 'ບໍ່ມີສ່ວນຕ່າງ'}
-                            </div>
-                          </td>
-                          <td><PaymentLegsSummary payments={row.payments} blockers={blockers} /></td>
-                          <td className="text-right">{actions(target, blockers)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {filteredCredits.length > 0 && (
-            <div data-fade className="card">
-              <div className="card-header">
-                <div>
-                  <h2 className="card-title">ລາຍການສິນເຊື່ອ</h2>
-                  <p className="text-xs text-muted">ຂໍ້ມູນສິນຄ້າ, ເງິນວາງດາວ, ຍອດຕິດໜີ້ ແລະ ຊ່ອງທາງຮັບເງິນ</p>
-                </div>
-                <span className="num text-xs text-muted">{filteredCredits.length} ລາຍການ</span>
-              </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການສິນເຊື່ອ">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ລະຫັດລາຍການ</th>
-                      <th>ວັນທີ / ຜູ້ສ້າງ</th>
-                      <th>ເບີໂທ</th>
-                      <th>ລາຍການຄຳ</th>
-                      <th className="text-right">ລາຄາຂາຍ</th>
-                      <th className="text-right">ເງິນວາງດາວ</th>
-                      <th className="text-right">ຍອດຕິດໜີ້</th>
-                      <th>ຊ່ອງທາງຮັບເງິນ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCredits.map((row) => {
-                      const target: ApproveTarget = { path: 'credit', label: 'ລາຍການສິນເຊື່ອ', row };
-                      const blockers = getApprovalBlockers(target, wallet, bankBalances);
-                      const lineCount = row.lines?.length ?? 0;
-                      const receiptLegs: PaymentLeg[] = (row.receipts ?? []).map((r) => ({
-                        id: r.id,
-                        method: r.method,
-                        bankAccountId: r.bankAccountId,
-                        bankAccount: r.bankAccount,
-                        currency: r.currency,
-                        amount: r.amount,
-                        amountLak: r.amountLak,
-                        changeLak: r.changeLak,
-                      }));
-                      return (
-                        <tr key={row.id}>
-                          <td className="font-mono text-xs font-medium text-fg">{row.code}</td>
-                          <td>
-                            <div className="whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
-                            {row.createdBy && <div className="text-xs text-muted">{row.createdBy}</div>}
-                          </td>
-                          <td className="num">{row.customer.phone}</td>
-                          <td className="text-xs">
-                            <div className="text-sm text-fg">
-                              {row.goldItem.nameLo}
-                              {lineCount > 1 ? ` (+${lineCount - 1} ແຖວ)` : ''}
-                            </div>
-                            <div className="num text-muted">
-                              {formatWeight(row.weightG)} g × {row.quantity}
-                              {row.cabinet?.nameLo ? ` · ${row.cabinet.nameLo}` : ''}
-                            </div>
-                          </td>
-                          <td className="num sell-price text-right">{formatLak(row.sellPrice)}</td>
-                          <td className="num text-right">{formatLak(row.downPayment)}</td>
-                          <td className="num text-right font-medium">{formatLak(row.outstanding)}</td>
-                          <td><PaymentLegsSummary payments={receiptLegs} blockers={blockers} /></td>
-                          <td className="text-right">{actions(target, blockers)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+            <Pagination
+              page={pager.page}
+              pageCount={pager.pageCount}
+              pageSize={pager.pageSize}
+              total={pager.total}
+              from={pager.from}
+              to={pager.to}
+              setPage={pager.setPage}
+              setPageSize={pager.setPageSize}
+            />
+          </div>
 
           {/* Read-only Detail Modal */}
           <Dialog
@@ -1193,29 +832,30 @@ export default function PaymentApprovalsPage() {
             onClose={() => setViewing(null)}
             title={`ລາຍລະອຽດ ${viewing?.row.code ?? ''}`}
             subtitle={viewing?.label}
-            size="lg"
+            size="xl"
             footer={
               viewing && (
                 <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-                  <button type="button" className="btn-secondary" onClick={() => setViewing(null)}>
+                  <button type="button" className="btn-secondary cursor-pointer" onClick={() => setViewing(null)}>
                     ປິດ
                   </button>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      className="btn-danger"
+                      className="btn-danger cursor-pointer"
                       onClick={() => {
-                        const targetId = viewing.row.id;
+                        const t = viewing;
                         setViewing(null);
-                        setRejecting(targetId);
+                        setError(null);
                         setReason('');
+                        setRejectTarget(t);
                       }}
                     >
                       Reject
                     </button>
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="btn-primary cursor-pointer"
                       disabled={review.isPending || balancesPending || viewingBlockers.length > 0}
                       onClick={() => {
                         const t = viewing;
@@ -1232,8 +872,7 @@ export default function PaymentApprovalsPage() {
             }
           >
             {viewing && (
-              <div className="space-y-3">
-                <TargetDetailBlocks target={viewing} />
+              <div className="space-y-4">
                 {viewingBlockers.length > 0 && (
                   <div role="alert" className="notice status-danger text-xs space-y-1">
                     {viewingBlockers.map((msg, idx) => (
@@ -1241,6 +880,7 @@ export default function PaymentApprovalsPage() {
                     ))}
                   </div>
                 )}
+                <PaymentApprovalDetail source={toDetailSource(viewing)} />
               </div>
             )}
           </Dialog>
@@ -1251,12 +891,12 @@ export default function PaymentApprovalsPage() {
             onClose={closeApproveModal}
             title={`ຢືນຢັນ Approve ${approving?.row.code ?? ''}`}
             subtitle={approving?.label}
-            size="lg"
+            size="xl"
             footer={
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary cursor-pointer"
                   disabled={review.isPending}
                   onClick={closeApproveModal}
                 >
@@ -1264,7 +904,7 @@ export default function PaymentApprovalsPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-primary cursor-pointer"
                   disabled={review.isPending || balancesPending || approvingBlockers.length > 0}
                   onClick={() =>
                     approving &&
@@ -1282,7 +922,7 @@ export default function PaymentApprovalsPage() {
             }
           >
             {approving && (
-              <div className="space-y-3 text-sm">
+              <div className="space-y-4 text-sm">
                 <p>
                   ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການ Approve ລາຍການ{' '}
                   <b className="font-mono text-fg">{approving.row.code}</b>?
@@ -1292,7 +932,6 @@ export default function PaymentApprovalsPage() {
                     ການ Approve ຈະຕັດເງິນອອກຈາກກະເປົ໋າ/ທະນາຄານທັນທີ ແລະ ສົ່ງຄຳເກົ່າເຂົ້າໜ້າ “ຄຳເກົ່າທັງໝົດ” ເພື່ອລໍຖ້າມອບເຂົ້າສາງ.
                   </div>
                 )}
-                <TargetDetailBlocks target={approving} />
                 {approvingBlockers.length > 0 && (
                   <div role="alert" className="notice status-danger text-xs space-y-1">
                     {approvingBlockers.map((msg, idx) => (
@@ -1305,6 +944,72 @@ export default function PaymentApprovalsPage() {
                     {error}
                   </div>
                 )}
+                <PaymentApprovalDetail source={toDetailSource(approving)} />
+              </div>
+            )}
+          </Dialog>
+
+          {/* Reject Confirmation Modal */}
+          <Dialog
+            open={Boolean(rejectTarget)}
+            onClose={closeRejectModal}
+            title={`ຢືນຢັນ Reject ${rejectTarget?.row.code ?? ''}`}
+            subtitle={rejectTarget?.label}
+            size="xl"
+            footer={
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary cursor-pointer"
+                  disabled={review.isPending}
+                  onClick={closeRejectModal}
+                >
+                  ຍົກເລີກ
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger cursor-pointer"
+                  disabled={review.isPending}
+                  onClick={() =>
+                    rejectTarget &&
+                    review.mutate({
+                      path: rejectTarget.path,
+                      id: rejectTarget.row.id,
+                      decision: 'REJECTED',
+                      reason,
+                    })
+                  }
+                >
+                  {review.isPending ? 'ກຳລັງດຳເນີນການ...' : 'ຢືນຢັນ Reject'}
+                </button>
+              </div>
+            }
+          >
+            {rejectTarget && (
+              <div className="space-y-4 text-sm">
+                <p>
+                  ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການ Reject ລາຍການ{' '}
+                  <b className="font-mono text-fg">{rejectTarget.row.code}</b>?
+                </p>
+                <div className="space-y-1.5">
+                  <label htmlFor="reject-reason-input" className="block text-xs font-medium text-fg">
+                    ເຫດຜົນການ Reject
+                  </label>
+                  <input
+                    id="reject-reason-input"
+                    className="input w-full"
+                    placeholder="ລະບຸເຫດຜົນ (ຖ້າມີ)..."
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+                {error && (
+                  <div role="alert" className="notice status-danger text-xs">
+                    {error}
+                  </div>
+                )}
+                <PaymentApprovalDetail source={toDetailSource(rejectTarget)} />
               </div>
             )}
           </Dialog>

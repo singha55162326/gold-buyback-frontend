@@ -527,6 +527,7 @@ export default function CreditPage() {
     return validateCreditReceipts(payments, cleanDownPayment, rates, {
       allowEmptyWhenZero: true,
       requireCoverOwed: true,
+      disallowLakOverpay: false,
     });
   }, [isZeroDownPayment, downPaymentValid, payments, cleanDownPayment, rates]);
 
@@ -1251,7 +1252,7 @@ export default function CreditPage() {
                       owedLak={cleanDownPayment || '0'}
                       direction="in"
                       cashSource="wallet"
-                      disallowLakOverpay
+                      cashIntegerOnly
                       changeLimits={CREDIT_CHANGE_LIMITS}
                       labelLo="ຊ່ອງທາງຮັບເງິນ (Price Rate Sell)"
                     />
@@ -1290,7 +1291,7 @@ export default function CreditPage() {
                     )}
 
                     <p className="text-[11px] leading-relaxed text-muted">
-                      ຍອດຮັບ (LAK) ຕ້ອງ ≥ ເງິນວາງດາວ · ຫ້າມປ້ອນ LAK ເກີນຍອດ · ເງິນທອນ THB ≤ 1,000 THB, USD ≤ 100 USD
+                      ຍອດຮັບ (LAK) ຕ້ອງ ≥ ເງິນວາງດາວ · LAK ສາມາດຮັບເກີນເພື່ອທອນເປັນ LAK ໄດ້ · ເງິນທອນ THB ≤ 1,000 THB, USD ≤ 100 USD
                     </p>
                   </>
                 )}

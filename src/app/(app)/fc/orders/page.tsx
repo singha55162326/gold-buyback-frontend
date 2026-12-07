@@ -59,7 +59,7 @@ const qty = (value: string) => Math.max(1, Math.trunc(Number(value) || 0) || 1);
 
 interface Order {
   id: string; code: string; billNo: string; productType: 'IT' | 'ITP';
-  staffName: string; weightG: string; quantity: number;
+  staffName: string; staffPosition?: string | null; weightG: string; quantity: number;
   totalAmount: string; receivedAmount: string; balanceAmount: string;
   currency?: PayCurrency;
   originalTotalAmount?: string | null;
@@ -2012,6 +2012,12 @@ export default function OrdersPage() {
                 ? `${formatByCurrency(resolved.balanceInCur, resolved.orderCurrency)} ${resolved.orderCurrency}`
                 : `${formatLak(viewingOrder.balanceAmount)} LAK`);
           const receiptCount = (viewingOrder.receipts ?? []).length;
+          const viewingStaffPosition =
+            viewingOrder.staffPosition !== undefined
+              ? viewingOrder.staffPosition
+              : (employees.find(
+                  (e) => e.fullName.trim().toLowerCase() === viewingOrder.staffName.trim().toLowerCase(),
+                )?.position ?? null);
 
           return (
             <div className="space-y-4">
@@ -2023,6 +2029,7 @@ export default function OrdersPage() {
                 statusLabel={STATUS[viewingOrder.status].lo}
                 phone={viewingOrder.customer.phone}
                 staffName={viewingOrder.staffName}
+                staffPosition={viewingStaffPosition}
                 staffLabel="ພະນັກງານທີ່ຮັບ"
                 currency={resolved.orderCurrency}
                 note={resolved.cleanNote}

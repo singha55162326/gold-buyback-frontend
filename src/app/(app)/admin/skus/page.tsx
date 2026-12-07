@@ -12,6 +12,13 @@ import { NumberInput } from '@/components/number-input';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { formatGrams } from '@/lib/format';
 
+type SkuCategory = 'JEWELRY' | 'BAR';
+
+const SKU_CATEGORY_LABEL: Record<SkuCategory, string> = {
+  JEWELRY: 'ຮູບປະພັນ',
+  BAR: 'ຄຳແທ່ງ',
+};
+
 interface GoldItem {
   id: string;
   code: string;
@@ -22,6 +29,7 @@ interface Sku {
   id: string;
   /** ລະຫັດ SKU ອັດຕະໂນມັດ. */
   code: string | null;
+  category: SkuCategory;
   nameLo: string;
   weightG: string;
   bahtWeight: string;
@@ -76,14 +84,21 @@ export default function SkusPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [goldItemId, setGoldItemId] = useState('');
+  const [category, setCategory] = useState<SkuCategory>('JEWELRY');
   const [nameLo, setNameLo] = useState('');
   const [weightG, setWeightG] = useState('');
   const [error, setError] = useState<string | null>(null);
   // ຕົວກອງຂອງ "ລາຍການ SKU" ຂ້າງລຸ່ມ — ແຍກຈາກ goldItemId ຂອງຟອມສ້າງ,
   // ບໍ່ດັ່ງນັ້ນການເລືອກກອງຈະໄປປ່ຽນສິ່ງທີ່ກຳລັງຈະບັນທຶກ.
   const [filterItemId, setFilterItemId] = useState('');
+  const [filterCategory, setFilterCategory] = useState<'' | SkuCategory>('');
   const [search, setSearch] = useState('');
   const [deletingSku, setDeletingSku] = useState<Sku | null>(null);
+  const [editingSku, setEditingSku] = useState<Sku | null>(null);
+  const [editCategory, setEditCategory] = useState<SkuCategory>('JEWELRY');
+  const [editNameLo, setEditNameLo] = useState('');
+  const [editWeightG, setEditWeightG] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
 
   const { data: goldItems = [], isError: goldItemsFailed, error: goldItemsError, refetch: refetchGoldItems } = useQuery({
     queryKey: ['catalog', 'gold-items'],
@@ -96,7 +111,8 @@ export default function SkusPage() {
   });
 
   const create = useMutation({
-    mutationFn: () => api.post('/skus', { goldItemId, nameLo, weightG: weightG.trim() }),
+    mutationFn: () =>
+      api.post('/skus', { goldItemId, category, nameLo, weightG: weightG.trim() }),
     onSuccess: () => {
       toast.success('ດຳເນີນການສຳເລັດ');
       setNameLo('');
@@ -108,6 +124,27 @@ export default function SkusPage() {
     onError: (e) => {
       const detail = e instanceof ApiError ? e.message : 'ບັນທຶກບໍ່ສຳເລັດ';
       setError(detail);
+      toast.error('ບໍ່ສຳເລັດ', detail);
+    },
+  });
+
+  const update = useMutation({
+    mutationFn: () =>
+      api.patch(`/skus/${editingSku!.id}`, {
+        category: editCategory,
+        nameLo: editNameLo.trim(),
+        weightG: editWeightG.trim(),
+      }),
+    onSuccess: () => {
+      toast.success('ແກ້ໄຂ SKU ສຳເລັດ');
+      setEditingSku(null);
+      setEditError(null);
+      void queryClient.invalidateQueries({ queryKey: ['skus'] });
+      void queryClient.invalidateQueries({ queryKey: ['stock'] });
+    },
+    onError: (e) => {
+      const detail = e instanceof ApiError ? e.message : 'ແກ້ໄຂບໍ່ສຳເລັດ';
+      setEditError(detail);
       toast.error('ບໍ່ສຳເລັດ', detail);
     },
   });
@@ -134,10 +171,24 @@ export default function SkusPage() {
   }, [weightG]);
 
   const canSave = Boolean(goldItemId && fullSkuName);
+  const editFullSkuName = useMemo(
+    () => previewSkuName(editNameLo, editWeightG),
+    [editNameLo, editWeightG],
+  );
+  const canSaveEdit = Boolean(editingSku && editFullSkuName);
+
+  const openEditSku = (sku: Sku) => {
+    setEditingSku(sku);
+    setEditCategory(sku.category ?? (sku.goldItem.code === 'GOLD_BAR' ? 'BAR' : 'JEWELRY'));
+    setEditNameLo(sku.nameLo);
+    setEditWeightG(trimTrailingZeros(dec(sku.weightG).toFixed()));
+    setEditError(null);
+  };
 
   const visibleSkus = skus.filter(
     (s) =>
       (!filterItemId || s.goldItem.id === filterItemId) &&
+      (!filterCategory || (s.category ?? 'JEWELRY') === filterCategory) &&
       (!search.trim() || s.fullSkuName.toLowerCase().includes(search.trim().toLowerCase())),
   );
   const pager = usePagination(visibleSkus);
@@ -154,7 +205,7 @@ export default function SkusPage() {
       )}
 
       <div data-fade className="card p-5">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-4">
           <div>
             <label className="label" htmlFor="goldItem">
               ລາຍການຄຳ
@@ -167,9 +218,12 @@ export default function SkusPage() {
               onChange={(e) => {
                 const id = e.target.value;
                 setGoldItemId(id);
-                // Default the SKU name to the item name, as the TOR example does.
+                // Default the SKU name and category from the selected item.
                 const item = goldItems.find((g) => g.id === id);
-                if (item && !nameLo) setNameLo(item.nameLo);
+                if (item) {
+                  if (!nameLo) setNameLo(item.nameLo);
+                  setCategory(item.code === 'GOLD_BAR' ? 'BAR' : 'JEWELRY');
+                }
               }}
             >
               <option value="">— ເລືອກລາຍການຄຳ —</option>
@@ -178,6 +232,22 @@ export default function SkusPage() {
                   {item.nameLo}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="label" htmlFor="skuCategory">
+              ໝວດຄຳ
+            </label>
+            <select
+              id="skuCategory"
+              className="input"
+              aria-describedby={error ? 'sku-error' : undefined}
+              value={category}
+              onChange={(e) => setCategory(e.target.value as SkuCategory)}
+            >
+              <option value="JEWELRY">{SKU_CATEGORY_LABEL.JEWELRY}</option>
+              <option value="BAR">{SKU_CATEGORY_LABEL.BAR}</option>
             </select>
           </div>
 
@@ -264,12 +334,19 @@ export default function SkusPage() {
               <option value="">— ທັງໝົດ —</option>
               {goldItems.map((i) => <option key={i.id} value={i.id}>{i.nameLo}</option>)}
             </select>
+            <span className="filter-select-label">ໝວດຄຳ</span>
+            <select className="filter-date" aria-label="ກອງຕາມໝວດຄຳ"
+              value={filterCategory} onChange={(e) => setFilterCategory(e.target.value as '' | SkuCategory)}>
+              <option value="">— ທັງໝົດ —</option>
+              <option value="JEWELRY">{SKU_CATEGORY_LABEL.JEWELRY}</option>
+              <option value="BAR">{SKU_CATEGORY_LABEL.BAR}</option>
+            </select>
             <input className="filter-date" type="search" aria-label="ຄົ້ນຫາຊື່ SKU"
               placeholder="ຄົ້ນຫາຊື່ SKU" value={search}
               onChange={(e) => setSearch(e.target.value)} />
-            {(filterItemId || search) && (
+            {(filterItemId || filterCategory || search) && (
               <button type="button" className="filter-clear"
-                onClick={() => { setFilterItemId(''); setSearch(''); }}>
+                onClick={() => { setFilterItemId(''); setFilterCategory(''); setSearch(''); }}>
                 ລ້າງ
               </button>
             )}
@@ -282,6 +359,7 @@ export default function SkusPage() {
                 <th>ລະຫັດ</th>
                 <th>ຊື່ SKU ເຕັມ</th>
                 <th>ລາຍການຄຳ</th>
+                <th>ໝວດຄຳ</th>
                 <th className="text-right">ນ້ຳໜັກ (g)</th>
                 <th className="text-right">ບາດຄຳ</th>
                 <th>ຜູ້ບັນທຶກ</th>
@@ -290,7 +368,7 @@ export default function SkusPage() {
             </thead>
             <tbody>
               <TableStateRow
-                colSpan={7}
+                colSpan={8}
                 isLoading={skusLoading}
                 isError={skusFailed}
                 error={skusError}
@@ -299,31 +377,143 @@ export default function SkusPage() {
                 onRetry={() => void refetchSkus()}
                 dense
               />
-              {pager.pageItems.map((sku) => (
-                <tr key={sku.id}>
-                  <td className="font-mono text-xs text-muted">{sku.code ?? '—'}</td>
-                  <td className="font-medium">{sku.fullSkuName}</td>
-                  <td className="text-muted">{sku.goldItem.nameLo}</td>
-                  <td className="num text-right">{formatGrams(sku.weightG, 2)}</td>
-                  <td className="num text-right">{formatGrams(sku.bahtWeight, 3)}</td>
-                  <td className="text-muted">{sku.createdBy}</td>
-                  <td className="text-right">
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      onClick={() => setDeletingSku(sku)}
-                      disabled={remove.isPending}
-                    >
-                      ລຶບ
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {pager.pageItems.map((sku) => {
+                const cat: SkuCategory = sku.category ?? (sku.goldItem.code === 'GOLD_BAR' ? 'BAR' : 'JEWELRY');
+                return (
+                  <tr key={sku.id}>
+                    <td className="font-mono text-xs text-muted">{sku.code ?? '—'}</td>
+                    <td className="font-medium">{sku.fullSkuName}</td>
+                    <td className="text-muted">{sku.goldItem.nameLo}</td>
+                    <td>
+                      <span
+                        className={`badge text-xs font-semibold ${
+                          cat === 'BAR'
+                            ? 'border border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
+                            : 'recessed border border-line text-fg'
+                        }`}
+                      >
+                        {SKU_CATEGORY_LABEL[cat]}
+                      </span>
+                    </td>
+                    <td className="num text-right">{formatGrams(sku.weightG, 2)}</td>
+                    <td className="num text-right">{formatGrams(sku.bahtWeight, 3)}</td>
+                    <td className="text-muted">{sku.createdBy}</td>
+                    <td className="text-right">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => openEditSku(sku)}
+                          disabled={update.isPending || remove.isPending}
+                        >
+                          ແກ້ໄຂ
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          onClick={() => setDeletingSku(sku)}
+                          disabled={remove.isPending}
+                        >
+                          ລຶບ
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
         <Pagination {...pager} />
       </div>
+
+      <Dialog
+        open={Boolean(editingSku)}
+        onClose={() => {
+          if (!update.isPending) setEditingSku(null);
+        }}
+        title="ແກ້ໄຂ SKU"
+        size="md"
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={update.isPending}
+              onClick={() => setEditingSku(null)}
+            >
+              ຍົກເລີກ
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={!canSaveEdit || update.isPending}
+              onClick={() => update.mutate()}
+            >
+              {update.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
+            </button>
+          </>
+        }
+      >
+        {editingSku && (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <div className="label">ລາຍການຄຳ</div>
+                <div className="input flex items-center bg-recessed text-muted select-none">
+                  {editingSku.goldItem.nameLo}
+                </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="edit-sku-category">
+                  ໝວດຄຳ
+                </label>
+                <select
+                  id="edit-sku-category"
+                  className="input"
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value as SkuCategory)}
+                >
+                  <option value="JEWELRY">{SKU_CATEGORY_LABEL.JEWELRY}</option>
+                  <option value="BAR">{SKU_CATEGORY_LABEL.BAR}</option>
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="edit-sku-name">
+                  ຊື່ສິນຄ້າ
+                </label>
+                <input
+                  id="edit-sku-name"
+                  className="input"
+                  value={editNameLo}
+                  onChange={(e) => setEditNameLo(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="edit-sku-weight">
+                  ນ້ຳໜັກ (g)
+                </label>
+                <NumberInput
+                  id="edit-sku-weight"
+                  className="input num"
+                  decimals={2}
+                  value={editWeightG}
+                  onValueChange={setEditWeightG}
+                />
+              </div>
+            </div>
+            <div className="rounded-xl recessed p-3 text-xs">
+              <span className="text-muted">full_sku_name: </span>
+              <span className="font-semibold text-gold">{editFullSkuName ?? '—'}</span>
+            </div>
+            {editError && (
+              <div role="alert" className="notice status-danger text-xs">
+                {editError}
+              </div>
+            )}
+          </div>
+        )}
+      </Dialog>
 
       <Dialog
         open={Boolean(deletingSku)}

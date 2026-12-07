@@ -40,7 +40,7 @@ const apArCashHistory = [1, 2, 3].map((i) => ({
   createdBy: 'admin',
 }));
 const goldLedger = [1, 2, 3].map((i) => ({ id: `g${i}`, businessDate: day(i), partnerLabel: partner.nameLo, typeLabel: 'ຮັບເຂົ້າ', goldInG: `${i * 15}.00`, goldOutG: '0.00', weightG: `${i * 15}.00`, priceIn: '2500000', priceOut: '0', cost: String(i * 37500000), goldType: { nameLo: 'ຄຳ 96.5%' }, side: i === 2 ? 'AR' : 'AP', partner: { nameLo: partner.nameLo } }));
-const order = (i: number) => ({ id: `o${i}`, code: `OD-00${i}`, billNo: `B${100 + i}`, productType: 'IT', staffName: 'ນາງ ແສງ', weightG: '15.00', quantity: 1, totalAmount: '40000000', receivedAmount: '10000000', balanceAmount: '30000000', status: ['ORDER_PLACED', 'AWAITING_PICKUP', 'COMPLETED'][i % 3], note: null, createdAt: D, receivedFromSmithAt: null, customerPickupAt: null, customer, goldItem: { nameLo: 'ແຫວນ' }, supplier: { nameLo: partner.nameLo } });
+const order = (i: number) => ({ id: `o${i}`, code: `OD-00${i}`, billNo: `B${100 + i}`, productType: 'IT', staffName: 'ນາງ ແສງ', staffPosition: 'ພະນັກງານໜ້າຮ້ານ', weightG: '15.00', quantity: 1, totalAmount: '40000000', receivedAmount: '10000000', balanceAmount: '30000000', status: ['ORDER_PLACED', 'AWAITING_PICKUP', 'COMPLETED'][i % 3], note: null, createdAt: D, receivedFromSmithAt: null, customerPickupAt: null, customer, goldItem: { nameLo: 'ແຫວນ' }, supplier: { nameLo: partner.nameLo } });
 const buyback = (i: number) => ({ id: `bb${i}`, code: `BB-00${i}`, source: 'KPV', goldPercent: '96.5', outstandingAmount: '0', updatedBy: 'admin', payments: [{ id: 'pay1', method: 'CASH', currency: 'LAK', amount: '35000000', amountLak: '35000000', changeLak: '0' }], goldItem: { nameLo: 'ສາຍຄໍ' }, goldType: { nameLo: 'ຄຳ 96.5%' }, status: i === 1 ? 'PENDING' : 'COMPLETED', weightG: '15.20', quantity: 1, payableAmount: '35000000', createdAt: D, customer });
 const apArTotals = CUR.slice(0, 2).map((c) => ({ currency: c, opening: '1000000', increases: '3000000', decreases: '500000', net: '3500000' }));
 const apArPartners = [{ partnerId: 'p1', partnerCode: 'FAC1', partnerNameLo: partner.nameLo, currency: 'LAK', broughtForward: '1000000', increases: '3000000', decreases: '500000', current: '3500000' }];
@@ -62,26 +62,44 @@ const GET: Record<string, unknown> = {
   },
   '/ledger/wealth': {
     asOf: null,
-    totalLak: '91000000',
-    totalThb: '100000',
-    totalUsd: '10000',
-    thbSellRate: '677.30',
-    usdSellRate: '22294.00',
+    rawLak: '85188000',
+    rawThb: '1227707.36',
+    rawUsd: '129569.56',
+    apLak: '0',
+    apThb: '0',
+    apUsd: '0',
+    arLak: '0',
+    arThb: '0',
+    arUsd: '0',
+    advanceLak: '0',
+    advanceThb: '0',
+    advanceUsd: '0',
+    cohLak: '85188000',
+    cohThb: '1227707.36',
+    cohUsd: '129569.56',
+    totalLak: '85188000',
+    totalThb: '1227707.36',
+    totalUsd: '129569.56',
+    thbSellRate: '675.76',
+    usdSellRate: '22347.00',
     thbBuybackRate: '690.50',
     usdBuybackRate: '22295.00',
-    price1Baht: '45050000',
-    thbInLak: '67730000',
-    usdInLak: '222940000',
-    grandTotalLak: '381670000',
-    cashBaht: '8.4721',
-    cashWeightG: '127.0821',
+    price1Baht: '40779000',
+    thbInLak: '829635525.59',
+    usdInLak: '2895490957.32',
+    grandTotalLak: '3810314482.91',
+    cashBaht: '93.438154',
+    cashWeightG: '1401.572310',
     newGoldG: '0',
-    oldGoldG: '6.74',
-    stockGoldG: '6.74',
-    weightG: '133.8221',
-    baht: '8.9215',
+    oldGoldG: '10.00',
+    goldApG: '218.85',
+    goldArG: '10.00',
+    stockGoldG: '10.00',
+    cohGoldG: '-198.85',
+    weightG: '1202.722310',
+    baht: '80.181487',
     channels: [
-      { key: 'CASH', labelLo: 'ສົດ', lak: '91000000', thb: '100000', usd: '10000', totalInLak: '381670000' },
+      { key: 'CASH', labelLo: 'ສົດ', lak: '85188000', thb: '1227707.36', usd: '129569.56', totalInLak: '3810314482.91' },
       { key: 'BCEL', labelLo: 'BCEL', lak: '0', thb: '0', usd: '0', totalInLak: '0' },
       { key: 'LDB', labelLo: 'LDB', lak: '0', thb: '0', usd: '0', totalInLak: '0' },
       { key: 'OTHER_BANK', labelLo: 'ທະນາຄານອື່ນ', lak: '0', thb: '0', usd: '0', totalInLak: '0' },
@@ -91,9 +109,17 @@ const GET: Record<string, unknown> = {
       { bankAccountId: 'b2', bankCode: 'LDB', bankNameLo: 'LDB', lak: '0', thb: '0', usd: '0', totalInLak: '0' },
     ],
   },
-  '/ledger/wealth/history': [
-    { businessDayId: 'bd1', date: D, broughtForwardG: '10.00', netG: '6.74', differenceG: '3.26' },
-  ],
+  '/ledger/wealth/history': {
+    rows: [
+      { businessDayId: 'bd1', date: D, broughtForwardG: '10.00', netG: '6.74', differenceG: '3.26' },
+    ],
+    page: 1,
+    pageSize: 30,
+    total: 1,
+    pageCount: 1,
+    fromDate: null,
+    toDate: null,
+  },
   '/finance/advance': { totals: [{ currency: 'LAK', net: '4500000' }, { currency: 'THB', net: '12000' }], billCount: 3 },
   '/finance/advance/history': [1, 2].map((i) => ({ id: `a${i}`, businessDate: day(i), currency: 'LAK', amountIn: '2000000', amountOut: '0', balance: '2000000', method: 'CASH', note: null, order: order(i), bankAccount: null })),
   '/system/readiness': {
@@ -137,8 +163,8 @@ const GET: Record<string, unknown> = {
     { id: 'sk2', nameLo: 'ສາຍຄໍ 1 ບາດ', fullSkuName: 'ສາຍຄໍ 1 ບາດ', weightG: '15.00', bahtWeight: '1.00', isActive: true, goldItem: goldItem2 },
   ],
   '/admin/users': [
-    { id: 'u1', username: 'admin', fullName: 'ທົດສອບ ລະບົບ', role: 'ADMIN', phone: '020 5551 0001', whatsappNumber: null, notifyWhatsApp: false, isActive: true, lastLoginAt: D },
-    { id: 'u2', username: 'valuer1', fullName: 'ນາງ ແສງ', role: 'VALUER', phone: null, whatsappNumber: '8562055512345', notifyWhatsApp: true, isActive: true, lastLoginAt: null },
+    { id: 'u1', username: 'admin', fullName: 'ທົດສອບ ລະບົບ', role: 'ADMIN', phone: '020 5551 0001', whatsappNumber: null, notifyWhatsApp: false, isActive: true, lastLoginAt: D, createdBy: 'ຕິດຕັ້ງເບື້ອງຕົ້ນ', hasStoredPassword: true },
+    { id: 'u2', username: 'valuer1', fullName: 'ນາງ ແສງ', role: 'VALUER', phone: null, whatsappNumber: '8562055512345', notifyWhatsApp: true, isActive: true, lastLoginAt: null, createdBy: 'ທົດສອບ ລະບົບ', hasStoredPassword: true },
   ],
   '/admin/deleted': [{ entity: 'Product', labelLo: 'ສິນຄ້າ', id: 'x1', code: 'P-001', detail: 'ສິນຄ້າທົດສອບ', deletedAt: D }],
   '/cash/balances': CUR.map((c, i) => ({ currency: c, inflow: String(5000000 / (i + 1)), outflow: String(1200000 / (i + 1)), balance: String(3800000 / (i + 1)) })),
@@ -191,7 +217,7 @@ const GET: Record<string, unknown> = {
   '/finance/income-expense/categories': [{ id: 'k1', code: 'IE1', nameLo: 'ຄ່າໄຟ', kind: 'EXPENSE' }, { id: 'k2', code: 'IE2', nameLo: 'ດອກເບ້ຍ', kind: 'INCOME' }],
   '/finance/income-expense': [{ id: 'ie1', code: 'IE-001', kind: 'EXPENSE', currency: 'LAK', amount: '850000', method: 'CASH', note: null, createdAt: D, category: { nameLo: 'ຄ່າໄຟ' }, bankAccount: null }],
   '/finance/consignments': {
-    rows: [{ id: 'cs1', code: 'CS-001', billId: 'B201', customerName: 'ທ້າວ ບຸນມີ', staffName: 'ນາງ ແສງ', totalWeightG: '18.00', totalQuantity: 2, status: 'HELD', createdAt: D, customer, lines: [{ id: 'cl1', nameLo: 'ສາຍຄໍ', weightG: '15.00', quantity: 1 }, { id: 'cl2', nameLo: 'ແຫວນ', weightG: '3.00', quantity: 1 }] }],
+    rows: [{ id: 'cs1', code: 'CS-001', billId: 'B201', customerName: 'ທ້າວ ບຸນມີ', staffName: 'ນາງ ແສງ', staffPosition: 'ພະນັກງານໜ້າຮ້ານ', totalWeightG: '18.00', totalQuantity: 2, status: 'HELD', createdAt: D, customer, lines: [{ id: 'cl1', nameLo: 'ສາຍຄໍ', weightG: '15.00', quantity: 1 }, { id: 'cl2', nameLo: 'ແຫວນ', weightG: '3.00', quantity: 1 }] }],
     totals: { totalWeightG: '18.00', totalQuantity: 2, billCount: 1 },
   },
   '/orders': [order(1), order(2), order(3)],
@@ -320,6 +346,8 @@ for (const side of ['AP', 'AR', 'ap', 'ar']) {
     toDate: '2026-10-18',
   };
 }
+GET['/admin/users/u1/password'] = { id: 'u1', username: 'admin', password: 'Kpv@12345' };
+GET['/admin/users/u2/password'] = { id: 'u2', username: 'valuer1', password: 'Kpv@12345' };
 GET['/catalog/cabinets/c1'] = { cabinet: { id: 'c1', code: 'C01', nameLo: 'ຕູ້ ໜ້າຮ້ານ' }, totalWeightG: '22.50', lines: [{ id: 'cl1', weightG: '22.50', quantity: 6, goldSku: { fullSkuName: 'ແຫວນ 1 ສະລຶງ' } }] };
 
 const LOGIN = { accessToken: 'e2e-token', user: { id: 'u1', username: 'admin', fullName: 'ທົດສອບ ລະບົບ', role: 'ADMIN' } };
