@@ -64,6 +64,10 @@
     --danger: #ffb4a8;
     --danger-bg: rgba(255, 122, 107, 0.14);
     --danger-border: rgba(255, 122, 107, 0.38);
+    --info-dot: #5cc8ff;
+    --info: #9de0ff;
+    --info-bg: rgba(92, 200, 255, 0.13);
+    --info-border: rgba(92, 200, 255, 0.36);
 
     --btn-income-fill: linear-gradient(180deg, #1b8a4e 0%, #126136 100%);
     --btn-income-border: rgba(110, 231, 183, 0.42);
@@ -141,6 +145,10 @@
     --danger: #a3231a;
     --danger-bg: rgba(163, 35, 26, 0.08);
     --danger-border: rgba(163, 35, 26, 0.3);
+    --info-dot: #0e7490;
+    --info: #0c5d73;
+    --info-bg: rgba(14, 116, 144, 0.1);
+    --info-border: rgba(14, 116, 144, 0.32);
 
     --btn-income-fill: linear-gradient(180deg, #1b854c 0%, #125f35 100%);
     --btn-income-border: rgba(24, 102, 56, 0.35);

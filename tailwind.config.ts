@@ -41,9 +41,11 @@ const config: Config = {
         success: 'var(--success)',
         warning: 'var(--warning)',
         danger: 'var(--danger)',
+        info: 'var(--info)',
         'success-dot': 'var(--success-dot)',
         'warning-dot': 'var(--warning-dot)',
         'danger-dot': 'var(--danger-dot)',
+        'info-dot': 'var(--info-dot)',
         /** The shop's brand red — the gradient stops and the shades around them. */
         brand: {
           50: '#fdf2f2',
