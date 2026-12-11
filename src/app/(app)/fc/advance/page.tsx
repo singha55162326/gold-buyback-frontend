@@ -17,6 +17,19 @@ import { OrderFilterBar, useOrderSearchFilter } from '@/components/order-filter-
 import { OrderTimeline, type OrderStatusHistoryItem } from '@/components/order-timeline';
 import { OrderGoldItemsCard } from '@/components/order-gold-items-card';
 import { OrderBillInfoCard } from '@/components/order-bill-info-card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 const ORDER_STATUS_LABELS: Record<string, string> = {
   ORDER_PLACED: 'Order ສຳເລັດ',
@@ -215,58 +228,58 @@ function getTransactionTypeBadge(row: Row) {
   if (isOut) {
     if (row.method === 'CASH') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 whitespace-nowrap">
+        <Badge variant="destructive" className="whitespace-nowrap">
           <span aria-hidden="true">💵</span>
           <span>ຄືນເງິນສົດ</span>
-        </span>
+        </Badge>
       );
     }
     if (row.method === 'BANK') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 whitespace-nowrap">
+        <Badge variant="info" className="whitespace-nowrap">
           <span aria-hidden="true">🏦</span>
           <span>ຄືນເງິນໂອນ{row.bankAccount?.nameLo ? ` (${row.bankAccount.nameLo})` : ''}</span>
-        </span>
+        </Badge>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 whitespace-nowrap">
+      <Badge variant="warning" className="whitespace-nowrap">
         <span aria-hidden="true">📦</span>
         <span>ຕັດມັດຈຳ (ຮັບຄຳແລ້ວ)</span>
-      </span>
+      </Badge>
     );
   }
 
   if (isIn) {
     if (row.method === 'CASH') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
+        <Badge variant="success" className="whitespace-nowrap">
           <span aria-hidden="true">💵</span>
           <span>ເງິນສົດ</span>
-        </span>
+        </Badge>
       );
     }
     if (row.method === 'BANK') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 whitespace-nowrap">
+        <Badge variant="info" className="whitespace-nowrap">
           <span aria-hidden="true">🏦</span>
           <span>ເງິນໂອນ{row.bankAccount?.nameLo ? ` (${row.bankAccount.nameLo})` : ''}</span>
-        </span>
+        </Badge>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
+      <Badge variant="success" className="whitespace-nowrap">
         <span aria-hidden="true">📥</span>
         <span>ຮັບມັດຈຳ</span>
-      </span>
+      </Badge>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted/10 text-muted border border-line whitespace-nowrap">
+    <Badge variant="secondary" className="whitespace-nowrap">
       <span aria-hidden="true">📝</span>
       <span>ສ້າງ Order (ບໍ່ມີມັດຈຳ)</span>
-    </span>
+    </Badge>
   );
 }
 
@@ -289,75 +302,57 @@ function getGroupedPaymentBadge(group: GroupedRow) {
 
   if (group.methods.includes('CASH')) {
     badges.push(
-      <span
-        key="cash"
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 whitespace-nowrap"
-      >
+      <Badge key="cash" variant="success" className="whitespace-nowrap">
         <span aria-hidden="true">💵</span>
         <span>ເງິນສົດ</span>
-      </span>
+      </Badge>,
     );
   }
 
   if (group.methods.includes('BANK')) {
     const bankDesc = group.bankNames.length > 0 ? ` (${group.bankNames.join(', ')})` : '';
     badges.push(
-      <span
-        key="bank"
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 whitespace-nowrap"
-      >
+      <Badge key="bank" variant="info" className="whitespace-nowrap">
         <span aria-hidden="true">🏦</span>
         <span>ເງິນໂອນ{bankDesc}</span>
-      </span>
+      </Badge>,
     );
   }
 
   const hasAnyMovement = group.currencyTotals.some((t) => t.amountIn > 0 || t.amountOut > 0);
   if (!hasAnyMovement) {
     badges.push(
-      <span
-        key="zero"
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted/10 text-muted border border-line whitespace-nowrap"
-      >
+      <Badge key="zero" variant="secondary" className="whitespace-nowrap">
         <span aria-hidden="true">📝</span>
         <span>ບໍ່ມີມັດຈຳ</span>
-      </span>
+      </Badge>,
     );
   }
 
   if (group.refundMethods.includes('CASH')) {
     badges.push(
-      <span
-        key="ref-cash"
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 whitespace-nowrap"
-      >
+      <Badge key="ref-cash" variant="destructive" className="whitespace-nowrap">
         <span aria-hidden="true">💵</span>
         <span>ຄືນເງິນສົດ</span>
-      </span>
+      </Badge>,
     );
   }
 
   if (group.refundMethods.includes('BANK')) {
     badges.push(
-      <span
-        key="ref-bank"
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 whitespace-nowrap"
-      >
+      <Badge key="ref-bank" variant="info" className="whitespace-nowrap">
         <span aria-hidden="true">🏦</span>
         <span>ຄືນເງິນໂອນ</span>
-      </span>
+      </Badge>,
     );
   }
 
   if (group.hasSettlement) {
     badges.push(
-      <span
-        key="settle"
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 whitespace-nowrap"
-      >
+      <Badge key="settle" variant="warning" className="whitespace-nowrap">
         <span aria-hidden="true">📦</span>
         <span>ຕັດມັດຈຳ (ຮັບຄຳແລ້ວ)</span>
-      </span>
+      </Badge>,
     );
   }
 
@@ -520,10 +515,12 @@ export default function AdvancePage() {
       <div className="stat-grid">
         {summaryQuery.isLoading ? (
           <>
-            <div className="card p-4 animate-pulse"><div className="h-4 bg-line rounded w-24 mb-2" /><div className="h-7 bg-line rounded w-32" /></div>
-            <div className="card p-4 animate-pulse"><div className="h-4 bg-line rounded w-24 mb-2" /><div className="h-7 bg-line rounded w-32" /></div>
-            <div className="card p-4 animate-pulse"><div className="h-4 bg-line rounded w-24 mb-2" /><div className="h-7 bg-line rounded w-32" /></div>
-            <div className="card p-4 animate-pulse"><div className="h-4 bg-line rounded w-24 mb-2" /><div className="h-7 bg-line rounded w-16" /></div>
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i} className="space-y-2 rounded-xl p-4 shadow-xs">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-7 w-32" />
+              </Card>
+            ))}
           </>
         ) : (
           <>
@@ -539,25 +536,35 @@ export default function AdvancePage() {
         )}
       </div>
 
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h2 className="card-title">ປະຫວັດ Module Advance</h2>
-            <span className="text-xs text-muted">
+            <span className="num text-xs text-muted-foreground">
               ({displayRows.length} {groupByOrder ? 'Order' : 'ລາຍການ'})
             </span>
           </div>
-          <div className="flex items-center gap-1 bg-recessed p-0.5 rounded-lg border border-line text-xs">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary p-0.5 text-xs">
             <button
               type="button"
-              className={`px-2.5 py-1 rounded-md transition-colors ${groupByOrder ? 'bg-surface font-semibold text-fg shadow-sm' : 'text-muted hover:text-fg'}`}
+              className={cn(
+                'rounded-md px-2.5 py-1 transition-colors',
+                groupByOrder
+                  ? 'bg-card font-semibold text-primary shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
               onClick={() => setGroupByOrder(true)}
             >
               ສະຫຼຸບຕາມ Order
             </button>
             <button
               type="button"
-              className={`px-2.5 py-1 rounded-md transition-colors ${!groupByOrder ? 'bg-surface font-semibold text-fg shadow-sm' : 'text-muted hover:text-fg'}`}
+              className={cn(
+                'rounded-md px-2.5 py-1 transition-colors',
+                !groupByOrder
+                  ? 'bg-card font-semibold text-primary shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
               onClick={() => setGroupByOrder(false)}
             >
               ແຍກລາຍການເຄື່ອນໄຫວ
@@ -565,26 +572,26 @@ export default function AdvancePage() {
           </div>
         </div>
         <OrderFilterBar history={history} search={searchFilter} />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Module Advance">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ Order</th>
-                <th>ວັນທີ / ເວລາ</th>
-                <th>ເບີໂທ</th>
-                <th>ເລກບິນ</th>
-                <th>ພະນັກງານຮັບ</th>
-                <th>ປະເພດສິນຄ້າ</th>
-                <th>ວິທີຊຳລະ / ທຸລະກຳ</th>
-                <th className="text-right">ຍອດເງິນທີ່ໄດ້ຮັບ</th>
-                <th className="text-right">ຍອດເງິນຕັດຊຳລະ</th>
-                <th className="text-right">ຍອດເງິນສຸດທິ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Module Advance">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດ Order</TableHead>
+                <TableHead>ວັນທີ / ເວລາ</TableHead>
+                <TableHead>ເບີໂທ</TableHead>
+                <TableHead>ເລກບິນ</TableHead>
+                <TableHead>ພະນັກງານຮັບ</TableHead>
+                <TableHead>ປະເພດສິນຄ້າ</TableHead>
+                <TableHead>ວິທີຊຳລະ / ທຸລະກຳ</TableHead>
+                <TableHead className="text-right">ຍອດເງິນທີ່ໄດ້ຮັບ</TableHead>
+                <TableHead className="text-right">ຍອດເງິນຕັດຊຳລະ</TableHead>
+                <TableHead className="text-right">ຍອດເງິນສຸດທິ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={13}
                 isLoading={history.isLoading}
@@ -604,20 +611,20 @@ export default function AdvancePage() {
                   : formatDate(row.businessDate);
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs">{row.order.code}</td>
-                    <td className="num whitespace-nowrap">{dateTimeText}</td>
-                    <td className="num">{row.order.customer.phone}</td>
-                    <td className="font-mono text-xs">{row.order.billNo}</td>
-                    <td>{row.order.staffName || '—'}</td>
-                    <td>
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs">{row.order.code}</TableCell>
+                    <TableCell className="num whitespace-nowrap">{dateTimeText}</TableCell>
+                    <TableCell className="num">{row.order.customer.phone}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.order.billNo}</TableCell>
+                    <TableCell>{row.order.staffName || '—'}</TableCell>
+                    <TableCell>
                       {row.order.productType}
                       {(row.order.lines?.length ?? 0) > 1 && (
-                        <span className="ml-1.5 text-xs text-muted">({row.order.lines?.length} ລາຍການ)</span>
+                        <span className="ml-1.5 text-xs text-muted-foreground">({row.order.lines?.length} ລາຍການ)</span>
                       )}
-                    </td>
-                    <td>{grouped ? getGroupedPaymentBadge(grouped) : getTransactionTypeBadge(row)}</td>
-                    <td className="num text-right text-success whitespace-nowrap font-medium">
+                    </TableCell>
+                    <TableCell>{grouped ? getGroupedPaymentBadge(grouped) : getTransactionTypeBadge(row)}</TableCell>
+                    <TableCell className="num whitespace-nowrap text-right font-medium text-success">
                       {grouped && grouped.currencyTotals.length > 1 ? (
                         <div className="space-y-0.5">
                           {grouped.currencyTotals.map((t) => (
@@ -631,8 +638,8 @@ export default function AdvancePage() {
                           {formatByCurrency(row.amountIn, row.currency)} {row.currency}
                         </>
                       )}
-                    </td>
-                    <td className="num text-right text-danger whitespace-nowrap font-medium">
+                    </TableCell>
+                    <TableCell className="num whitespace-nowrap text-right font-medium text-danger">
                       {grouped && grouped.currencyTotals.length > 1 ? (
                         <div className="space-y-0.5">
                           {grouped.currencyTotals.map((t) => (
@@ -646,14 +653,14 @@ export default function AdvancePage() {
                           {formatByCurrency(row.amountOut, row.currency)} {row.currency}
                         </>
                       )}
-                    </td>
-                    <td className="num text-right font-medium whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="num whitespace-nowrap text-right font-medium">
                       {grouped && grouped.currencyTotals.length > 1 ? (
                         <div className="space-y-0.5">
                           {grouped.currencyTotals.map((t) => (
                             <div
                               key={t.currency}
-                              className={t.netAmount < 0 ? 'text-danger' : t.netAmount > 0 ? 'text-success' : 'text-muted'}
+                              className={t.netAmount < 0 ? 'text-danger' : t.netAmount > 0 ? 'text-success' : 'text-muted-foreground'}
                             >
                               {formatByCurrency(t.netAmount, t.currency)} {t.currency}
                             </div>
@@ -665,31 +672,38 @@ export default function AdvancePage() {
                             ? Number(row.netAmount)
                             : (Number(row.amountIn) || 0) - (Number(row.amountOut) || 0);
                           return (
-                            <span className={rowNet < 0 ? 'text-danger' : rowNet > 0 ? 'text-success' : 'text-muted'}>
+                            <span className={rowNet < 0 ? 'text-danger' : rowNet > 0 ? 'text-success' : 'text-muted-foreground'}>
                               {formatByCurrency(rowNet, row.currency)} {row.currency}
                             </span>
                           );
                         })()
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <span className={statusClass(row.order.status)}>{row.order.status}</span>
-                    </td>
-                    <td className="text-muted">{row.createdBy}</td>
-                    <td className="text-right">
-                      <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex flex-nowrap justify-end gap-1 whitespace-nowrap">
                         {Number(row.order.balanceAmount) > 0 && (
-                          <Link
-                            href={`/fc/orders?search=${encodeURIComponent(row.order.billNo || row.order.code)}`}
-                            className="btn-ghost text-success"
-                            aria-label={`Payment ${row.order.code}`}
+                          <Button
+                            asChild
+                            variant="ghost"
+                            size="sm"
+                            className="text-success hover:text-success"
                           >
-                            Payment
-                          </Link>
+                            <Link
+                              href={`/fc/orders?search=${encodeURIComponent(row.order.billNo || row.order.code)}`}
+                              aria-label={`Payment ${row.order.code}`}
+                            >
+                              Payment
+                            </Link>
+                          </Button>
                         )}
-                        <button
+                        <Button
                           type="button"
-                          className="btn-ghost cursor-pointer"
+                          variant="ghost"
+                          size="sm"
                           aria-label={`View ${row.order.code}`}
                           onClick={() => {
                             setViewingRow(row);
@@ -697,17 +711,17 @@ export default function AdvancePage() {
                           }}
                         >
                           View
-                        </button>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       {/* Modal ລາຍລະອຽດ Module Advance */}
       <Dialog
@@ -718,27 +732,28 @@ export default function AdvancePage() {
         dismissOnScrim
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-muted">
-              ວັນທີທຸລະກຳ: <span className="text-fg font-medium">{viewingRow ? formatDate(viewingRow.businessDate) : ''}</span>
-              {viewingRow?.createdBy && <> · ບັນທຶກໂດຍ: <span className="text-fg font-medium">{viewingRow.createdBy}</span></>}
+            <div className="text-xs text-muted-foreground">
+              ວັນທີທຸລະກຳ: <span className="font-medium text-foreground">{viewingRow ? formatDate(viewingRow.businessDate) : ''}</span>
+              {viewingRow?.createdBy && <> · ບັນທຶກໂດຍ: <span className="font-medium text-foreground">{viewingRow.createdBy}</span></>}
             </div>
             <div className="flex items-center gap-2">
               {viewingRow && Number(viewingRow.order.balanceAmount) > 0 && (
-                <Link
-                  href={`/fc/orders?search=${encodeURIComponent(viewingRow.order.billNo || viewingRow.order.code)}`}
-                  className="btn-primary"
-                  aria-label={`ໄປໜ້າຊຳລະເງິນ Order ${viewingRow.order.code}`}
-                >
-                  ໄປໜ້າ Payment
-                </Link>
+                <Button asChild>
+                  <Link
+                    href={`/fc/orders?search=${encodeURIComponent(viewingRow.order.billNo || viewingRow.order.code)}`}
+                    aria-label={`ໄປໜ້າຊຳລະເງິນ Order ${viewingRow.order.code}`}
+                  >
+                    ໄປໜ້າ Payment
+                  </Link>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
-                className="btn-secondary cursor-pointer"
+                variant="secondary"
                 onClick={() => setViewingRow(null)}
               >
                 ປິດ
-              </button>
+              </Button>
             </div>
           </div>
         }
@@ -759,23 +774,23 @@ export default function AdvancePage() {
             />
 
             {/* 2. ສະຫຼຸບຍອດເງິນ Advance */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {/* ຍອດເງິນທີ່ໄດ້ຮັບ */}
-              <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs text-muted mb-1">
+              <div className="flex flex-col justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+                <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                   <span>ຍອດເງິນທີ່ໄດ້ຮັບ</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <Badge variant="success" className="rounded px-1.5 py-0 font-mono text-[10px]">
                     IN
-                  </span>
+                  </Badge>
                 </div>
-                <div className="num text-lg font-bold text-success space-y-0.5">
+                <div className="num space-y-0.5 text-lg font-bold text-success">
                   {modalCurrencyTotals.map((t) => (
                     <div key={t.currency}>
                       {formatByCurrency(t.amountIn, t.currency)} {t.currency}
                     </div>
                   ))}
                 </div>
-                <div className="text-[11px] text-muted mt-1 truncate">
+                <div className="mt-1 truncate text-[11px] text-muted-foreground">
                   {viewingEntries.length > 1
                     ? `${viewingEntries.filter((e) => Number(e.amountIn) > 0).length} ລາຍການຮັບ`
                     : (viewingRow.method ?? '—')}
@@ -784,41 +799,41 @@ export default function AdvancePage() {
               </div>
 
               {/* ຍອດເງິນຕັດຊຳລະ */}
-              <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs text-muted mb-1">
+              <div className="flex flex-col justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+                <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                   <span>ຍອດເງິນຕັດຊຳລະ</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 font-semibold">
+                  <Badge variant="destructive" className="rounded px-1.5 py-0 font-mono text-[10px]">
                     OUT
-                  </span>
+                  </Badge>
                 </div>
-                <div className="num text-lg font-bold space-y-0.5">
+                <div className="num space-y-0.5 text-lg font-bold">
                   {modalCurrencyTotals.map((t) => (
-                    <div key={t.currency} className={t.amountOut > 0 ? 'text-danger' : 'text-muted'}>
+                    <div key={t.currency} className={t.amountOut > 0 ? 'text-danger' : 'text-muted-foreground'}>
                       {formatByCurrency(t.amountOut, t.currency)} {t.currency}
                     </div>
                   ))}
                 </div>
-                <div className="text-[11px] text-muted mt-1">
+                <div className="mt-1 text-[11px] text-muted-foreground">
                   {modalHasOut ? 'ຕັດຊຳລະອອກແລ້ວ' : 'ບໍ່ມີການຕັດຊຳລະ'}
                 </div>
               </div>
 
               {/* ຍອດສະສົມ Advance */}
-              <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-xs text-muted mb-1">
+              <div className="flex flex-col justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+                <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                   <span>ຍອດສະສົມ Advance</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">
+                  <Badge variant="gold" className="rounded px-1.5 py-0 font-mono text-[10px]">
                     NET
-                  </span>
+                  </Badge>
                 </div>
-                <div className="num text-lg font-bold text-fg-strong space-y-0.5">
+                <div className="num space-y-0.5 text-lg font-bold text-foreground">
                   {modalCurrencyTotals.map((t) => (
                     <div key={t.currency}>
                       {formatByCurrency(t.netAmount, t.currency)} {t.currency}
                     </div>
                   ))}
                 </div>
-                <div className="text-[11px] text-muted mt-1">
+                <div className="mt-1 text-[11px] text-muted-foreground">
                   ຍອດເຫຼືອ Advance ({modalCurrencyTotals.map((t) => t.currency).join(', ')})
                 </div>
               </div>
@@ -847,54 +862,54 @@ export default function AdvancePage() {
 
             {/* 5. ປະຫວັດການເຄື່ອນໄຫວ Advance ໃນບິນນີ້ */}
             {viewingEntries.length > 0 && (
-              <div className="rounded-xl border border-line bg-recessed/40 p-4 space-y-3">
+              <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-                    <svg className="w-4 h-4 text-[var(--gold-icon)] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                    <svg className="h-4 w-4 shrink-0 text-[var(--gold-text)]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
                     ປະຫວັດການເຄື່ອນໄຫວ Advance ໃນບິນນີ້
                   </div>
-                  <span className="text-xs text-muted font-medium">
+                  <Badge variant="secondary" className="num text-xs">
                     {viewingEntries.length} ລາຍການ
-                  </span>
+                  </Badge>
                 </div>
 
-                <div className="table-wrap rounded-lg border border-line bg-surface">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th>ປະເພດ / ວິທີຊຳລະ</th>
-                        <th className="text-right">ຍອດເງິນ</th>
-                        <th>ວັນທີທຸລະກຳ</th>
-                        <th>ຜູ້ບັນທຶກ</th>
-                        <th>ໝາຍເຫດ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>ປະເພດ / ວິທີຊຳລະ</TableHead>
+                        <TableHead className="text-right">ຍອດເງິນ</TableHead>
+                        <TableHead>ວັນທີທຸລະກຳ</TableHead>
+                        <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                        <TableHead>ໝາຍເຫດ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {viewingEntries.map((entry) => (
-                        <tr key={entry.id}>
-                          <td>{getTransactionTypeBadge(entry)}</td>
-                          <td className="num text-right font-medium">
+                        <TableRow key={entry.id}>
+                          <TableCell>{getTransactionTypeBadge(entry)}</TableCell>
+                          <TableCell className="num text-right font-medium">
                             {Number(entry.amountOut) > 0 ? (
-                              <span className="text-danger font-semibold">
+                              <span className="font-semibold text-danger">
                                 −{formatByCurrency(entry.amountOut, entry.currency)} {entry.currency}
                               </span>
                             ) : Number(entry.amountIn) > 0 ? (
-                              <span className="text-success font-semibold">
+                              <span className="font-semibold text-success">
                                 +{formatByCurrency(entry.amountIn, entry.currency)} {entry.currency}
                               </span>
                             ) : (
-                              <span className="text-muted">0 {entry.currency}</span>
+                              <span className="text-muted-foreground">0 {entry.currency}</span>
                             )}
-                          </td>
-                          <td>{formatDate(entry.businessDate)}</td>
-                          <td className="text-muted">{entry.createdBy}</td>
-                          <td className="text-muted truncate max-w-[200px]">{entry.note ?? '—'}</td>
-                        </tr>
+                          </TableCell>
+                          <TableCell className="num">{formatDate(entry.businessDate)}</TableCell>
+                          <TableCell className="text-muted-foreground">{entry.createdBy}</TableCell>
+                          <TableCell className="max-w-[200px] truncate text-muted-foreground">{entry.note ?? '—'}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             )}

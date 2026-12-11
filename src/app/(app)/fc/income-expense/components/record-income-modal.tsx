@@ -1,6 +1,8 @@
 'use client';
 
 import { Dialog } from '@/components/dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ArrowDownInflowIcon } from './icons';
 import { IncomeExpenseEntryFields } from './income-expense-create-fields';
 import { useIncomeExpenseCreate } from './use-income-expense-create';
@@ -29,23 +31,23 @@ export function RecordIncomeModal({ open, onClose }: RecordIncomeModalProps) {
       size="lg"
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="btn-secondary cursor-pointer transition-colors duration-200"
+            variant="secondary"
             disabled={form.mutation.isPending}
             onClick={form.handleClose}
           >
             ຍົກເລີກ
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn-success cursor-pointer"
+            variant="income"
             disabled={!form.canSave || form.mutation.isPending}
             onClick={() => form.mutation.mutate()}
           >
             <ArrowDownInflowIcon className="h-4 w-4" />
             <span>{form.mutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກລາຍຮັບ'}</span>
-          </button>
+          </Button>
         </>
       }
     >
@@ -53,17 +55,17 @@ export function RecordIncomeModal({ open, onClose }: RecordIncomeModalProps) {
         kind="INCOME"
         idPrefix="income"
         banner={
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line border-l-4 border-l-emerald-500 bg-recessed px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border border-l-[3px] border-l-[var(--success-dot)] bg-secondary/50 px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-success">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--success-border)] bg-[var(--success-bg)] text-success">
                 <ArrowDownInflowIcon className="h-4 w-4" />
               </span>
               <div>
-                <div className="text-sm font-semibold text-fg-strong">ລາຍການຮັບເງິນເຂົ້າ (Income)</div>
-                <div className="text-xs text-muted">ສາມາດຮັບຫຼາຍຊ່ອງທາງ ແລະ ຫຼາຍສະກຸນເງິນພ້ອມກັນໄດ້</div>
+                <div className="text-sm font-semibold text-foreground">ລາຍການຮັບເງິນເຂົ້າ (Income)</div>
+                <div className="text-xs text-muted-foreground">ສາມາດຮັບຫຼາຍຊ່ອງທາງ ແລະ ຫຼາຍສະກຸນເງິນພ້ອມກັນໄດ້</div>
               </div>
             </div>
-            <span className="status-success">+ ເພີ່ມຍອດເງິນ</span>
+            <Badge variant="success">+ ເພີ່ມຍອດເງິນ</Badge>
           </div>
         }
         categoryId={form.categoryId}

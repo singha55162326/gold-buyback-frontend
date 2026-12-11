@@ -8,6 +8,20 @@ import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
+import { Alert } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Status {
   enabled: boolean;
@@ -32,11 +46,11 @@ interface LogRow {
   whatsappError: string | null;
 }
 
-const STATUS_BADGE: Record<LogRow['whatsappStatus'], { lo: string; cls: string }> = {
-  PENDING: { lo: 'ລໍຖ້າສົ່ງ', cls: 'status-warning' },
-  SENT: { lo: 'ສົ່ງແລ້ວ', cls: 'status-success' },
-  FAILED: { lo: 'ລົ້ມເຫຼວ', cls: 'status-danger' },
-  SKIPPED: { lo: 'ຂ້າມ', cls: 'badge recessed text-muted' },
+const STATUS_BADGE: Record<LogRow['whatsappStatus'], { lo: string; variant: BadgeProps['variant'] }> = {
+  PENDING: { lo: 'ລໍຖ້າສົ່ງ', variant: 'warning' },
+  SENT: { lo: 'ສົ່ງແລ້ວ', variant: 'success' },
+  FAILED: { lo: 'ລົ້ມເຫຼວ', variant: 'destructive' },
+  SKIPPED: { lo: 'ຂ້າມ', variant: 'secondary' },
 };
 
 /**
@@ -96,18 +110,18 @@ export default function NotificationSettingsPage() {
     },
   });
 
-  const health = !status
-    ? { lo: 'ກຳລັງກວດສອບ...', cls: 'badge recessed text-muted' }
+  const health: { lo: string; variant: BadgeProps['variant'] } = !status
+    ? { lo: 'ກຳລັງກວດສອບ...', variant: 'secondary' }
     : !status.enabled
-      ? { lo: 'ປິດການນຳໃຊ້', cls: 'badge recessed text-muted' }
+      ? { lo: 'ປິດການນຳໃຊ້', variant: 'secondary' }
       : !status.configured
-        ? { lo: 'ຍັງບໍ່ໄດ້ຕັ້ງຄ່າ', cls: 'status-warning' }
+        ? { lo: 'ຍັງບໍ່ໄດ້ຕັ້ງຄ່າ', variant: 'warning' }
         : !status.reachable
-          ? { lo: 'ຕິດຕໍ່ Gateway ບໍ່ໄດ້', cls: 'status-danger' }
+          ? { lo: 'ຕິດຕໍ່ Gateway ບໍ່ໄດ້', variant: 'destructive' }
           : status.live
-            ? { lo: 'ພ້ອມສົ່ງ', cls: 'status-success' }
+            ? { lo: 'ພ້ອມສົ່ງ', variant: 'success' }
             // Reachable but not linked: sends WILL fail, so never show green.
-            : { lo: 'ຕ້ອງສະແກນ QR', cls: 'status-warning' };
+            : { lo: 'ຕ້ອງສະແກນ QR', variant: 'warning' };
 
   const pager = usePagination(log);
 
@@ -117,92 +131,92 @@ export default function NotificationSettingsPage() {
       <PageHead
         title="ການແຈ້ງເຕືອນ WhatsApp"
         subtitle="ຊ່ອງທາງແຈ້ງເຕືອນທີສອງ ນອກເໜືອຈາກກະດິ່ງໃນລະບົບ — ຜ່ານ OpenWA gateway"
-        actions={<span className="badge recessed text-gold">TOR §10</span>}
+        actions={<Badge variant="gold">TOR §10</Badge>}
       />
 
-      <div data-fade className="notice status-warning">
+      <Alert data-fade variant="warning">
         OpenWA ແມ່ນ gateway ທີ່ບໍ່ເປັນທາງການ ແລະ ບໍ່ມີສ່ວນກ່ຽວຂ້ອງກັບ Meta.
         ໃຊ້ສະເພາະການແຈ້ງເຕືອນພາຍໃນໃຫ້ພະນັກງານທີ່ສະໝັກຮັບເທົ່ານັ້ນ —
         ບໍ່ຄວນໃຊ້ສົ່ງຫາລູກຄ້າ ຫຼື ສົ່ງຈຳນວນຫຼາຍ ເພາະບັນຊີອາດຖືກລະງັບ.
-      </div>
+      </Alert>
 
       {message && (
-        <div role="status" className="notice status-success">
+        <Alert role="status" variant="success">
           {message}
-        </div>
+        </Alert>
       )}
       {error && (
-        <div id="wa-error" role="alert" className="notice status-danger">
+        <Alert id="wa-error" variant="destructive">
           {error}
-        </div>
+        </Alert>
       )}
 
       {statusFailed && <QueryErrorNotice error={statusError} onRetry={() => void refetchStatus()} />}
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ສະຖານະ Gateway</h2>
-          <span className={health.cls}>{health.lo}</span>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ສະຖານະ Gateway</h2>
+          <Badge variant={health.variant}>{health.lo}</Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ສະຖານະ Gateway">
-          <table className="table">
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ສະຖານະ Gateway">
+          <Table>
+            <TableBody>
               <Row labelLo="ເປີດການນຳໃຊ້ (WHATSAPP_ENABLED)"
                 value={isLoading ? '—' : status?.enabled ? 'true' : 'false'} />
               <Row labelLo="WAHA_BASE_URL" value={status?.baseUrl ?? '— ຍັງບໍ່ໄດ້ຕັ້ງ —'} />
               <Row labelLo="WAHA_SESSION_ID" value={status?.sessionId ?? '— ຍັງບໍ່ໄດ້ຕັ້ງ —'} />
               <Row labelLo="ລາຍລະອຽດ" value={status?.detail ?? '—'} />
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           ຕັ້ງຄ່າຢູ່ໄຟລ໌ <span className="font-mono">.env</span> ແລ້ວ restart API.
           ຄ່າ API key ບໍ່ຖືກສະແດງຢູ່ໜ້ານີ້.
         </p>
-      </div>
+      </Card>
 
-      <div data-fade className="card p-5">
-        <h2 className="card-title mb-4">ທົດສອບການສົ່ງ</h2>
+      <Card data-fade className="rounded-xl p-5">
+        <h2 className="mb-4 text-sm font-semibold text-foreground">ທົດສອບການສົ່ງ</h2>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <label className="label" htmlFor="testTo">ເບີ WhatsApp</label>
-            <input id="testTo" className="input num" aria-describedby={error ? 'wa-error' : undefined} inputMode="tel" placeholder="2012345678"
+          <div className="min-w-56 flex-1 space-y-1.5">
+            <Label htmlFor="testTo">ເບີ WhatsApp</Label>
+            <Input id="testTo" className="num tabular-nums" aria-describedby={error ? 'wa-error' : undefined} inputMode="tel" placeholder="2012345678"
               value={testTo} onChange={(e) => setTestTo(e.target.value)} />
           </div>
-          <button className="btn-primary"
+          <Button variant="default"
             disabled={!testTo.trim() || test.isPending || !status?.live}
             onClick={() => test.mutate()}>
             {test.isPending ? 'ກຳລັງສົ່ງ...' : 'ສົ່ງຂໍ້ຄວາມທົດສອບ'}
-          </button>
-          <button className="btn-secondary" disabled={drain.isPending}
+          </Button>
+          <Button variant="secondary" disabled={drain.isPending}
             onClick={() => drain.mutate()}>
             {drain.isPending ? 'ກຳລັງສົ່ງຄິວ...' : 'ສົ່ງຄິວທີ່ຄ້າງ'}
-          </button>
+          </Button>
         </div>
-        <p className="mt-3 text-xs text-muted">
+        <p className="mt-3 text-xs text-muted-foreground">
           ຮັບເບີແບບ 8 ຕົວ (2012345678), ມີ 0 ນຳໜ້າ, ຫຼື ແບບເຕັມ (+856...) — ລະບົບຈະແປງໃຫ້ເອງ.
         </p>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ປະຫວັດການສົ່ງ</h2>
-          <span className="num text-xs text-muted">{log.length} ລາຍການ</span>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ປະຫວັດການສົ່ງ</h2>
+          <Badge variant="secondary" className="num tabular-nums text-xs font-normal">{log.length} ລາຍການ</Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດການສົ່ງ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ເວລາສ້າງ</th>
-                <th>ຫົວຂໍ້</th>
-                <th>ເບີຮັບ</th>
-                <th>ສະຖານະ</th>
-                <th className="text-right">ຄັ້ງທີ່ລອງ</th>
-                <th>ເວລາສົ່ງ</th>
-                <th>ຂໍ້ຜິດພາດ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດການສົ່ງ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ເວລາສ້າງ</TableHead>
+                <TableHead>ຫົວຂໍ້</TableHead>
+                <TableHead>ເບີຮັບ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead className="text-right">ຄັ້ງທີ່ລອງ</TableHead>
+                <TableHead>ເວລາສົ່ງ</TableHead>
+                <TableHead>ຂໍ້ຜິດພາດ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={7}
                 isLoading={logLoading}
@@ -213,36 +227,36 @@ export default function NotificationSettingsPage() {
                 onRetry={() => void refetchLog()}
               />
               {pager.pageItems.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDateTime(row.createdAt)}</td>
-                  <td className="font-medium">{row.title}</td>
-                  <td className="num">{row.whatsappTo ?? '—'}</td>
-                  <td>
-                    <span className={STATUS_BADGE[row.whatsappStatus].cls}>
+                <TableRow key={row.id}>
+                  <TableCell className="num tabular-nums text-muted-foreground">{formatDateTime(row.createdAt)}</TableCell>
+                  <TableCell className="font-medium">{row.title}</TableCell>
+                  <TableCell className="num tabular-nums">{row.whatsappTo ?? '—'}</TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_BADGE[row.whatsappStatus].variant}>
                       {STATUS_BADGE[row.whatsappStatus].lo}
-                    </span>
-                  </td>
-                  <td className="num text-right">{row.whatsappAttempts}</td>
-                  <td>{formatDateTime(row.whatsappSentAt)}</td>
-                  <td className="max-w-xs truncate text-xs text-danger" title={row.whatsappError ?? ''}>
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right">{row.whatsappAttempts}</TableCell>
+                  <TableCell className="num tabular-nums text-muted-foreground">{formatDateTime(row.whatsappSentAt)}</TableCell>
+                  <TableCell className="max-w-xs truncate text-xs text-[var(--danger)]" title={row.whatsappError ?? ''}>
                     {row.whatsappError ?? '—'}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }
 
 function Row({ labelLo, value }: { labelLo: string; value: string }) {
   return (
-    <tr>
-      <td className="w-72 font-medium text-fg">{labelLo}</td>
-      <td className="font-mono text-xs text-muted">{value}</td>
-    </tr>
+    <TableRow>
+      <TableCell className="w-72 font-medium text-foreground">{labelLo}</TableCell>
+      <TableCell className="font-mono text-xs text-muted-foreground">{value}</TableCell>
+    </TableRow>
   );
 }

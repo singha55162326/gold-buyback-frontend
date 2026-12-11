@@ -34,6 +34,9 @@ import { TypeBalanceEditModal } from './components/type-balance-edit-modal';
 import { HistoryTable } from './components/history-table';
 import { MovementViewModal } from './components/movement-view-modal';
 import { MovementEditModal } from './components/movement-edit-modal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 type OldStockTab = 'BALANCES' | 'HISTORY';
 
@@ -123,15 +126,15 @@ export default function StockOldPage() {
         actions={
           canMove ? (
             <>
-              <button className="btn-primary" onClick={() => setDialog('IN')}>
+              <Button type="button" onClick={() => setDialog('IN')}>
                 IN
-              </button>
-              <button className="btn-secondary" onClick={() => setDialog('OUT')}>
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setDialog('OUT')}>
                 OUT
-              </button>
-              <button className="btn-secondary" onClick={() => setDialog('TRANSFER')}>
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setDialog('TRANSFER')}>
                 Transfer (OLD) ເປັນ (NEW)
-              </button>
+              </Button>
             </>
           ) : undefined
         }
@@ -178,50 +181,44 @@ export default function StockOldPage() {
               const perGText = pricePerG ? formatLak(pricePerG.toFixed()) : '—';
               const perBahtText = pricePerBaht ? formatLak(pricePerBaht.toFixed()) : '—';
               return (
-                <div key={b.id} data-fade className="card relative min-w-0 p-5">
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-                  >
-                    <span className="stat-glow" />
-                  </span>
-                  <div className="relative flex items-center justify-between gap-2">
+                <Card key={b.id} data-fade className="min-w-0 rounded-xl p-5 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="section-label">{b.goldType.nameLo}</span>
-                    <span className="badge recessed num text-[11px] text-muted">
+                    <Badge variant="gold" className="num text-[11px]">
                       {formatGrams(b.closingWeightG, 2)} g
-                    </span>
+                    </Badge>
                   </div>
-                  <div className="relative mt-3 space-y-2 border-t border-line/60 pt-3">
+                  <div className="mt-3 space-y-2 border-t border-border pt-3">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="shrink-0 text-xs text-muted">ຕົ້ນທຶນຄົງເຫຼືອ</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">ຕົ້ນທຶນຄົງເຫຼືອ</span>
                       <span
                         className={`num whitespace-nowrap font-semibold ${
                           isLongCost ? 'text-sm' : 'text-base'
-                        } ${hasPositiveCost ? 'text-fg-strong' : 'text-muted'}`}
+                        } ${hasPositiveCost ? 'text-foreground' : 'text-muted-foreground'}`}
                         title={closingCostText}
                       >
                         {closingCostText}{' '}
                         {hasClosingCost && (
-                          <span className="text-[11px] font-normal text-muted">LAK</span>
+                          <span className="text-[11px] font-normal text-muted-foreground">LAK</span>
                         )}
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="shrink-0 text-xs text-muted">ລາຄາ/g</span>
-                      <span className="num whitespace-nowrap text-base font-semibold text-gold" title={perGText}>
+                      <span className="shrink-0 text-xs text-muted-foreground">ລາຄາ/g</span>
+                      <span className="num whitespace-nowrap text-base font-semibold text-[var(--gold-text)]" title={perGText}>
                         {perGText}{' '}
-                        {pricePerG && <span className="text-[11px] font-normal text-muted">LAK</span>}
+                        {pricePerG && <span className="text-[11px] font-normal text-muted-foreground">LAK</span>}
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="shrink-0 text-xs text-muted">ລາຄາ/ບາດ</span>
-                      <span className="num whitespace-nowrap text-base font-semibold text-gold" title={perBahtText}>
+                      <span className="shrink-0 text-xs text-muted-foreground">ລາຄາ/ບາດ</span>
+                      <span className="num whitespace-nowrap text-base font-semibold text-[var(--gold-text)]" title={perBahtText}>
                         {perBahtText}{' '}
-                        {pricePerBaht && <span className="text-[11px] font-normal text-muted">LAK</span>}
+                        {pricePerBaht && <span className="text-[11px] font-normal text-muted-foreground">LAK</span>}
                       </span>
                     </div>
                   </div>
-                </div>
+                </Card>
               );
             })}
           </div>

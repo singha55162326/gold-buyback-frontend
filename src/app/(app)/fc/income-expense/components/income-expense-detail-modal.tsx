@@ -2,6 +2,8 @@
 
 import { Dialog } from '@/components/dialog';
 import { formatByCurrency, formatDateTime } from '@/lib/format';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { METHOD_LABEL, type IncomeExpenseRow } from '../types';
 import { EditIcon, TrashIcon } from './icons';
 
@@ -31,10 +33,11 @@ export function IncomeExpenseDetailModal({
       footer={
         <>
           {isAdmin && row && (
-            <div className="flex items-center gap-2 mr-auto">
-              <button
+            <div className="mr-auto flex items-center gap-2">
+              <Button
                 type="button"
-                className="btn-secondary text-xs cursor-pointer"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   onClose();
                   onEdit(row);
@@ -42,10 +45,11 @@ export function IncomeExpenseDetailModal({
               >
                 <EditIcon className="h-3.5 w-3.5" />
                 <span>ແກ້ໄຂ</span>
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn-danger text-xs cursor-pointer"
+                variant="destructive"
+                size="sm"
                 onClick={() => {
                   onClose();
                   onDelete(row);
@@ -53,67 +57,67 @@ export function IncomeExpenseDetailModal({
               >
                 <TrashIcon className="h-3.5 w-3.5" />
                 <span>ລຶບ</span>
-              </button>
+              </Button>
             </div>
           )}
-          <button type="button" className="btn-secondary cursor-pointer" onClick={onClose}>
+          <Button type="button" variant="secondary" onClick={onClose}>
             ປິດ
-          </button>
+          </Button>
         </>
       }
     >
       {row && (
         <div className="space-y-4">
           <div
-            className={`p-4 rounded-xl border border-line border-l-4 bg-recessed flex flex-wrap items-center justify-between gap-3 ${
-              isIncome ? 'border-l-emerald-500' : 'border-l-rose-500'
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border border-l-[3px] bg-secondary/50 p-4 ${
+              isIncome ? 'border-l-[var(--success-dot)]' : 'border-l-[var(--danger-dot)]'
             }`}
           >
             <div>
-              <span className="text-xs text-muted block mb-1">ຈຳນວນເງິນ</span>
+              <span className="mb-1 block text-xs text-muted-foreground">ຈຳນວນເງິນ</span>
               <div className={`num text-2xl font-bold ${isIncome ? 'text-success' : 'text-danger'}`}>
                 {isIncome ? '(+) ' : '(−) '}
                 {formatByCurrency(row.amount, row.currency)}{' '}
                 <span className="text-sm font-semibold">{row.currency}</span>
               </div>
             </div>
-            <span className={isIncome ? 'status-success' : 'status-danger'}>
+            <Badge variant={isIncome ? 'success' : 'destructive'}>
               {isIncome ? 'ລາຍຮັບ' : 'ລາຍຈ່າຍ'}
-            </span>
+            </Badge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div className="p-3 rounded-lg border border-line bg-surface">
-              <span className="text-xs text-muted block mb-1">ລະຫັດລາຍການ</span>
-              <span className="font-mono text-xs font-semibold text-fg-strong select-all">
+          <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div className="rounded-lg border border-border bg-card p-3">
+              <span className="mb-1 block text-xs text-muted-foreground">ລະຫັດລາຍການ</span>
+              <span className="select-all font-mono text-xs font-semibold text-foreground">
                 {row.code}
               </span>
             </div>
-            <div className="p-3 rounded-lg border border-line bg-surface">
-              <span className="text-xs text-muted block mb-1">ວັນທີ &amp; ເວລາ</span>
-              <span className="font-medium text-fg-strong">{formatDateTime(row.createdAt)}</span>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <span className="mb-1 block text-xs text-muted-foreground">ວັນທີ &amp; ເວລາ</span>
+              <span className="num font-medium text-foreground">{formatDateTime(row.createdAt)}</span>
             </div>
-            <div className="p-3 rounded-lg border border-line bg-surface">
-              <span className="text-xs text-muted block mb-1">ລາຍການ (ໝວດ)</span>
-              <span className="font-medium text-fg-strong">{row.category.nameLo}</span>
+            <div className="rounded-lg border border-border bg-card p-3">
+              <span className="mb-1 block text-xs text-muted-foreground">ລາຍການ (ໝວດ)</span>
+              <span className="font-medium text-foreground">{row.category.nameLo}</span>
             </div>
-            <div className="p-3 rounded-lg border border-line bg-surface">
-              <span className="text-xs text-muted block mb-1">ຊ່ອງທາງການຊຳລະ</span>
-              <span className="font-medium text-fg-strong">
+            <div className="rounded-lg border border-border bg-card p-3">
+              <span className="mb-1 block text-xs text-muted-foreground">ຊ່ອງທາງການຊຳລະ</span>
+              <span className="font-medium text-foreground">
                 {METHOD_LABEL[row.method] ?? row.method}
                 {row.bankAccount?.nameLo ? ` · ${row.bankAccount.nameLo}` : ''}
               </span>
             </div>
-            <div className="p-3 rounded-lg border border-line bg-surface sm:col-span-2">
-              <span className="text-xs text-muted block mb-1">ຜູ້ບັນທຶກ</span>
-              <span className="font-medium text-fg-strong">{row.createdBy || '—'}</span>
+            <div className="rounded-lg border border-border bg-card p-3 sm:col-span-2">
+              <span className="mb-1 block text-xs text-muted-foreground">ຜູ້ບັນທຶກ</span>
+              <span className="font-medium text-foreground">{row.createdBy || '—'}</span>
             </div>
           </div>
 
           <div>
             <span className="label">ໝາຍເຫດ</span>
-            <div className="p-3 rounded-lg border border-line bg-surface text-sm whitespace-pre-wrap min-h-[52px]">
-              {row.note || <span className="text-muted italic">ບໍ່ມີໝາຍເຫດ</span>}
+            <div className="min-h-[52px] whitespace-pre-wrap rounded-lg border border-border bg-card p-3 text-sm">
+              {row.note || <span className="italic text-muted-foreground">ບໍ່ມີໝາຍເຫດ</span>}
             </div>
           </div>
         </div>

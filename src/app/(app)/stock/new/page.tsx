@@ -19,6 +19,18 @@ import { SkuCombobox, type SkuComboboxOption } from '@/components/sku-combobox';
 import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
 import { useToast } from '@/components/toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Wac { newWeightG: string; newCost: string; pricePerG: string }
 interface Sku {
@@ -494,11 +506,11 @@ export default function StockNewPage() {
         actions={
           canMove ? (
             <>
-              <button className="btn-primary" onClick={() => setDialog('IN')}>IN</button>
-              <button className="btn-secondary" onClick={() => setDialog('OUT')}>OUT</button>
-              <button className="btn-secondary" onClick={() => setDialog('TRANSFER')}>
+              <Button type="button" onClick={() => setDialog('IN')}>IN</Button>
+              <Button type="button" variant="secondary" onClick={() => setDialog('OUT')}>OUT</Button>
+              <Button type="button" variant="secondary" onClick={() => setDialog('TRANSFER')}>
                 Transfer (NEW) ເປັນ (OLD)
-              </button>
+              </Button>
             </>
           ) : undefined
         }
@@ -593,21 +605,21 @@ export default function StockNewPage() {
       </div>
 
       {activeTab === 'BALANCES' ? (
-        <div
+        <Card
           id="panel-ready-to-gold"
           role="tabpanel"
           aria-labelledby="tab-ready-to-gold"
           data-fade
-          className="card"
+          className="overflow-hidden rounded-xl shadow-xs"
         >
           <div className="card-header flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <h2 className="card-title">Ready to Gold</h2>
-              <span className="badge recessed num text-[11px]">
+              <Badge variant="secondary" className="num text-[11px]">
                 {hasSkuFilter
                   ? `${formatInt(filteredBalances.length)} / ${formatInt(balances.length)}`
                   : `${formatInt(balances.length)} ລາຍການ`}
-              </span>
+              </Badge>
             </div>
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <div className="relative min-w-[200px] flex-1 sm:w-64">
@@ -620,7 +632,7 @@ export default function StockNewPage() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 >
                   <circle cx="11" cy="11" r="8" />
@@ -636,9 +648,11 @@ export default function StockNewPage() {
                 />
               </div>
               {hasSkuFilter && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear cursor-pointer"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-primary hover:text-primary"
                   onClick={() => {
                     setSkuSearch('');
                     setSkuCategoryFilter('');
@@ -646,7 +660,7 @@ export default function StockNewPage() {
                   }}
                 >
                   ລ້າງ
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -717,14 +731,14 @@ export default function StockNewPage() {
             </div>
           </div>
 
-          <div className="table-wrap" tabIndex={0} role="region" aria-label="Ready to Gold">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>
+          <div tabIndex={0} role="region" aria-label="Ready to Gold">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>
                     <button
                       type="button"
-                      className="inline-flex cursor-pointer items-center gap-1 text-left transition-colors hover:text-fg-strong"
+                      className="inline-flex cursor-pointer items-center gap-1 text-left transition-colors hover:text-foreground"
                       onClick={() =>
                         setSkuSort((prev) =>
                           prev === 'GROUPED' ? 'NAME_ASC' : prev === 'NAME_ASC' ? 'NAME_DESC' : 'GROUPED',
@@ -738,11 +752,11 @@ export default function StockNewPage() {
                         desc={skuSort === 'NAME_DESC'}
                       />
                     </button>
-                  </th>
-                  <th className="text-right">
+                  </TableHead>
+                  <TableHead className="text-right">
                     <button
                       type="button"
-                      className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-fg-strong"
+                      className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-foreground"
                       onClick={() =>
                         setSkuSort((prev) => (prev === 'WEIGHT_DESC' ? 'WEIGHT_ASC' : 'WEIGHT_DESC'))
                       }
@@ -754,14 +768,14 @@ export default function StockNewPage() {
                         desc={skuSort === 'WEIGHT_DESC'}
                       />
                     </button>
-                  </th>
-                  <th className="text-right">ຈຳນວນຕັ້ງຕົ້ນ</th>
-                  <th className="text-right">ເຂົ້າ</th>
-                  <th className="text-right">ອອກ</th>
-                  <th className="text-right">
+                  </TableHead>
+                  <TableHead className="text-right">ຈຳນວນຕັ້ງຕົ້ນ</TableHead>
+                  <TableHead className="text-right">ເຂົ້າ</TableHead>
+                  <TableHead className="text-right">ອອກ</TableHead>
+                  <TableHead className="text-right">
                     <button
                       type="button"
-                      className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-fg-strong"
+                      className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-foreground"
                       onClick={() =>
                         setSkuSort((prev) => (prev === 'BALANCE_DESC' ? 'BALANCE_ASC' : 'BALANCE_DESC'))
                       }
@@ -773,11 +787,11 @@ export default function StockNewPage() {
                         desc={skuSort === 'BALANCE_DESC'}
                       />
                     </button>
-                  </th>
-                  <th className="text-right">
+                  </TableHead>
+                  <TableHead className="text-right">
                     <button
                       type="button"
-                      className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-fg-strong"
+                      className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-foreground"
                       onClick={() =>
                         setSkuSort((prev) =>
                           prev === 'TOTAL_WEIGHT_DESC' ? 'TOTAL_WEIGHT_ASC' : 'TOTAL_WEIGHT_DESC',
@@ -791,11 +805,11 @@ export default function StockNewPage() {
                         desc={skuSort === 'TOTAL_WEIGHT_DESC'}
                       />
                     </button>
-                  </th>
-                  <th className="text-right">ຈັດການ</th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                  <TableHead className="text-right">ຈັດການ</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 <TableStateRow
                   colSpan={8}
                   isError={balancesFailed}
@@ -805,8 +819,8 @@ export default function StockNewPage() {
                   onRetry={() => void refetchBalances()}
                 />
                 {!balancesFailed && balances.length > 0 && filteredBalances.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="py-8 text-center text-sm text-muted">
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
                       <span>
                         {skuSearch.trim()
                           ? `ບໍ່ພົບ SKU ທີ່ກົງກັບ “${skuSearch.trim()}”`
@@ -814,7 +828,7 @@ export default function StockNewPage() {
                       </span>
                       <button
                         type="button"
-                        className="ml-3 cursor-pointer text-xs font-medium text-gold underline underline-offset-2"
+                        className="ml-3 cursor-pointer text-xs font-medium text-primary underline underline-offset-2"
                         onClick={() => {
                           setSkuSearch('');
                           setSkuCategoryFilter('');
@@ -823,8 +837,8 @@ export default function StockNewPage() {
                       >
                         ລ້າງການຄົ້ນຫາ
                       </button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
                 {filteredBalances.map((row, idx) => {
                   const category = getSkuCategoryName(row.goldSku);
@@ -836,39 +850,41 @@ export default function StockNewPage() {
                     category !== prevCategory;
                   const hasStock = row.balanceQty > 0;
                   return (
-                    <tr
+                    <TableRow
                       key={row.id}
-                      className={startsNewGroup ? '[&>td]:border-t-2 [&>td]:border-line' : undefined}
+                      className={startsNewGroup ? '[&>td]:border-t-2 [&>td]:border-border' : undefined}
                     >
-                      <td className={`font-medium ${hasStock ? 'text-fg-strong' : 'text-muted'}`}>
+                      <TableCell className={`font-medium ${hasStock ? 'text-foreground' : 'text-muted-foreground'}`}>
                         {row.goldSku.fullSkuName}
-                      </td>
-                      <td className="num text-right">{formatWeight(row.goldSku.weightG)}</td>
-                      <td className={`num text-right ${row.openingQty === 0 ? 'text-muted' : ''}`}>
+                      </TableCell>
+                      <TableCell className="num text-right">{formatWeight(row.goldSku.weightG)}</TableCell>
+                      <TableCell className={`num text-right ${row.openingQty === 0 ? 'text-muted-foreground' : ''}`}>
                         {formatInt(row.openingQty)}
-                      </td>
-                      <td className={`num text-right ${row.inQty > 0 ? 'font-medium text-success' : 'text-muted'}`}>
+                      </TableCell>
+                      <TableCell className={`num text-right ${row.inQty > 0 ? 'font-medium text-success' : 'text-muted-foreground'}`}>
                         {row.inQty > 0 ? `+${formatInt(row.inQty)}` : '0'}
-                      </td>
-                      <td className={`num text-right ${row.outQty > 0 ? 'font-medium text-danger' : 'text-muted'}`}>
+                      </TableCell>
+                      <TableCell className={`num text-right ${row.outQty > 0 ? 'font-medium text-danger' : 'text-muted-foreground'}`}>
                         {row.outQty > 0 ? `-${formatInt(row.outQty)}` : '0'}
-                      </td>
-                      <td
+                      </TableCell>
+                      <TableCell
                         className={`num text-right ${
-                          hasStock ? 'font-semibold text-[var(--gold)]' : 'text-muted'
+                          hasStock ? 'font-semibold text-[var(--gold-text)]' : 'text-muted-foreground'
                         }`}
                       >
                         {formatInt(row.balanceQty)}
-                      </td>
-                      <td className={`num text-right ${hasStock ? 'font-medium' : 'text-muted'}`}>
+                      </TableCell>
+                      <TableCell className={`num text-right ${hasStock ? 'font-medium' : 'text-muted-foreground'}`}>
                         {formatWeight(row.totalWeightG)}
-                      </td>
-                      <td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                           {/* View Button */}
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-line/40 hover:text-fg"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
                             title="ເບິ່ງລາຍລະອຽດ SKU"
                             onClick={() => setViewingBalance(row)}
                           >
@@ -876,12 +892,14 @@ export default function StockNewPage() {
                               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                               <circle cx="12" cy="12" r="3" />
                             </svg>
-                          </button>
+                          </Button>
                           {/* Edit Button */}
                           {canManage && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-[var(--gold)] transition-colors hover:bg-[var(--gold)]/10"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                               title="ແກ້ໄຂຈຳນວນຕັ້ງຕົ້ນ (Opening Qty)"
                               onClick={() => openEditBalanceModal(row)}
                             >
@@ -889,30 +907,30 @@ export default function StockNewPage() {
                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                               </svg>
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-secondary/30 px-5 py-3 text-xs text-muted-foreground">
             <p>
               Balance = ຈຳນວນຕັ້ງຕົ້ນ + IN − OUT · ນ້ຳໜັກ g ລວມ = weight_g × Balance ·
               ມື້ໃໝ່ Balance ຈະກາຍເປັນ ຈຳນວນຕັ້ງຕົ້ນ
             </p>
             {filteredBalances.length > 0 && (
-              <p className="num font-medium text-fg">
+              <p className="num font-medium text-foreground">
                 ສະແດງ {formatInt(filteredBalances.length)} SKU · ຍອດເຫຼືອ{' '}
-                <span className="text-[var(--gold)]">{formatInt(balanceSummary.totalQty)}</span> ຊິ້ນ ·{' '}
+                <span className="text-[var(--gold-text)]">{formatInt(balanceSummary.totalQty)}</span> ຊິ້ນ ·{' '}
                 <span>{formatWeight(balanceSummary.totalWeightG)} g</span>
               </p>
             )}
           </div>
-        </div>
+        </Card>
       ) : (
         <div
           id="panel-stock-history"
@@ -1552,7 +1570,7 @@ function LedgerTable({
   }, [history.from, history.to, searchFilter.debouncedSearch, setPage]);
 
   return (
-    <div data-fade className="card">
+    <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
       <div className="card-header flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="card-title">{titleLo}</h2>
         <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -1566,7 +1584,7 @@ function LedgerTable({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             >
               <circle cx="11" cy="11" r="8" />
@@ -1582,63 +1600,67 @@ function LedgerTable({
             />
           </div>
           {searchFilter.searchTerm && (
-            <button
+            <Button
               type="button"
-              className="filter-clear cursor-pointer"
+              variant="ghost"
+              size="sm"
+              className="text-xs text-primary hover:text-primary"
               onClick={searchFilter.clearSearch}
             >
               ລ້າງ
-            </button>
+            </Button>
           )}
         </div>
       </div>
       <DateRangeFilter history={history} />
-      <div className="table-wrap" tabIndex={0} role="region" aria-label={titleLo}>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ວັນທີ</th>
-              <th>ແຫຼ່ງ</th>
-              <th>ປະເພດ</th>
-              <th className="text-right">ຄຳເຂົ້າ (g)</th>
-              <th className="text-right">ຄຳອອກ (g)</th>
-              <th className="text-right">ນ້ຳໜັກ</th>
-              <th className="text-right">ຕົ້ນທຶນເຂົ້າ</th>
-              <th className="text-right">ຕົ້ນທຶນອອກ</th>
-              <th className="text-right">ຕົ້ນທຶນ</th>
-              <th>ຜູ້ບັນທຶກ</th>
-              <th className="text-right">ຈັດການ</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div tabIndex={0} role="region" aria-label={titleLo}>
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>ວັນທີ</TableHead>
+              <TableHead>ແຫຼ່ງ</TableHead>
+              <TableHead>ປະເພດ</TableHead>
+              <TableHead className="text-right">ຄຳເຂົ້າ (g)</TableHead>
+              <TableHead className="text-right">ຄຳອອກ (g)</TableHead>
+              <TableHead className="text-right">ນ້ຳໜັກ</TableHead>
+              <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າ</TableHead>
+              <TableHead className="text-right">ຕົ້ນທຶນອອກ</TableHead>
+              <TableHead className="text-right">ຕົ້ນທຶນ</TableHead>
+              <TableHead>ຜູ້ບັນທຶກ</TableHead>
+              <TableHead className="text-right">ຈັດການ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow colSpan={11} isError={isError} error={error} isEmpty={rows.length === 0} emptyText="ຍັງບໍ່ມີລາຍການ" onRetry={onRetry} />
             {pager.pageItems.map((row) => {
               const hasMovement = Boolean(row.movementId || row.movement?.id);
               return (
-                <tr key={row.id}>
-                  <td>
-                    <div>{formatDate(row.businessDate)}</div>
+                <TableRow key={row.id}>
+                  <TableCell>
+                    <div className="num">{formatDate(row.businessDate)}</div>
                     {row.createdAt && (
-                      <div className="num text-[11px] text-muted">
+                      <div className="num text-[11px] text-muted-foreground">
                         {formatDateTime(row.createdAt).split(' ')[1]}
                       </div>
                     )}
-                  </td>
-                  <td>{row.partnerLabel ?? row.movement?.partner?.nameLo ?? '—'}</td>
-                  <td className="text-muted">{row.typeLabel}</td>
-                  <td className="num text-right text-success">{formatWeight(row.goldInG)}</td>
-                  <td className="num text-right text-danger">{formatWeight(row.goldOutG)}</td>
-                  <td className="num text-right font-medium">{formatWeight(row.weightG)}</td>
-                  <td className="num text-right">{formatLak(row.priceIn)}</td>
-                  <td className="num text-right">{formatLak(row.priceOut)}</td>
-                  <td className="num text-right font-medium">{formatLak(row.cost)}</td>
-                  <td className="text-muted">{row.createdBy}</td>
-                  <td className="text-right">
+                  </TableCell>
+                  <TableCell>{row.partnerLabel ?? row.movement?.partner?.nameLo ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.typeLabel}</TableCell>
+                  <TableCell className="num text-right text-success">{formatWeight(row.goldInG)}</TableCell>
+                  <TableCell className="num text-right text-danger">{formatWeight(row.goldOutG)}</TableCell>
+                  <TableCell className="num text-right font-medium text-[var(--gold-text)]">{formatWeight(row.weightG)}</TableCell>
+                  <TableCell className="num text-right">{formatLak(row.priceIn)}</TableCell>
+                  <TableCell className="num text-right">{formatLak(row.priceOut)}</TableCell>
+                  <TableCell className="num text-right font-medium">{formatLak(row.cost)}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                  <TableCell className="text-right">
                     <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                       {/* View Button */}
-                      <button
+                      <Button
                         type="button"
-                        className="btn-ghost p-1.5 h-8 w-8 rounded-lg flex cursor-pointer items-center justify-center text-muted hover:text-fg hover:bg-line/40 transition-colors"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
                         title="ເບິ່ງລາຍລະອຽດ"
                         aria-label={`View ${row.typeLabel}`}
                         onClick={() => onView(row)}
@@ -1647,13 +1669,15 @@ function LedgerTable({
                           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
-                      </button>
+                      </Button>
 
                       {/* Edit Button */}
                       {canManage && hasMovement && (
-                        <button
+                        <Button
                           type="button"
-                          className="btn-ghost p-1.5 h-8 w-8 rounded-lg flex cursor-pointer items-center justify-center text-[var(--gold)] hover:bg-[var(--gold)]/10 transition-colors"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                           title="ແກ້ໄຂລາຍການ"
                           aria-label={`Edit ${row.typeLabel}`}
                           onClick={() => onEdit(row)}
@@ -1662,22 +1686,22 @@ function LedgerTable({
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                           </svg>
-                        </button>
+                        </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <Pagination {...pager} />
-      <p className="border-t border-line px-5 py-3 text-xs text-muted">
+      <p className="border-t border-border bg-secondary/30 px-5 py-3 text-xs text-muted-foreground">
         WEIGHT = WEIGHT ແຖວກ່ອນໜ້າ + GOLD(g) IN − GOLD(g) OUT ·
         ຕົ້ນທຶນ = ຕົ້ນທຶນ ແຖວກ່ອນໜ້າ + PRICE (IN) − PRICE (OUT)
       </p>
-    </div>
+    </Card>
   );
 }
 

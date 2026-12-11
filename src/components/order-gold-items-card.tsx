@@ -1,6 +1,16 @@
 'use client';
 
 import { formatWeight } from '@/lib/format';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 export interface GoldBillLine {
   id: string;
@@ -30,11 +40,11 @@ export function OrderGoldItemsCard({
   const itemCount = hasLines ? lines!.length : 1;
 
   return (
-    <div className="rounded-xl border border-line bg-recessed/40 p-4 space-y-3">
+    <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-fg">
+        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
           <svg
-            className="w-4 h-4 text-[var(--gold-icon)] shrink-0"
+            className="h-4 w-4 shrink-0 text-[var(--gold-text)]"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -49,54 +59,54 @@ export function OrderGoldItemsCard({
           </svg>
           ລາຍການຄຳໃນບິນ
         </div>
-        <span className="text-xs text-muted font-medium">
+        <Badge variant="secondary" className="num text-xs">
           {itemCount} ລາຍການ
-        </span>
+        </Badge>
       </div>
 
-      <div className="table-wrap rounded-lg border border-line bg-surface">
-        <table className="table text-sm">
-          <thead>
-            <tr>
-              <th>ລາຍການ</th>
-              <th className="text-right">ນ້ຳໜັກ (g)</th>
-              <th className="text-right">ຈຳນວນ</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>ລາຍການ</TableHead>
+              <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+              <TableHead className="text-right">ຈຳນວນ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {!hasLines ? (
-              <tr>
-                <td className="font-medium text-fg">{fallbackItemName ?? '—'}</td>
-                <td className="num text-right">{formatWeight(totalWeightG)}</td>
-                <td className="num text-right">{totalQuantity}</td>
-              </tr>
+              <TableRow>
+                <TableCell className="font-medium text-foreground">{fallbackItemName ?? '—'}</TableCell>
+                <TableCell className="num text-right">{formatWeight(totalWeightG)}</TableCell>
+                <TableCell className="num text-right">{totalQuantity}</TableCell>
+              </TableRow>
             ) : (
               lines!.map((line) => (
-                <tr key={line.id}>
-                  <td>
-                    <span className="font-medium text-fg">{line.goldItem?.nameLo ?? '—'}</span>
-                    {line.note && <span className="block text-xs text-muted">{line.note}</span>}
-                  </td>
-                  <td className="num text-right">{formatWeight(line.weightG)}</td>
-                  <td className="num text-right">{line.quantity}</td>
-                </tr>
+                <TableRow key={line.id}>
+                  <TableCell>
+                    <span className="font-medium text-foreground">{line.goldItem?.nameLo ?? '—'}</span>
+                    {line.note && <span className="block text-xs text-muted-foreground">{line.note}</span>}
+                  </TableCell>
+                  <TableCell className="num text-right">{formatWeight(line.weightG)}</TableCell>
+                  <TableCell className="num text-right">{line.quantity}</TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-              <td className="border-b-0">ລວມທັງໝົດ</td>
-              <td className="num text-right border-b-0">
-                <span className="text-xs font-normal text-muted mr-1.5">ລວມນ້ຳໜັກ:</span>
+          </TableBody>
+          <TableFooter>
+            <TableRow className="hover:bg-transparent">
+              <TableCell className="font-semibold text-foreground">ລວມທັງໝົດ</TableCell>
+              <TableCell className="num text-right font-semibold text-[var(--gold-text)]">
+                <span className="mr-1.5 text-xs font-normal text-muted-foreground">ລວມນ້ຳໜັກ:</span>
                 {formatWeight(totalWeightG)} g
-              </td>
-              <td className="num text-right border-b-0">
-                <span className="text-xs font-normal text-muted mr-1.5">ລວມຈຳນວນ:</span>
+              </TableCell>
+              <TableCell className="num text-right font-semibold text-foreground">
+                <span className="mr-1.5 text-xs font-normal text-muted-foreground">ລວມຈຳນວນ:</span>
                 {totalQuantity} ອັນ
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        </Table>
       </div>
     </div>
   );

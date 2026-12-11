@@ -10,6 +10,11 @@ import { Dialog } from './dialog';
 import { NumberInput } from './number-input';
 import { QueryErrorNotice } from './query-state';
 import { useToast } from './toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 interface Partner {
   id: string;
@@ -133,22 +138,22 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
       title={titleLo}
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="btn-secondary"
+            variant="secondary"
             onClick={handleClose}
             disabled={add.isPending}
           >
             ຍົກເລີກ
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn-primary"
+            variant="default"
             disabled={!isFormValid}
             onClick={() => add.mutate()}
           >
             {add.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -160,9 +165,9 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
         className="space-y-4"
       >
         {error && (
-          <div id="modal-apar-error" role="alert" className="notice status-danger text-sm">
+          <Alert id="modal-apar-error" variant="destructive" className="text-sm">
             {error}
-          </div>
+          </Alert>
         )}
 
         {partnersFailed && (
@@ -173,26 +178,22 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
         )}
 
         {/* Info banner explaining accrual semantics */}
-        <div className="rounded-xl border border-line bg-recessed/60 p-3 text-xs flex items-center justify-between gap-2">
-          <span className="text-muted">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-secondary/60 p-3 text-xs">
+          <span className="text-muted-foreground">
             {side === 'AP'
               ? 'ບັນທຶກຍອດໜີ້ຄ້າງຈ່າຍເງິນສົດ (AP) — ຍັງບໍ່ຕັດເງິນຈາກລິ້ນຊັກ/ທະນາຄານ ຈົນກວ່າຈະກົດຊຳຣະ'
               : 'ບັນທຶກຍອດໜີ້ຄ້າງຮັບເງິນສົດ (AR) — ຍັງບໍ່ເພີ່ມເງິນເຂົ້າລິ້ນຊັກ/ທະນາຄານ ຈົນກວ່າຈະກົດຮັບເງິນ'}
           </span>
-          <span
-            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
-              side === 'AP' ? 'status-danger' : 'status-success'
-            }`}
-          >
+          <Badge variant={side === 'AP' ? 'destructive' : 'success'} className="shrink-0 text-[11px]">
             {side} Cash
-          </span>
+          </Badge>
         </div>
 
         {/* Partner selection */}
-        <div>
-          <label className="label" htmlFor="cash-modal-partner">
-            {partnerLabel} <span className="text-danger">*</span>
-          </label>
+        <div className="space-y-1.5">
+          <Label htmlFor="cash-modal-partner">
+            {partnerLabel} <span className="text-destructive">*</span>
+          </Label>
           <select
             id="cash-modal-partner"
             className="input w-full"
@@ -214,10 +215,10 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
         </div>
 
         {/* Category selection */}
-        <div>
-          <label className="label" htmlFor="cash-modal-category">
-            ປະເພດລາຍການ <span className="text-danger">*</span>
-          </label>
+        <div className="space-y-1.5">
+          <Label htmlFor="cash-modal-category">
+            ປະເພດລາຍການ <span className="text-destructive">*</span>
+          </Label>
           <select
             id="cash-modal-category"
             className="input w-full"
@@ -239,10 +240,10 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
 
         {/* Currency and Amount */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-1">
-            <label className="label" htmlFor="cash-modal-currency">
-              ສະກຸນເງິນ <span className="text-danger">*</span>
-            </label>
+          <div className="space-y-1.5 sm:col-span-1">
+            <Label htmlFor="cash-modal-currency">
+              ສະກຸນເງິນ <span className="text-destructive">*</span>
+            </Label>
             <select
               id="cash-modal-currency"
               className="input w-full font-medium"
@@ -262,14 +263,14 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
             </select>
           </div>
 
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor="cash-modal-amount">
-              ຈຳນວນເງິນ ({currency}) <span className="text-danger">*</span>
-            </label>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="cash-modal-amount">
+              ຈຳນວນເງິນ ({currency}) <span className="text-destructive">*</span>
+            </Label>
             <div className="relative">
               <NumberInput
                 id="cash-modal-amount"
-                className="input num w-full pr-14 text-right font-semibold"
+                className="input num tabular-nums w-full pr-14 text-right font-semibold"
                 decimals={currency === 'LAK' ? 0 : 2}
                 value={amount}
                 placeholder={currency === 'LAK' ? '0' : '0.00'}
@@ -277,12 +278,12 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
                 disabled={add.isPending}
                 aria-describedby={error ? 'modal-apar-error' : undefined}
               />
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-muted">
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-muted-foreground">
                 {currency}
               </span>
             </div>
             {isPositive(amount) && (
-              <p className="mt-1 text-right text-xs text-gold">
+              <p className="num tabular-nums mt-1 text-right text-xs font-medium text-[var(--gold-text)]">
                 ຍອດລວມ: {formatByCurrency(dec(clean(amount)), currency)} {currency}
               </p>
             )}
@@ -290,18 +291,18 @@ export function AddApArCashModal({ open, onClose, side }: AddApArCashModalProps)
         </div>
 
         {/* Note */}
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="label mb-0" htmlFor="cash-modal-note">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="cash-modal-note">
               ໝາຍເຫດ (Note)
-            </label>
-            <span className="text-[11px] text-muted">{note.length}/500</span>
+            </Label>
+            <span className="num tabular-nums text-[11px] text-muted-foreground">{note.length}/500</span>
           </div>
-          <textarea
+          <Textarea
             id="cash-modal-note"
             rows={2}
             maxLength={500}
-            className="input w-full resize-none py-2"
+            className="min-h-[68px] resize-none"
             placeholder="ໝາຍເຫດເພີ່ມເຕີມ (ຖ້າມີ)..."
             value={note}
             onChange={(e) => setNote(e.target.value)}

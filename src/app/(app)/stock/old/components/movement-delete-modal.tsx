@@ -5,6 +5,8 @@ import { formatDate } from '@/lib/format';
 import { ApiError } from '@/lib/api';
 import { useToast } from '@/components/toast';
 import { useDeleteStockOldRecord } from '@/lib/stock-old-api';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type { LedgerRow } from '../types';
 
 interface MovementDeleteModalProps {
@@ -35,44 +37,46 @@ export function MovementDeleteModal({ row, onClose }: MovementDeleteModalProps) 
       title={`ຢືນຢັນການລຶບລາຍການ — ${row.movement?.code ?? row.typeLabel}`}
       footer={
         <>
-          <button
-            className="btn-secondary"
+          <Button
+            type="button"
+            variant="secondary"
             onClick={onClose}
             disabled={deleteMutation.isPending}
           >
             ຍົກເລີກ
-          </button>
-          <button
-            className="btn-danger"
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
             disabled={deleteMutation.isPending}
             onClick={() => deleteMutation.mutate(row)}
           >
             {deleteMutation.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="space-y-3">
-        <p className="text-sm">
+        <p className="text-sm text-foreground">
           ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບລາຍການ{' '}
-          <strong className="text-fg">{row.movement?.code ?? row.typeLabel}</strong>{' '}
+          <strong className="font-semibold text-foreground">{row.movement?.code ?? row.typeLabel}</strong>{' '}
           ({formatDate(row.businessDate)})?
         </p>
         {row.movementId && (
-          <div className="p-3 bg-warning/10 border border-warning/30 rounded-xl text-xs text-warning">
-            <p className="font-semibold mb-0.5">⚠️ ແຈ້ງເຕືອນລາຍການເຄື່ອນໄຫວສາງ:</p>
+          <Alert variant="warning" className="text-xs">
+            <p className="mb-0.5 font-semibold">⚠️ ແຈ້ງເຕືອນລາຍການເຄື່ອນໄຫວສາງ:</p>
             <p>
               ລາຍການນີ້ເປັນສ່ວນໜຶ່ງຂອງໃບບິນເຄື່ອນໄຫວສາງ (Stock Movement). ການລຶບຈະລຶບໃບບິນ ແລະ ລາຍການຍ່ອຍທັງໝົດທີ່ຢູ່ໃນໃບບິນດຽວກັນອອກຈາກລະບົບ.
             </p>
-          </div>
+          </Alert>
         )}
-        <div className="p-3 bg-danger/10 border border-danger/30 rounded-xl text-xs text-danger space-y-1">
+        <Alert variant="destructive" className="space-y-1 text-xs">
           <p className="font-semibold">⚠️ ຜົນກະທົບຕໍ່ລະບົບ:</p>
-          <ul className="list-disc pl-4 space-y-0.5">
+          <ul className="list-disc space-y-0.5 pl-4">
             <li>ຍອດສິນຄ້າໃນສາງ (Stock OLD) ຈະຖືກປັບປຸງຄືນໂດຍອັດຕະໂນມັດ.</li>
             <li>ບັນຊີ AP/AR (GOLD) ແລະ ປະຫວັດ Stock ຈະຖືກປັບຍອດຄືນ.</li>
           </ul>
-        </div>
+        </Alert>
       </div>
     </Dialog>
   );

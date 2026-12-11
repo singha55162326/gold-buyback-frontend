@@ -3,6 +3,11 @@
 import { dec } from '@kpv/domain';
 import { formatByCurrency } from '@/lib/format';
 import type { BankBalanceRow } from '@/components/bank-balance-cards';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 export type BankCurrencyFilter = 'ALL' | 'LAK' | 'THB' | 'USD';
 
@@ -93,20 +98,20 @@ export function BankSummaryDashboard({
     return (
       <section aria-label="ພາບລວມຍອດລວມ Bank" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="h-4 w-44 animate-pulse rounded bg-recessed" />
-          <div className="h-5 w-32 animate-pulse rounded-full bg-recessed" />
+          <Skeleton className="h-4 w-44" />
+          <Skeleton className="h-5 w-32 rounded-full" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="card p-5 animate-pulse space-y-3">
+            <Card key={i} className="space-y-3 rounded-xl p-5">
               <div className="flex items-center justify-between">
-                <div className="h-5 w-24 rounded bg-recessed" />
-                <div className="h-5 w-16 rounded-full bg-recessed" />
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-5 w-16 rounded-full" />
               </div>
-              <div className="h-8 w-40 rounded bg-recessed" />
-              <div className="h-9 w-full rounded-xl bg-recessed" />
-              <div className="h-4 w-full rounded bg-recessed" />
-            </div>
+              <Skeleton className="h-8 w-40" />
+              <Skeleton className="h-10 w-full rounded-lg" />
+              <Skeleton className="h-4 w-full" />
+            </Card>
           ))}
         </div>
       </section>
@@ -128,30 +133,32 @@ export function BankSummaryDashboard({
             </svg>
             ພາບລວມຍອດລວມ Bank
           </span>
-          <span className="badge text-muted">{bankIds.size} ທະນາຄານ</span>
+          <Badge variant="secondary" className="num">{bankIds.size} ທະນາຄານ</Badge>
           <span className="live-dot">ອັບເດດອັດຕະໂນມັດ</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {showVariance && rows.length > 0 && (
             totalIssues > 0 ? (
-              <span className="status-danger">
+              <Badge variant="destructive" className="num">
                 ພົບຍອດຂາດດຸນ {totalIssues} ລາຍການ
-              </span>
+              </Badge>
             ) : totalNetEntries > 0 ? (
-              <span className="status-success">ຍອດສຸດທິກົງກັນ</span>
+              <Badge variant="success">ຍອດສຸດທິກົງກັນ</Badge>
             ) : (
-              <span className="badge text-muted">ຍັງບໍ່ມີຍອດສຸດທິ</span>
+              <Badge variant="secondary">ຍັງບໍ່ມີຍອດສຸດທິ</Badge>
             )
           )}
           {onSelectCurrency && activeCurrency !== 'ALL' && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => onSelectCurrency('ALL')}
-              className="filter-clear cursor-pointer"
+              className="text-primary hover:text-primary"
             >
               ສະແດງທຸກສະກຸນເງິນ
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -165,49 +172,42 @@ export function BankSummaryDashboard({
 
           const cardContent = (
             <>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-              >
-                <span className="stat-glow" />
-              </span>
-
-              <div className="relative flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-gold-tint text-sm font-bold text-gold"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-accent text-sm font-bold text-[var(--gold-text)]"
                     aria-hidden="true"
                   >
                     {item.symbol}
                   </span>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-fg-strong">{item.code}</span>
-                      <span className="text-xs text-muted">· {item.label}</span>
+                      <span className="text-sm font-semibold text-foreground">{item.code}</span>
+                      <span className="text-xs text-muted-foreground">· {item.label}</span>
                     </div>
-                    <div className="text-[11px] text-muted">
+                    <div className="text-[11px] text-muted-foreground num">
                       ຍອດຕົວຈິງລວມ ({item.accountCount} ບັນຊີ)
                     </div>
                   </div>
                 </div>
 
                 {isSelected ? (
-                  <span className="badge bg-gold-tint text-gold">ກຳລັງກັ່ນຕອງ</span>
+                  <Badge variant="gold">ກຳລັງກັ່ນຕອງ</Badge>
                 ) : hasIssue ? (
-                  <span className="status-danger">{item.issueCount} ຂາດດຸນ</span>
+                  <Badge variant="destructive" className="num">{item.issueCount} ຂາດດຸນ</Badge>
                 ) : null}
               </div>
 
               <div
                 title={formatByCurrency(item.actual, item.code)}
-                className="num relative mt-3.5 truncate text-2xl font-bold tracking-tight text-fg-strong"
+                className="num mt-3.5 truncate text-2xl font-bold tracking-tight text-foreground"
               >
                 {formatByCurrency(item.actual, item.code)}
               </div>
 
-              <div className="recessed relative mt-3 grid grid-cols-2 gap-2 rounded-xl px-3 py-2 text-xs">
+              <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-[11px] text-muted">
+                  <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <svg className="h-3.5 w-3.5 shrink-0 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
                     </svg>
@@ -217,8 +217,8 @@ export function BankSummaryDashboard({
                     {formatByCurrency(item.inflow, item.code)}
                   </div>
                 </div>
-                <div className="min-w-0 border-l border-line pl-2.5">
-                  <div className="flex items-center gap-1 text-[11px] text-muted">
+                <div className="min-w-0 border-l border-border pl-2.5">
+                  <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
                     <svg className="h-3.5 w-3.5 shrink-0 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 13l-5 5m0 0l-5-5m5 5V6" />
                     </svg>
@@ -231,23 +231,24 @@ export function BankSummaryDashboard({
               </div>
 
               {showVariance && (
-                <div className="relative mt-3 space-y-1 border-t border-line pt-2.5 text-xs">
+                <div className="mt-3 space-y-1.5 border-t border-border pt-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted">ເງິນ Bank ສຸດທິລວມ</span>
-                    <span className="num font-medium text-fg">
+                    <span className="text-muted-foreground">ເງິນ Bank ສຸດທິລວມ</span>
+                    <span className="num font-medium text-foreground">
                       {item.netCount > 0 ? formatByCurrency(item.net, item.code) : '—'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted">ຍອດເງິນຂາດດຸນລວມ</span>
+                    <span className="text-muted-foreground">ຍອດເງິນຂາດດຸນລວມ</span>
                     <span
-                      className={`num inline-flex items-center gap-1 ${
+                      className={cn(
+                        'num inline-flex items-center gap-1',
                         !hasVariance
-                          ? 'text-muted'
+                          ? 'text-muted-foreground'
                           : item.variance.isZero()
-                            ? 'text-success font-medium'
-                            : 'text-danger font-semibold'
-                      }`}
+                            ? 'font-medium text-success'
+                            : 'font-semibold text-danger',
+                      )}
                     >
                       {hasVariance && !item.variance.isZero() && (
                         <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -272,10 +273,6 @@ export function BankSummaryDashboard({
             </>
           );
 
-          const selectedStyle = isSelected
-            ? { borderColor: 'var(--border-active)', boxShadow: '0 0 0 2px var(--gold-tint), var(--card-shadow)' }
-            : undefined;
-
           if (onSelectCurrency) {
             return (
               <button
@@ -283,10 +280,13 @@ export function BankSummaryDashboard({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectCurrency(isSelected ? 'ALL' : item.code)}
-                style={selectedStyle}
-                className={`card relative w-full overflow-hidden p-5 text-left cursor-pointer transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)] ${
-                  isDimmed ? 'opacity-70 hover:opacity-100' : ''
-                }`}
+                className={cn(
+                  'w-full cursor-pointer rounded-xl border bg-card p-5 text-left text-card-foreground shadow-xs transition-all duration-200 hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  isSelected
+                    ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/20'
+                    : 'border-border',
+                  isDimmed && 'opacity-70 hover:opacity-100',
+                )}
               >
                 {cardContent}
               </button>
@@ -294,9 +294,9 @@ export function BankSummaryDashboard({
           }
 
           return (
-            <div key={item.code} data-fade className="card relative overflow-hidden p-5">
+            <Card key={item.code} data-fade className="rounded-xl p-5 shadow-xs">
               {cardContent}
-            </div>
+            </Card>
           );
         })}
       </div>

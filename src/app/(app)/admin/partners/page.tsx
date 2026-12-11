@@ -8,6 +8,20 @@ import { api, ApiError } from '@/lib/api';
 import { PageHead } from '@/components/page-head';
 import { TableStateRow } from '@/components/query-state';
 import { RowActions } from '@/components/row-actions';
+import { Alert } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type PartnerType = 'FACTORY' | 'SMITH' | 'SUPPLIER' | 'INTERNAL';
 
@@ -36,22 +50,22 @@ const PARTNER_TYPE_LABEL: Record<PartnerType, string> = {
   INTERNAL: 'ຈຸດພາຍໃນ / ອື່ນໆ (Internal)',
 };
 
-const PARTNER_TYPE_BADGE: Record<PartnerType, { label: string; className: string }> = {
+const PARTNER_TYPE_BADGE: Record<PartnerType, { label: string; variant: BadgeProps['variant'] }> = {
   SMITH: {
     label: 'ຊ່າງ (SMITH)',
-    className: 'badge badge-sm bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30',
+    variant: 'gold',
   },
   FACTORY: {
     label: 'ໂຮງງານ (FACTORY)',
-    className: 'badge badge-sm bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/30',
+    variant: 'warning',
   },
   SUPPLIER: {
     label: 'ຜູ້ສະໜອງ',
-    className: 'badge badge-sm bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/30',
+    variant: 'info',
   },
   INTERNAL: {
     label: 'ພາຍໃນ / ອື່ນໆ',
-    className: 'badge badge-sm bg-zinc-500/10 text-zinc-700 dark:text-zinc-400 border border-zinc-500/30',
+    variant: 'secondary',
   },
 };
 
@@ -168,13 +182,12 @@ export default function PartnersPage() {
         subtitle="ຄູ່ຄ້າ ແລະ ຈຸດໝາຍຂອງການເຄື່ອນໄຫວຄຳ — ໃຊ້ໃນ Stock, AP/AR (GOLD) ແລະ AP/AR (Cash) (TOR §3.7)"
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="label" htmlFor="p-name">ຊື່ແຫຼ່ງ</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="p-name">ຊື່ແຫຼ່ງ</Label>
+            <Input
               id="p-name"
-              className="input"
               aria-describedby={error ? 'partner-error' : undefined}
               placeholder="ຊ່າງສົມພອນ / ໂຮງງານວຽງຈັນ"
               value={nameLo}
@@ -182,8 +195,8 @@ export default function PartnersPage() {
             />
           </div>
 
-          <div>
-            <label className="label" htmlFor="p-type">ປະເພດຄູ່ຄ້າ (Business Logic)</label>
+          <div className="space-y-1.5">
+            <Label htmlFor="p-type">ປະເພດຄູ່ຄ້າ (Business Logic)</Label>
             <select
               id="p-type"
               className="input font-medium"
@@ -197,8 +210,8 @@ export default function PartnersPage() {
             </select>
           </div>
 
-          <div>
-            <label className="label" htmlFor="p-dir">ທິດທາງ</label>
+          <div className="space-y-1.5">
+            <Label htmlFor="p-dir">ທິດທາງ</Label>
             <select
               id="p-dir"
               className="input"
@@ -212,19 +225,20 @@ export default function PartnersPage() {
           </div>
 
           <div className="flex items-end">
-            <button
-              className="btn-primary w-full sm:w-auto"
+            <Button
+              variant="default"
+              className="w-full sm:w-auto"
               disabled={!nameLo || create.isPending}
               onClick={() => create.mutate()}
             >
               {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມແຫຼ່ງ'}
-            </button>
+            </Button>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3 border-border/50">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-fg">
+            <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-foreground">
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-[var(--gold)]"
@@ -233,7 +247,7 @@ export default function PartnersPage() {
               />
               <span>ຕິດຕາມ AP/AR (GOLD) (ພັນທະໜີ້ຄຳ)</span>
             </label>
-            <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-fg">
+            <label className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-foreground">
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-[var(--gold)]"
@@ -243,37 +257,37 @@ export default function PartnersPage() {
               <span>ຕິດຕາມ AP/AR (Cash) (ພັນທະໜີ້ເງິນສົດ / ຄ່າແຮງ)</span>
             </label>
           </div>
-          <div className="text-xs text-muted/90 bg-muted/20 px-3 py-1.5 rounded-md border border-border/40">
+          <div className="rounded-lg border border-border bg-secondary/60 px-3 py-1.5 text-xs text-muted-foreground">
             {TYPE_HINT[type]}
           </div>
         </div>
 
         {error && (
-          <div id="partner-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="partner-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ລາຍການແຫຼ່ງ</h2>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ລາຍການແຫຼ່ງ</h2>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການແຫຼ່ງ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ</th>
-                <th>ຊື່ແຫຼ່ງ</th>
-                <th>ປະເພດ</th>
-                <th>ທິດທາງ</th>
-                <th>AP/AR (GOLD)</th>
-                <th>AP/AR (Cash)</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍການແຫຼ່ງ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ລະຫັດ</TableHead>
+                <TableHead>ຊື່ແຫຼ່ງ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ທິດທາງ</TableHead>
+                <TableHead>AP/AR (GOLD)</TableHead>
+                <TableHead>AP/AR (Cash)</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={8}
                 isError={rowsFailed}
@@ -287,12 +301,12 @@ export default function PartnersPage() {
                 const badge = PARTNER_TYPE_BADGE[row.type ?? 'INTERNAL'];
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs text-muted">{row.code}</td>
-                    <td className="font-medium">
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                    <TableCell className="font-medium">
                       {isThisEditing ? (
-                        <input
-                          className="input input-sm h-8"
+                        <Input
+                          className="h-8 text-xs"
                           value={editName}
                           aria-label="ຊື່ແຫຼ່ງ"
                           onChange={(e) => setEditName(e.target.value)}
@@ -300,11 +314,11 @@ export default function PartnersPage() {
                       ) : (
                         row.nameLo
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
                         <select
-                          className="input input-sm h-8 text-xs py-0"
+                          className="input h-8 py-0 text-xs"
                           value={editType}
                           onChange={(e) => setEditType(e.target.value as PartnerType)}
                         >
@@ -314,13 +328,13 @@ export default function PartnersPage() {
                           <option value="INTERNAL">ພາຍໃນ / ອື່ນໆ</option>
                         </select>
                       ) : (
-                        <span className={badge.className}>{badge.label}</span>
+                        <Badge variant={badge.variant}>{badge.label}</Badge>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
                         <select
-                          className="input input-sm h-8 text-xs py-0"
+                          className="input h-8 py-0 text-xs"
                           value={editDirection}
                           onChange={(e) => setEditDirection(e.target.value as Partner['direction'])}
                         >
@@ -331,10 +345,10 @@ export default function PartnersPage() {
                       ) : (
                         DIRECTION_LABEL[row.direction]
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
-                        <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-xs">
                           <input
                             type="checkbox"
                             checked={editTracksGoldApAr}
@@ -344,15 +358,15 @@ export default function PartnersPage() {
                         </label>
                       ) : (
                         row.tracksGoldApAr ? (
-                          <span className="text-success font-medium">ຕິດຕາມ</span>
+                          <Badge variant="success">ຕິດຕາມ</Badge>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
-                        <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                        <label className="flex cursor-pointer items-center gap-1.5 text-xs">
                           <input
                             type="checkbox"
                             checked={editTracksCashApAr}
@@ -362,14 +376,14 @@ export default function PartnersPage() {
                         </label>
                       ) : (
                         row.tracksCashApAr ? (
-                          <span className="text-success font-medium">ຕິດຕາມ</span>
+                          <Badge variant="success">ຕິດຕາມ</Badge>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )
                       )}
-                    </td>
-                    <td className="text-muted text-xs">{row.createdBy}</td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{row.createdBy}</TableCell>
+                    <TableCell className="text-right">
                       <RowActions
                         id={row.id}
                         editing={editing}
@@ -405,15 +419,15 @@ export default function PartnersPage() {
                         }}
                         onDelete={() => remove.mutate(row.id)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }

@@ -1,12 +1,9 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
+
 /**
- * ແກ້ໄຂ / ລຶບ for one row of a reference table.
- *
- * Delete is two-step on purpose. These rows are named by ledgers and
- * receipts, and although the API refuses to remove one that is in use, a
- * single click is still the wrong amount of effort for an action that
- * retires something the whole shop picks from.
+ * ແກ້ໄຂ / ລຶບ for one row of a reference table (two-step delete confirmation).
  */
 export function RowActions({
   id,
@@ -37,38 +34,43 @@ export function RowActions({
 }) {
   if (editing === id) {
     return (
-      <div className="flex justify-end gap-2">
-        <button className="btn-primary" disabled={busy || !canSave} onClick={onSave}>
+      <div className="flex justify-end gap-1.5">
+        <Button size="sm" disabled={busy || !canSave} onClick={onSave}>
           ບັນທຶກ
-        </button>
-        <button className="btn-secondary" onClick={onCancel}>
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onCancel}>
           ຍົກເລີກ
-        </button>
+        </Button>
       </div>
     );
   }
 
   if (confirming === id) {
     return (
-      <div className="flex justify-end gap-2">
-        <button className="btn-danger" disabled={busy} onClick={onDelete}>
+      <div className="flex justify-end gap-1.5">
+        <Button size="sm" variant="destructive" disabled={busy} onClick={onDelete}>
           ຢືນຢັນລຶບ
-        </button>
-        <button className="btn-secondary" onClick={onCancel}>
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onCancel}>
           ຍົກເລີກ
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex justify-end gap-2">
-      <button className="btn-ghost" onClick={onEdit}>
+    <div className="flex justify-end gap-1">
+      <Button size="sm" variant="ghost" onClick={onEdit}>
         {editLabelLo}
-      </button>
-      <button className="btn-ghost text-danger" onClick={onAskDelete}>
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
+        onClick={onAskDelete}
+      >
         ລຶບ
-      </button>
+      </Button>
     </div>
   );
 }

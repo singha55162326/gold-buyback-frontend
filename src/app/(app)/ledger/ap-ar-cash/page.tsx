@@ -8,6 +8,16 @@ import { TableStateRow } from '@/components/query-state';
 import { formatMoney, formatDate, formatByCurrency } from '@/lib/format';
 import type { PagedResult } from '@/components/date-range';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface ApArRow {
   side: 'AP' | 'AR';
@@ -50,74 +60,81 @@ export default function ApArCashPage() {
       />
 
       {(['AP', 'AR'] as const).map((side) => (
-        <div key={side} data-fade className="card">
-          <div className="card-header"><h2 className="card-title">{SIDE_LABEL[side]}</h2></div>
-          <div className="table-wrap" tabIndex={0} role="region" aria-label={SIDE_LABEL[side]}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ສະກຸນເງິນ</th>
-                  <th className="text-right">ຍອດຕັ້ງຕົ້ນ</th>
-                  <th className="text-right">ຍອດເພີ່ມ (+)</th>
-                  <th className="text-right">ຍອດຫຼຸດ (−)</th>
-                  <th className="text-right">ຍອດສຸດທິ</th>
-                </tr>
-              </thead>
-              <tbody>
+        <Card key={side} data-fade className="overflow-hidden rounded-xl">
+          <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-foreground">{SIDE_LABEL[side]}</h2>
+            <Badge variant={side === 'AP' ? 'destructive' : 'success'} className="text-[11px]">{side} Cash</Badge>
+          </div>
+          <div tabIndex={0} role="region" aria-label={SIDE_LABEL[side]}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ສະກຸນເງິນ</TableHead>
+                  <TableHead className="text-right">ຍອດຕັ້ງຕົ້ນ</TableHead>
+                  <TableHead className="text-right">ຍອດເພີ່ມ (+)</TableHead>
+                  <TableHead className="text-right">ຍອດຫຼຸດ (−)</TableHead>
+                  <TableHead className="text-right">ຍອດສຸດທິ</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 <TableStateRow colSpan={5} isError={summaryFailed} error={summaryError} isEmpty={false} emptyText="" onRetry={() => void refetchSummary()} />
                 {data.filter((r) => r.side === side).map((row) => (
-                  <tr key={row.currency}>
-                    <td className="font-medium">{row.currency}</td>
-                    <td className="num text-right">{formatByCurrency(row.opening, row.currency)}</td>
-                    <td className="num text-right text-success">{formatByCurrency(row.increases, row.currency)}</td>
-                    <td className="num text-right text-danger">{formatByCurrency(row.decreases, row.currency)}</td>
-                    <td className="num text-right font-semibold">{formatByCurrency(row.net, row.currency)}</td>
-                  </tr>
+                  <TableRow key={row.currency}>
+                    <TableCell className="font-semibold">
+                      <Badge variant="outline" className="font-mono text-xs">{row.currency}</Badge>
+                    </TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatByCurrency(row.opening, row.currency)}</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--success)]">{formatByCurrency(row.increases, row.currency)}</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--danger)]">{formatByCurrency(row.decreases, row.currency)}</TableCell>
+                    <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatByCurrency(row.net, row.currency)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        </div>
+        </Card>
       ))}
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ປະຫວັດ AP-AR (Cash)</h2>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ປະຫວັດ AP-AR (Cash)</h2>
         </div>
         <DateRangeFilter history={historyRange} />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ AP-AR (Cash)">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th>ດ້ານ</th>
-                <th>ປະເພດ</th>
-                <th>ສະກຸນເງິນ</th>
-                <th className="text-right">ເພີ່ມ (+)</th>
-                <th className="text-right">ຫຼຸດ (−)</th>
-                <th className="text-right">ຍອດສະສົມ</th>
-                <th>ໝາຍເຫດ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ AP-AR (Cash)">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ດ້ານ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ສະກຸນເງິນ</TableHead>
+                <TableHead className="text-right">ເພີ່ມ (+)</TableHead>
+                <TableHead className="text-right">ຫຼຸດ (−)</TableHead>
+                <TableHead className="text-right">ຍອດສະສົມ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow dense colSpan={8} isError={historyFailed} error={historyError} isEmpty={history.length === 0} emptyText="ຍັງບໍ່ມີລາຍການ" onRetry={() => void refetchHistory()} />
               {pager.pageItems.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDate(row.businessDate)}</td>
-                  <td><span className={row.side === 'AP' ? 'status-danger' : 'status-success'}>{row.side}</span></td>
-                  <td className="text-muted">{row.refType}</td>
-                  <td>{row.currency}</td>
-                  <td className="num text-right">{formatByCurrency(row.amountIn, row.currency)}</td>
-                  <td className="num text-right">{formatByCurrency(row.amountOut, row.currency)}</td>
-                  <td className="num text-right font-medium">{formatByCurrency(row.balance, row.currency)}</td>
-                  <td className="text-muted">{row.note ?? '—'}</td>
-                </tr>
+                <TableRow key={row.id}>
+                  <TableCell className="num tabular-nums">{formatDate(row.businessDate)}</TableCell>
+                  <TableCell>
+                    <Badge variant={row.side === 'AP' ? 'destructive' : 'success'} className="text-[11px]">{row.side}</Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.refType}</TableCell>
+                  <TableCell className="font-medium">{row.currency}</TableCell>
+                  <TableCell className="num tabular-nums text-right text-[var(--success)]">{formatByCurrency(row.amountIn, row.currency)}</TableCell>
+                  <TableCell className="num tabular-nums text-right text-[var(--danger)]">{formatByCurrency(row.amountOut, row.currency)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold">{formatByCurrency(row.balance, row.currency)}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.note ?? '—'}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }

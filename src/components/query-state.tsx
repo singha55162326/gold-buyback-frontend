@@ -1,22 +1,8 @@
 import type { ReactNode } from 'react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { ApiError } from '@/lib/api';
-
-/**
- * Query state helpers: tell a failed GET apart from "no data".
- *
- * Usage:
- *  - Table backed by useQuery: put it first inside <tbody>, replacing the old
- *    loading/empty rows:
- *      <TableStateRow colSpan={n} isLoading={q.isLoading} isError={q.isError}
- *        error={q.error} isEmpty={rows.length === 0}
- *        emptyText="<existing empty text>" onRetry={() => void q.refetch()} />
- *  - Precedence is error, then loading, then empty; it renders null otherwise.
- *  - Keep the page's own emptyText and colSpan unchanged; pass `dense` where
- *    the old empty row used py-6 instead of py-8.
- *  - Non-table areas (stat cards, panels): render <QueryErrorNotice error onRetry />
- *    when isError.
- *  - Mutation errors stay on toast.error('ບໍ່ສຳເລັດ', detail); do not use this for them.
- */
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError ? error.message : ((error as Error | null | undefined)?.message ?? '');
@@ -25,14 +11,18 @@ function messageOf(error: unknown): string {
 export function QueryErrorNotice({ error, onRetry }: { error?: unknown; onRetry?: () => void }) {
   const message = messageOf(error);
   return (
-    <div role="alert" className="notice status-danger flex-wrap items-center justify-between gap-3">
-      <span>ບໍ່ສຳເລັດ{message ? ` — ${message}` : ''}</span>
+    <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
+        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <AlertDescription>ບໍ່ສຳເລັດ{message ? ` — ${message}` : ''}</AlertDescription>
+      </div>
       {onRetry && (
-        <button type="button" className="btn-secondary" onClick={onRetry}>
+        <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           ລອງໃໝ່
-        </button>
+        </Button>
       )}
-    </div>
+    </Alert>
   );
 }
 
@@ -68,7 +58,7 @@ export function TableStateRow({
   if (isLoading) {
     return (
       <tr>
-        <td colSpan={colSpan} className="py-6 text-center text-muted">
+        <td colSpan={colSpan} className="py-6 text-center text-sm text-muted-foreground">
           ກຳລັງໂຫຼດ...
         </td>
       </tr>
@@ -77,7 +67,10 @@ export function TableStateRow({
   if (isEmpty) {
     return (
       <tr>
-        <td colSpan={colSpan} className={`${dense ? 'py-6' : 'py-8'} text-center text-muted`}>
+        <td
+          colSpan={colSpan}
+          className={`${dense ? 'py-6' : 'py-8'} text-center text-sm text-muted-foreground`}
+        >
           {emptyText}
         </td>
       </tr>

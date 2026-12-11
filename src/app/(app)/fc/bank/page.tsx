@@ -15,6 +15,18 @@ import { Pagination, usePagination } from '@/components/pagination';
 import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
 import { useToast } from '@/components/toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface BankBalance {
   bankAccountId: string; bankCode: string; bankNameLo: string;
@@ -186,14 +198,14 @@ export default function FcBankPage() {
         />
       )}
 
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="card-title">ຍອດ Bank (To Day)</h2>
             {selectedBank && (
-              <span className="badge bg-gold-tint text-gold">
+              <Badge variant="gold">
                 {selectedBank}
-              </span>
+              </Badge>
             )}
           </div>
 
@@ -270,11 +282,11 @@ export default function FcBankPage() {
                   <button
                     type="button"
                     onClick={() => openNetDialog(row)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-line bg-recessed px-2 py-0.5 text-xs font-medium text-fg hover:border-[var(--border-active)] hover:text-gold cursor-pointer transition-colors"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:border-[var(--gold)] hover:text-[var(--gold-text)]"
                     title={`ແກ້ໄຂຍອດເງິນສຸດທິ (${row.bankNameLo} · ${row.currency})`}
                   >
                     <span className="num">{formatByCurrency(row.net, row.currency)}</span>
-                    <PencilIcon className="h-3 w-3 shrink-0 text-gold" />
+                    <PencilIcon className="h-3 w-3 shrink-0 text-[var(--gold-text)]" />
                   </button>
                 );
               }
@@ -282,7 +294,7 @@ export default function FcBankPage() {
                 <button
                   type="button"
                   onClick={() => openNetDialog(row)}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-[var(--border-active)] bg-gold-tint px-2 py-0.5 text-xs font-medium text-gold hover:brightness-110 cursor-pointer transition-all"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-[var(--gold)] bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground transition-colors hover:bg-accent/80"
                   title={`ປ້ອນຍອດເງິນສຸດທິ (${row.bankNameLo} · ${row.currency})`}
                 >
                   <PencilIcon className="h-3 w-3 shrink-0" />
@@ -292,45 +304,47 @@ export default function FcBankPage() {
             }}
           />
         )}
-      </div>
+      </Card>
 
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="card-title">ປະຫວັດ Bank</h2>
             {selectedBank && (
-              <span className="badge bg-gold-tint text-gold">{selectedBank}</span>
+              <Badge variant="gold">{selectedBank}</Badge>
             )}
             {currencyFilter !== 'ALL' && (
-              <span className="badge bg-gold-tint text-gold">{currencyFilter}</span>
+              <Badge variant="gold">{currencyFilter}</Badge>
             )}
           </div>
           {hasFilters && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleClearFilters}
-              className="filter-clear cursor-pointer"
+              className="text-xs text-primary hover:text-primary"
             >
               ລ້າງຕົວກັ່ນຕອງ
-            </button>
+            </Button>
           )}
         </div>
         <DateRangeFilter history={history} />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Bank">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th>ທະນາຄານ</th>
-                <th>ປະເພດ</th>
-                <th>ສະກຸນເງິນ</th>
-                <th className="text-right">ຈຳນວນເງິນ</th>
-                <th>ອ້າງອີງ</th>
-                <th>ໝາຍເຫດ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Bank">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ທະນາຄານ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ສະກຸນເງິນ</TableHead>
+                <TableHead className="text-right">ຈຳນວນເງິນ</TableHead>
+                <TableHead>ອ້າງອີງ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={8}
                 isLoading={history.isLoading}
@@ -343,25 +357,31 @@ export default function FcBankPage() {
               {pager.pageItems.map((row) => {
                 const isInflow = row.type === 'DEPOSIT' || row.type === 'INCOME';
                 return (
-                  <tr key={row.id}>
-                    <td>{formatDateTime(row.createdAt)}</td>
-                    <td>{row.bankAccount?.nameLo ?? '—'}</td>
-                    <td className="text-muted">{TYPE_LABEL[row.type] ?? row.type}</td>
-                    <td>{row.currency}</td>
-                    <td className={`num text-right font-medium ${isInflow ? 'text-success' : 'text-danger'}`}>
+                  <TableRow key={row.id}>
+                    <TableCell className="num whitespace-nowrap">{formatDateTime(row.createdAt)}</TableCell>
+                    <TableCell className="font-medium">{row.bankAccount?.nameLo ?? '—'}</TableCell>
+                    <TableCell>
+                      <Badge variant={isInflow ? 'success' : 'destructive'}>
+                        {TYPE_LABEL[row.type] ?? row.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="gold">{row.currency}</Badge>
+                    </TableCell>
+                    <TableCell className={`num text-right font-medium ${isInflow ? 'text-success' : 'text-danger'}`}>
                       {isInflow ? '(+) ' : '(−) '}{formatByCurrency(row.amount, row.currency)}
-                    </td>
-                    <td className="text-muted">{row.refType ?? '—'}</td>
-                    <td className="text-muted">{row.note ?? '—'}</td>
-                    <td className="text-muted">{row.createdBy}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.refType ?? '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">{row.note ?? '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       <Dialog
         open={editingRow !== null}
@@ -375,39 +395,38 @@ export default function FcBankPage() {
         }
         footer={
           <>
-            <button
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="secondary"
               disabled={saveNet.isPending}
               onClick={closeNetDialog}
             >
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               form="bank-net-form"
-              className="btn-primary"
               disabled={!isDecimal(netInput) || saveNet.isPending}
             >
               {saveNet.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-            </button>
+            </Button>
           </>
         }
       >
         {editingRow && (
           <form id="bank-net-form" onSubmit={handleSubmitNet} className="space-y-4">
-            <div className="recessed rounded-xl border border-line px-4 py-3 text-sm space-y-1.5">
+            <div className="space-y-1.5 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">ຍອດຕົວຈິງ (Ledger)</span>
-                <span className="num font-semibold text-fg-strong">
+                <span className="text-muted-foreground">ຍອດຕົວຈິງ (Ledger)</span>
+                <span className="num font-semibold text-foreground">
                   {formatByCurrency(editingRow.actual, editingRow.currency)} {editingRow.currency}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-success">
+                <span className="num text-success">
                   (+) {formatByCurrency(editingRow.inflow, editingRow.currency)}
                 </span>
-                <span className="text-danger">
+                <span className="num text-danger">
                   (−) {formatByCurrency(editingRow.outflow, editingRow.currency)}
                 </span>
               </div>
@@ -426,7 +445,7 @@ export default function FcBankPage() {
                       setNetInput(dec(editingRow.actual).toDecimalPlaces(decimals).toFixed());
                       setNetError(null);
                     }}
-                    className="text-xs font-medium text-gold hover:underline cursor-pointer"
+                    className="cursor-pointer text-xs font-medium text-primary hover:underline"
                   >
                     ໃຊ້ຍອດຕົວຈິງ
                   </button>
@@ -448,8 +467,8 @@ export default function FcBankPage() {
             </div>
 
             {previewVariance !== null && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-line px-4 py-2.5 text-sm">
-                <span className="text-muted">ຍອດເງິນຂາດດຸນ (ຄາດຄະເນ)</span>
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm">
+                <span className="text-muted-foreground">ຍອດເງິນຂາດດຸນ (ຄາດຄະເນ)</span>
                 <span
                   className={`num font-semibold ${
                     previewVariance.isZero() ? 'text-success' : 'text-danger'
@@ -462,9 +481,9 @@ export default function FcBankPage() {
             )}
 
             {netError && (
-              <div id="bank-net-error" role="alert" className="notice status-danger">
+              <Alert id="bank-net-error" variant="destructive">
                 {netError}
-              </div>
+              </Alert>
             )}
           </form>
         )}

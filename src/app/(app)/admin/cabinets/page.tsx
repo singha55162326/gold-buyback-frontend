@@ -12,6 +12,21 @@ import { FilterCombobox, type FilterComboboxOption } from '@/components/filter-c
 import { formatDateTime, formatInt, formatWeight } from '@/lib/format';
 import { statusClass } from '@/lib/status';
 import { canPickDates, isValidRange, rangeProblem } from '@/components/date-range';
+import { Alert } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type CabinetTab = 'LIST' | 'HISTORY';
 type HistorySource = '' | 'EXCHANGE' | 'CREDIT' | 'STOCK';
@@ -68,10 +83,10 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELLED: 'ຍົກເລີກ',
 };
 
-const SOURCE_BADGE_CLASS: Record<CabinetHistoryRow['source'], string> = {
-  EXCHANGE: 'status-approved',
-  CREDIT: 'status-warning',
-  STOCK: 'badge recessed text-fg',
+const SOURCE_BADGE_VARIANT: Record<CabinetHistoryRow['source'], BadgeProps['variant']> = {
+  EXCHANGE: 'info',
+  CREDIT: 'warning',
+  STOCK: 'secondary',
 };
 
 const ACTIVE_FILTER_OPTIONS: FilterComboboxOption[] = [
@@ -95,9 +110,9 @@ const STATUS_FILTER_OPTIONS: FilterComboboxOption[] = [
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
-    <span className={isActive ? 'status-success' : 'badge recessed text-muted'}>
+    <Badge variant={isActive ? 'success' : 'secondary'}>
       {isActive ? 'ໃຊ້ງານຢູ່' : 'ປິດການນຳໃຊ້'}
-    </span>
+    </Badge>
   );
 }
 
@@ -467,56 +482,39 @@ export default function CabinetsPage() {
 
       {/* Tab switcher between Cabinet list and All-cabinets history */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="seg"
-          role="tablist"
-          aria-label="ມຸມມອງ ຕູ້ເຄື່ອງ"
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-              e.preventDefault();
-              setActiveTab((prev) => (prev === 'LIST' ? 'HISTORY' : 'LIST'));
-            }
-          }}
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as CabinetTab)}
         >
-          <button
-            id="tab-cabinets-list"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'LIST'}
-            aria-controls="panel-cabinets-list"
-            className="seg-btn cursor-pointer"
-            onClick={() => setActiveTab('LIST')}
-          >
-            <span>ລາຍການຕູ້ເຄື່ອງ</span>
-            <span className="seg-count">{formatInt(cabinets.length)}</span>
-          </button>
-          <button
-            id="tab-cabinets-history"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'HISTORY'}
-            aria-controls="panel-cabinets-history"
-            className="seg-btn cursor-pointer"
-            onClick={() => setActiveTab('HISTORY')}
-          >
-            <span>ປະຫວັດທຸກຕູ້</span>
-            <span className="seg-count">{formatInt(historyData?.total ?? 0)}</span>
-          </button>
-        </div>
+          <TabsList aria-label="ມຸມມອງ ຕູ້ເຄື່ອງ">
+            <TabsTrigger id="tab-cabinets-list" value="LIST">
+              <span>ລາຍການຕູ້ເຄື່ອງ</span>
+              <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px] tabular-nums">
+                {formatInt(cabinets.length)}
+              </Badge>
+            </TabsTrigger>
+            <TabsTrigger id="tab-cabinets-history" value="HISTORY">
+              <span>ປະຫວັດທຸກຕູ້</span>
+              <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px] tabular-nums">
+                {formatInt(historyData?.total ?? 0)}
+              </Badge>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {activeTab === 'LIST' ? (
-          <div className="num flex flex-wrap items-center gap-3 text-xs text-muted">
+          <div className="num tabular-nums flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span>
               ໃຊ້ງານຢູ່{' '}
-              <strong className="font-semibold text-fg-strong">{formatInt(activeCount)}</strong>{' '}
+              <strong className="font-semibold text-foreground">{formatInt(activeCount)}</strong>{' '}
               / {formatInt(cabinets.length)} ຕູ້
             </span>
           </div>
         ) : (
-          <div className="num flex flex-wrap items-center gap-3 text-xs text-muted">
+          <div className="num tabular-nums flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             <span>
               ສະແດງ{' '}
-              <strong className="font-semibold text-fg-strong">
+              <strong className="font-semibold text-foreground">
                 {formatInt(filteredHistoryRows.length)}
               </strong>{' '}
               ລາຍການ
@@ -524,7 +522,7 @@ export default function CabinetsPage() {
             <span aria-hidden="true">·</span>
             <span>
               ລວມ{' '}
-              <strong className="font-semibold text-[var(--gold)]">
+              <strong className="font-semibold text-[var(--gold-text)]">
                 {formatWeight(historyTotals.totalWeightG)} g
               </strong>
             </span>
@@ -539,13 +537,12 @@ export default function CabinetsPage() {
           aria-labelledby="tab-cabinets-list"
           className="space-y-6"
         >
-          <div data-fade className="card p-5">
+          <Card data-fade className="rounded-xl p-5">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="label" htmlFor="cab-name">ຊື່ຕູ້ເຄື່ອງ</label>
-                <input
+              <div className="space-y-1.5">
+                <Label htmlFor="cab-name">ຊື່ຕູ້ເຄື່ອງ</Label>
+                <Input
                   id="cab-name"
-                  className="input"
                   aria-describedby={error ? 'cab-error' : undefined}
                   placeholder="ຕູ້ເຄື່ອງ 03"
                   value={nameLo}
@@ -553,26 +550,26 @@ export default function CabinetsPage() {
                 />
               </div>
               <div className="flex items-end">
-                <button
+                <Button
                   type="button"
-                  className="btn-primary"
+                  variant="default"
                   disabled={!nameLo.trim() || create.isPending}
                   onClick={() => create.mutate()}
                 >
                   {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມຕູ້ເຄື່ອງ'}
-                </button>
+                </Button>
               </div>
             </div>
-            {error && <div id="cab-error" role="alert" className="notice status-danger mt-3">{error}</div>}
-          </div>
+            {error && <Alert id="cab-error" variant="destructive" className="mt-3">{error}</Alert>}
+          </Card>
 
-          <div data-fade className="card">
-            <div className="card-header flex-wrap gap-3">
+          <Card data-fade className="overflow-hidden rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="card-title">ລາຍການຕູ້ເຄື່ອງ</h2>
-                <span className="badge recessed text-xs num">
+                <h2 className="text-sm font-semibold text-foreground">ລາຍການຕູ້ເຄື່ອງ</h2>
+                <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
                   ໃຊ້ງານ {activeCount} / {cabinets.length} ຕູ້
-                </span>
+                </Badge>
               </div>
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                 <FilterCombobox
@@ -585,38 +582,40 @@ export default function CabinetsPage() {
                   wrapperClassName="w-44"
                   minMenuWidth={200}
                 />
-                <input
+                <Input
                   type="search"
-                  className="filter-date h-9 w-full sm:w-56 text-xs"
+                  className="h-9 w-full text-xs sm:w-56"
                   placeholder="ຄົ້ນຫາ ລະຫັດ / ຊື່ຕູ້..."
                   aria-label="ຄົ້ນຫາ ລະຫັດ / ຊື່ຕູ້"
                   value={listSearch}
                   onChange={(e) => setListSearch(e.target.value)}
                 />
                 {(listSearch || activeFilter) && (
-                  <button
+                  <Button
                     type="button"
-                    className="filter-clear"
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 text-primary"
                     onClick={() => { setListSearch(''); setActiveFilter(''); }}
                   >
                     ລ້າງ
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
 
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການຕູ້ເຄື່ອງ">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ລະຫັດ</th>
-                    <th>ຕູ້ເຄື່ອງ</th>
-                    <th>ສະຖານະ</th>
-                    <th>ຜູ້ບັນທຶກ</th>
-                    <th className="text-right">ຈັດການ</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div tabIndex={0} role="region" aria-label="ລາຍການຕູ້ເຄື່ອງ">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ລະຫັດ</TableHead>
+                    <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                    <TableHead>ສະຖານະ</TableHead>
+                    <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                    <TableHead className="text-right">ຈັດການ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   <TableStateRow
                     colSpan={5}
                     isLoading={cabinetsLoading}
@@ -635,27 +634,27 @@ export default function CabinetsPage() {
                     const isThisEditing = editing === cab.id;
 
                     return (
-                      <tr key={cab.id}>
-                        <td className="font-mono text-xs text-muted">{cab.code}</td>
-                        <td className="font-medium">
+                      <TableRow key={cab.id}>
+                        <TableCell className="font-mono text-xs text-muted-foreground">{cab.code}</TableCell>
+                        <TableCell className="font-medium">
                           {isThisEditing ? (
-                            <input
-                              className="input"
+                            <Input
+                              className="h-8 text-xs"
                               value={editName}
                               aria-label="ຊື່ຕູ້ເຄື່ອງ"
                               onChange={(e) => setEditName(e.target.value)}
                             />
                           ) : (
-                            <span className={isActive ? undefined : 'text-muted'}>
+                            <span className={isActive ? undefined : 'text-muted-foreground'}>
                               {cab.nameLo}
                             </span>
                           )}
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <StatusBadge isActive={isActive} />
-                        </td>
-                        <td className="text-muted">{cab.createdBy ?? '—'}</td>
-                        <td className="text-right">
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{cab.createdBy ?? '—'}</TableCell>
+                        <TableCell className="text-right">
                           <CabinetRowActions
                             id={cab.id}
                             label={cab.nameLo}
@@ -685,19 +684,19 @@ export default function CabinetsPage() {
                             }}
                             onDelete={() => remove.mutate(cab.id)}
                           />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             <Pagination {...pager} />
-            <p className="border-t border-line px-5 py-3 text-xs text-muted">
+            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
               ຕູ້ເຄື່ອງທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນ dropdown ເລືອກຕູ້. ຕູ້ທີ່ຖືກໃຊ້ໃນທຸລະກຳແລ້ວ
               ຫາກກົດລຶບ ລະບົບຈະປ່ຽນສະຖານະເປັນ ປິດການນຳໃຊ້ (Active = false) ແທນເພື່ອຮັກສາປະຫວັດ.
             </p>
-          </div>
+          </Card>
         </div>
       ) : (
         <div
@@ -705,25 +704,25 @@ export default function CabinetsPage() {
           role="tabpanel"
           aria-labelledby="tab-cabinets-history"
         >
-          <div data-fade className="card">
-            <div className="card-header flex-wrap gap-3">
+          <Card data-fade className="overflow-hidden rounded-xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="card-title">ປະຫວັດລາຍການທຸກຕູ້ເຄື່ອງ</h2>
-                <span className="badge recessed text-xs num">
+                <h2 className="text-sm font-semibold text-foreground">ປະຫວັດລາຍການທຸກຕູ້ເຄື່ອງ</h2>
+                <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
                   {formatInt(filteredHistoryRows.length)} ລາຍການ
-                </span>
+                </Badge>
               </div>
-              <div className="num flex flex-wrap items-center gap-3 text-sm">
-                <span className="text-muted">
+              <div className="num tabular-nums flex flex-wrap items-center gap-3 text-sm">
+                <span className="text-muted-foreground">
                   ຈຳນວນລວມ{' '}
-                  <strong className="font-semibold text-fg-strong">
+                  <strong className="font-semibold text-foreground">
                     {formatInt(historyTotals.totalQuantity)}
                   </strong>
                 </span>
-                <span aria-hidden="true" className="text-muted">·</span>
-                <span className="text-fg">
+                <span aria-hidden="true" className="text-muted-foreground">·</span>
+                <span className="text-foreground">
                   ນ້ຳໜັກລວມ{' '}
-                  <strong className="font-semibold text-gold">
+                  <strong className="font-semibold text-[var(--gold-text)]">
                     {formatWeight(historyTotals.totalWeightG)} g
                   </strong>
                 </span>
@@ -785,9 +784,11 @@ export default function CabinetsPage() {
                       min={draftFrom || undefined}
                       onChange={(e) => setDraftTo(e.target.value)}
                     />
-                    <button
+                    <Button
                       type="button"
-                      className="btn-secondary h-9 py-0 text-xs"
+                      variant="secondary"
+                      size="sm"
+                      className="h-9 text-xs"
                       disabled={!isValidRange(draftFrom, draftTo)}
                       onClick={() => {
                         if (!isValidRange(draftFrom, draftTo)) return;
@@ -796,7 +797,7 @@ export default function CabinetsPage() {
                       }}
                     >
                       ຄົ້ນຫາ
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -812,15 +813,15 @@ export default function CabinetsPage() {
                     strokeWidth="2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
                   >
                     <circle cx="11" cy="11" r="8" />
                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                   </svg>
-                  <input
+                  <Input
                     type="search"
-                    className="filter-date h-9 w-full pl-9 text-xs"
+                    className="h-9 w-full pl-9 text-xs"
                     placeholder="ຄົ້ນຫາ ລະຫັດບິນ / ລາຍການຄຳ / ຕູ້ / ເບີໂທ..."
                     aria-label="ຄົ້ນຫາ ລະຫັດບິນ / ລາຍການຄຳ / ຕູ້ / ເບີໂທ"
                     value={historySearch}
@@ -828,39 +829,41 @@ export default function CabinetsPage() {
                   />
                 </div>
                 {(draftFrom || draftTo) && rangeProblem(draftFrom, draftTo) && (
-                  <span className="text-xs font-medium text-warning">
+                  <span className="text-xs font-medium text-[var(--warning)]">
                     {rangeProblem(draftFrom, draftTo)}
                   </span>
                 )}
                 {hasHistoryFilters && (
-                  <button
+                  <Button
                     type="button"
-                    className="filter-clear cursor-pointer"
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 text-primary"
                     onClick={clearHistoryFilters}
                   >
                     ລ້າງ
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
 
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດລາຍການທຸກຕູ້ເຄື່ອງ">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ວັນທີ / ເວລາ</th>
-                    <th>ຕູ້ເຄື່ອງ</th>
-                    <th>ປະເພດ</th>
-                    <th>ລະຫັດບິນ</th>
-                    <th>ລາຍການຄຳ</th>
-                    <th>ລູກຄ້າ</th>
-                    <th className="text-right">ນ້ຳໜັກ / g</th>
-                    <th className="text-right">ຈຳນວນ</th>
-                    <th className="text-right">ນ້ຳໜັກລວມ / g</th>
-                    <th>ສະຖານະ</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div tabIndex={0} role="region" aria-label="ປະຫວັດລາຍການທຸກຕູ້ເຄື່ອງ">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ວັນທີ / ເວລາ</TableHead>
+                    <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                    <TableHead>ປະເພດ</TableHead>
+                    <TableHead>ລະຫັດບິນ</TableHead>
+                    <TableHead>ລາຍການຄຳ</TableHead>
+                    <TableHead>ລູກຄ້າ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກ / g</TableHead>
+                    <TableHead className="text-right">ຈຳນວນ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກລວມ / g</TableHead>
+                    <TableHead>ສະຖານະ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   <TableStateRow
                     colSpan={10}
                     isLoading={historyLoading}
@@ -876,57 +879,57 @@ export default function CabinetsPage() {
                     dense
                   />
                   {historyPager.pageItems.map((row) => (
-                    <tr key={row.id}>
-                      <td className="whitespace-nowrap num text-xs">
+                    <TableRow key={row.id}>
+                      <TableCell className="whitespace-nowrap num tabular-nums text-xs">
                         {formatDateTime(row.createdAt)}
-                      </td>
-                      <td className="whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">
                         <div className="font-medium">
                           {row.cabinet.nameLo}
                           {!row.cabinet.isActive && (
-                            <span className="ml-1.5 text-[11px] font-normal text-muted">
+                            <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
                               (ປິດ)
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] text-muted">{row.cabinet.code}</div>
-                      </td>
-                      <td>
-                        <span className={SOURCE_BADGE_CLASS[row.source]}>
+                        <div className="font-mono text-[11px] text-muted-foreground">{row.cabinet.code}</div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={SOURCE_BADGE_VARIANT[row.source]}>
                           {row.sourceLabelLo}
-                        </span>
-                      </td>
-                      <td className="font-mono text-xs">{row.docCode}</td>
-                      <td>{row.itemName}</td>
-                      <td className="text-xs">
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{row.docCode}</TableCell>
+                      <TableCell>{row.itemName}</TableCell>
+                      <TableCell className="text-xs">
                         {row.customerPhone || row.customerName ? (
                           <div>
-                            <div className="num">{row.customerPhone ?? '—'}</div>
+                            <div className="num tabular-nums">{row.customerPhone ?? '—'}</div>
                             {row.customerName && (
-                              <div className="text-[11px] text-muted">{row.customerName}</div>
+                              <div className="text-[11px] text-muted-foreground">{row.customerName}</div>
                             )}
                           </div>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted-foreground">—</span>
                         )}
-                      </td>
-                      <td className="num text-right">{formatWeight(row.unitWeightG)}</td>
-                      <td className="num text-right">{formatInt(row.quantity)}</td>
-                      <td className="num text-right font-medium">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatWeight(row.unitWeightG)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatInt(row.quantity)}</TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">
                         {formatWeight(row.totalWeightG)}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <span className={statusClass(row.status)}>
                           {STATUS_LABEL[row.status] ?? row.status}
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
             <Pagination {...historyPager} />
-          </div>
+          </Card>
         </div>
       )}
     </div>

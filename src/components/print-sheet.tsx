@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Printer, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 /**
  * ຕົວຢ່າງໃບພິມ — ເຕັມຈໍ, ກົດພິມແລ້ວອອກມາເປັນ A4 ແນວນອນ.
@@ -46,14 +48,19 @@ export function PrintSheet({
   return createPortal(
     <div className="sheet-overlay" role="dialog" aria-modal="true" aria-label="ຕົວຢ່າງໃບພິມ">
       <div className="sheet-bar no-print">
-        <b>ຕົວຢ່າງໃບພິມ · A4 ແນວນອນ</b>
-        <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={() => window.print()}>
+        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Printer className="h-4 w-4 text-primary" aria-hidden="true" />
+          <span>ຕົວຢ່າງໃບພິມ · A4 ແນວນອນ</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button type="button" size="sm" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             ພິມ
-          </button>
-          <button type="button" className="btn-secondary" onClick={onClose} autoFocus>
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={onClose} autoFocus>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
             ປິດ
-          </button>
+          </Button>
         </div>
       </div>
       <div className="sheet-scroll">

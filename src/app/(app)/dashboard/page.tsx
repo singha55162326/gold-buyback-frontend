@@ -11,6 +11,17 @@ import { ReadinessPanel } from '@/components/readiness-panel';
 import { today } from '@/components/date-range';
 import { useRealtimeInvalidate } from '@/lib/realtime';
 import { formatDate, formatLak, formatWeight } from '@/lib/format';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type {
   DashboardSummaryResponse,
   PriceBoard,
@@ -185,55 +196,64 @@ export default function DashboardPage() {
             : 'ພາບລວມທຸລະກຳ, ສະພາບຄ່ອງ ແລະ ຄັງຄຳ'
         }
         actions={
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={handleRefreshAll}
             disabled={summaryFetching}
-            className="btn-secondary cursor-pointer h-9 px-3 text-xs"
             aria-label="ໂຫຼດຂໍ້ມູນ Dashboard ໃໝ່"
           >
             <RefreshIcon className={`h-3.5 w-3.5 ${summaryFetching ? 'animate-spin' : ''}`} />
             <span>{summaryFetching ? 'ກຳລັງອັບເດດ...' : 'ໂຫຼດໃໝ່'}</span>
-          </button>
+          </Button>
         }
       />
 
       {/* Single-date filter (as_of) — locked to today for VALUER */}
       {allowDatePicker && (
-        <form onSubmit={handleApplyDate} className="filter-bar">
-          <div className="filter-dates">
-            <span className="filter-select-label">ຢູ່ວັນທີ</span>
-            <input
-              className="filter-date cursor-pointer"
-              type="date"
-              aria-label="ເລືອກວັນທີສະແດງ Dashboard"
-              value={draftDate}
-              max={todayStr}
-              onChange={(e) => setDraftDate(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="btn-secondary cursor-pointer h-9 py-0"
-              disabled={!draftDate || draftDate === asOf || summaryFetching}
-            >
-              ສະແດງຂໍ້ມູນ
-            </button>
-            {!isToday && (
-              <button
-                type="button"
-                className="filter-clear cursor-pointer"
-                onClick={handleResetToday}
+        <Card className="rounded-xl p-0 overflow-hidden">
+          <form
+            onSubmit={handleApplyDate}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 bg-secondary/50 px-4 py-3"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[13px] font-medium text-muted-foreground">ຢູ່ວັນທີ</span>
+              <input
+                className="filter-date cursor-pointer"
+                type="date"
+                aria-label="ເລືອກວັນທີສະແດງ Dashboard"
+                value={draftDate}
+                max={todayStr}
+                onChange={(e) => setDraftDate(e.target.value)}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                className="h-9"
+                disabled={!draftDate || draftDate === asOf || summaryFetching}
               >
-                ກັບມາມື້ນີ້
-              </button>
-            )}
-          </div>
-          <div className="filter-tail">
-            <span className="filter-note">
-              {summaryFetching ? 'ກຳລັງໂຫຼດ...' : dateBadge}
-            </span>
-          </div>
-        </form>
+                ສະແດງຂໍ້ມູນ
+              </Button>
+              {!isToday && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 text-primary hover:text-primary"
+                  onClick={handleResetToday}
+                >
+                  ກັບມາມື້ນີ້
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={isToday ? 'secondary' : 'gold'} className="num tabular-nums">
+                {summaryFetching ? 'ກຳລັງໂຫຼດ...' : dateBadge}
+              </Badge>
+            </div>
+          </form>
+        </Card>
       )}
 
       {/* Setup readiness warning (Admin / Manager / FC only) */}
@@ -469,62 +489,57 @@ export default function DashboardPage() {
       {/* ===================================================================
           ZONE 5: ຕາຕະລາງລາຄາປັດຈຸບັນ (COLLAPSIBLE)
          =================================================================== */}
-      <div className="card overflow-hidden" data-fade>
-        <div className="card-header flex-wrap">
+      <Card className="overflow-hidden rounded-xl" data-fade>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <button
             type="button"
             onClick={() => setPriceBoardOpen((v) => !v)}
             aria-expanded={priceBoardOpen}
-            className="flex flex-1 items-center gap-2.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] rounded-lg"
+            className="flex flex-1 cursor-pointer items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line bg-gold-tint text-gold">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--gold)]/30 bg-accent text-[var(--gold-text)]">
               <PriceBoardIcon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-fg-strong">
+                <h2 className="text-sm font-semibold text-foreground">
                   ຕາຕະລາງລາຄາປັດຈຸບັນ
                 </h2>
                 {board && (
-                  <span className="num rounded-full border border-line bg-gold-tint px-2.5 py-0.5 text-[11px] font-semibold text-gold">
+                  <Badge variant="gold" className="num text-[11px] font-semibold tabular-nums">
                     1 ບາດ = {formatLak(board.price1Baht)} ₭
-                  </span>
+                  </Badge>
                 )}
               </div>
-              <p className="text-[11px] text-muted">
+              <p className="text-[11px] text-muted-foreground">
                 {board
                   ? `ອັບເດດລ່າສຸດ ${formatDate(board.effectiveAt)} · ກົດເພື່ອ${priceBoardOpen ? 'ພັບເກັບ' : 'ເປີດເບິ່ງ'} (${board.lines.length} ຂັ້ນນ້ຳໜັກ)`
                   : 'ກົດເພື່ອເບິ່ງລາຄາຂາຍ ແລະ ຊື້ຄືນ'}
               </p>
             </div>
             <ChevronDownIcon
-              className={`ml-auto h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${
-                priceBoardOpen ? 'rotate-180 text-gold' : ''
+              className={`ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+                priceBoardOpen ? 'rotate-180 text-[var(--gold-text)]' : ''
               }`}
             />
           </button>
 
-          <Link href="/admin/products" className="btn-ghost text-xs cursor-pointer shrink-0">
-            ຈັດການ Products →
-          </Link>
+          <Button asChild variant="ghost" size="sm" className="shrink-0 text-primary hover:text-primary">
+            <Link href="/admin/products">ຈັດການ Products →</Link>
+          </Button>
         </div>
 
         {priceBoardOpen && (
-          <div
-            className="table-wrap"
-            tabIndex={0}
-            role="region"
-            aria-label="ຕາຕະລາງລາຄາປັດຈຸບັນ"
-          >
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ໝວດ / ລາຍການ</th>
-                  <th className="text-right">ລາຄາຂາຍ (LAK)</th>
-                  <th className="text-right">ລາຄາຊື້ຄືນ (LAK)</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div tabIndex={0} role="region" aria-label="ຕາຕະລາງລາຄາປັດຈຸບັນ">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ໝວດ / ລາຍການ</TableHead>
+                  <TableHead className="text-right">ລາຄາຂາຍ (LAK)</TableHead>
+                  <TableHead className="text-right">ລາຄາຊື້ຄືນ (LAK)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 <TableStateRow
                   colSpan={3}
                   isError={boardFailed}
@@ -534,17 +549,21 @@ export default function DashboardPage() {
                   onRetry={() => void refetchBoard()}
                 />
                 {(board?.lines ?? []).map((line) => (
-                  <tr key={line.tierCode}>
-                    <td>{line.labelLo}</td>
-                    <td className="num sell-price text-right">{formatLak(line.sellPrice)}</td>
-                    <td className="num text-right">{formatLak(line.buybackPrice)}</td>
-                  </tr>
+                  <TableRow key={line.tierCode}>
+                    <TableCell className="font-medium">{line.labelLo}</TableCell>
+                    <TableCell className="num text-right font-semibold tabular-nums text-[var(--gold-text)]">
+                      {formatLak(line.sellPrice)}
+                    </TableCell>
+                    <TableCell className="num text-right tabular-nums">
+                      {formatLak(line.buybackPrice)}
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

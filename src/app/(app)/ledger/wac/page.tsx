@@ -5,6 +5,17 @@ import { PageHead } from '@/components/page-head';
 import { api } from '@/lib/api';
 import { formatLak, formatGrams, gramsToBaht } from '@/lib/format';
 import { TableStateRow } from '@/components/query-state';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Wac {
   newWeightG: string; newCost: string;
@@ -34,15 +45,11 @@ export default function WacPage() {
         subtitle="ຕົ້ນທຶນສະເລ່ຍຖ່ວງນ້ຳໜັກຂອງຄຳທັງໝົດໃນສາງ (TOR §3.7)"
       />
 
-      <div data-fade className="card relative min-w-0 p-5 sm:p-6">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-          <span className="stat-glow" />
-        </span>
-
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3.5">
+      <Card data-fade className="min-w-0 rounded-xl p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3.5">
           <div className="flex items-center gap-2.5">
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-gold-tint text-gold"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--gold)]/30 bg-accent text-[var(--gold-text)]"
               aria-hidden="true"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
@@ -53,90 +60,94 @@ export default function WacPage() {
                 />
               </svg>
             </span>
-            <span className="section-label">ລາຄາຕົ້ນທຶນສະເລ່ຍ (WAC)</span>
+            <span className="text-sm font-semibold text-foreground">ລາຄາຕົ້ນທຶນສະເລ່ຍ (WAC)</span>
           </div>
-          <span className="badge recessed num text-[11px] text-muted">LAK · 1 ບາດ = 15 g</span>
+          <Badge variant="secondary" className="num tabular-nums text-[11px] font-normal">
+            LAK · 1 ບາດ = 15 g
+          </Badge>
         </div>
 
-        <div className="relative mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-recessed px-4 py-3.5">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-border bg-secondary/50 px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="section-label">ລາຄາ/g</span>
-              <span className="text-[11px] text-muted">LAK / g</span>
+              <span className="text-xs font-semibold text-muted-foreground">ລາຄາ/g</span>
+              <span className="text-[11px] text-muted-foreground">LAK / g</span>
             </div>
             {isLoading && !data ? (
-              <div className="mt-2.5 h-7 w-36 animate-pulse rounded-md bg-gold-tint" />
+              <Skeleton className="mt-2.5 h-7 w-36" />
             ) : (
               <div
                 title={pricePerGText}
-                className={`num mt-2 whitespace-nowrap font-semibold leading-snug text-fg-strong ${priceSizeClass(pricePerGText)}`}
+                className={`num tabular-nums mt-2 whitespace-nowrap font-semibold leading-snug text-foreground ${priceSizeClass(pricePerGText)}`}
               >
                 {pricePerGText}
-                {data && <span className="ml-1.5 text-xs font-normal text-muted">LAK</span>}
+                {data && <span className="ml-1.5 text-xs font-normal text-muted-foreground">LAK</span>}
               </div>
             )}
           </div>
 
-          <div className="rounded-xl border border-line bg-recessed px-4 py-3.5">
+          <div className="rounded-xl border border-[var(--gold)]/30 bg-accent/50 px-4 py-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="section-label">ລາຄາ/ບາດ</span>
-              <span className="num text-[11px] text-muted">ລາຄາ/g × 15</span>
+              <span className="text-xs font-semibold text-[var(--gold-text)]">ລາຄາ/ບາດ</span>
+              <span className="num tabular-nums text-[11px] text-muted-foreground">ລາຄາ/g × 15</span>
             </div>
             {isLoading && !data ? (
-              <div className="mt-2.5 h-7 w-40 animate-pulse rounded-md bg-gold-tint" />
+              <Skeleton className="mt-2.5 h-7 w-40" />
             ) : (
               <div
                 title={pricePerBahtText}
-                className={`num mt-2 whitespace-nowrap font-semibold leading-snug text-gold ${priceSizeClass(pricePerBahtText)}`}
+                className={`num tabular-nums mt-2 whitespace-nowrap font-semibold leading-snug text-[var(--gold-text)] ${priceSizeClass(pricePerBahtText)}`}
               >
                 {pricePerBahtText}
-                {data && <span className="ml-1.5 text-xs font-normal text-muted">LAK</span>}
+                {data && <span className="ml-1.5 text-xs font-normal text-muted-foreground">LAK</span>}
               </div>
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header"><h2 className="card-title">ແຍກຕາມສາງ</h2></div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ແຍກຕາມສາງ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ສາງ</th>
-                <th className="text-right">ຄຳ (g)</th>
-                <th className="text-right">ບາດ</th>
-                <th className="text-right">ຕົ້ນທຶນ (LAK)</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ແຍກຕາມສາງ</h2>
+        </div>
+        <div tabIndex={0} role="region" aria-label="ແຍກຕາມສາງ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ສາງ</TableHead>
+                <TableHead className="text-right">ຄຳ (g)</TableHead>
+                <TableHead className="text-right">ບາດ</TableHead>
+                <TableHead className="text-right">ຕົ້ນທຶນ (LAK)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow colSpan={4} isLoading={isLoading} isError={isError} error={error} isEmpty={false} emptyText="" onRetry={() => void refetch()} />
               {data && (
                 <>
-                  <tr>
-                    <td className="font-medium">Stock (NEW) — ສາງຄຳໃໝ່</td>
-                    <td className="num text-right">{formatGrams(data.newWeightG, 2)}</td>
-                    <td className="num text-right">{gramsToBaht(data.newWeightG)}</td>
-                    <td className="num text-right">{formatLak(data.newCost)}</td>
-                  </tr>
-                  <tr>
-                    <td className="font-medium">Stock (OLD) — ສາງຄຳເກົ່າ</td>
-                    <td className="num text-right">{formatGrams(data.oldWeightG, 2)}</td>
-                    <td className="num text-right">{gramsToBaht(data.oldWeightG)}</td>
-                    <td className="num text-right">{formatLak(data.oldCost)}</td>
-                  </tr>
-                  <tr className="font-semibold text-fg-strong [&>td]:border-t-2 [&>td]:border-gold">
-                    <td>ລວມ</td>
-                    <td className="num text-right">{formatGrams(data.totalWeightG, 2)}</td>
-                    <td className="num text-right">{gramsToBaht(data.totalWeightG)}</td>
-                    <td className="num text-right">{formatLak(data.totalCost)}</td>
-                  </tr>
+                  <TableRow>
+                    <TableCell className="font-medium">Stock (NEW) — ສາງຄຳໃໝ່</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatGrams(data.newWeightG, 2)}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{gramsToBaht(data.newWeightG)}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatLak(data.newCost)}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Stock (OLD) — ສາງຄຳເກົ່າ</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatGrams(data.oldWeightG, 2)}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{gramsToBaht(data.oldWeightG)}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatLak(data.oldCost)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-secondary/50 font-semibold text-foreground [&>td]:border-t-2 [&>td]:border-[var(--gold)]">
+                    <TableCell>ລວມ</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--gold-text)]">{formatGrams(data.totalWeightG, 2)}</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--gold-text)]">{gramsToBaht(data.totalWeightG)}</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--gold-text)]">{formatLak(data.totalCost)}</TableCell>
+                  </TableRow>
                 </>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

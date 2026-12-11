@@ -10,6 +10,19 @@ import { Dialog } from '@/components/dialog';
 import { QueryErrorNotice } from '@/components/query-state';
 import { today, type PagedResult } from '@/components/date-range';
 import { StockApprovalHistoryTab } from './stock-approval-history-tab';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface MovementLineRow {
   id: string;
@@ -198,8 +211,8 @@ export default function StockApprovalsPage() {
   const actions = (path: string, id: string, viewTarget: ViewTarget) =>
     rejecting === id ? (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <input
-          className="input w-44"
+        <Input
+          className="h-8 w-44 text-xs"
           aria-label="ເຫດຜົນ"
           placeholder="ເຫດຜົນ"
           aria-describedby={error ? 'stock-approvals-error' : undefined}
@@ -207,23 +220,25 @@ export default function StockApprovalsPage() {
           onChange={(e) => setReason(e.target.value)}
           autoFocus
         />
-        <button
+        <Button
           type="button"
-          className="btn-danger"
+          variant="destructive"
+          size="sm"
           disabled={review.isPending}
           onClick={() => review.mutate({ path, id, decision: 'REJECTED', reason })}
         >
           ຢືນຢັນ Reject
-        </button>
-        <button type="button" className="btn-secondary" onClick={() => setRejecting(null)}>
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setRejecting(null)}>
           ຍົກເລີກ
-        </button>
+        </Button>
       </div>
     ) : (
-      <div className="flex justify-end gap-2">
-        <button
+      <div className="flex justify-end gap-1.5">
+        <Button
           type="button"
-          className="btn-ghost px-3"
+          variant="ghost"
+          size="sm"
           aria-label={`ເບິ່ງ ${viewTarget.row.code}`}
           onClick={() => {
             setError(null);
@@ -231,20 +246,22 @@ export default function StockApprovalsPage() {
           }}
         >
           ເບິ່ງ
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn-primary"
+          size="sm"
           disabled={review.isPending}
           aria-describedby={error ? 'stock-approvals-error' : undefined}
           aria-label={`Approve ${id}`}
           onClick={() => review.mutate({ path, id, decision: 'APPROVED' })}
         >
           Approve
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="btn-danger"
+          variant="outline"
+          size="sm"
+          className="border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger hover:bg-[var(--danger-bg)]/80 hover:text-danger"
           aria-label={`Reject ${id}`}
           onClick={() => {
             setRejecting(id);
@@ -252,7 +269,7 @@ export default function StockApprovalsPage() {
           }}
         >
           Reject
-        </button>
+        </Button>
       </div>
     );
 
@@ -300,20 +317,20 @@ export default function StockApprovalsPage() {
           {handovers.isError && <QueryErrorNotice error={handovers.error} onRetry={() => void handovers.refetch()} />}
 
           {error && (
-            <div id="stock-approvals-error" role="alert" className="notice status-danger">
+            <Alert id="stock-approvals-error" variant="destructive">
               {error}
-            </div>
+            </Alert>
           )}
 
           {total > 0 && (
-            <div data-fade className="card px-5 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Card data-fade className="flex flex-col gap-3 rounded-xl px-5 py-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="badge status-warning">ລໍຖ້າທັງໝົດ {total} ລາຍການ</span>
+                <Badge variant="warning" className="num">ລໍຖ້າທັງໝົດ {total} ລາຍການ</Badge>
                 {canReviewOut && outCount > 0 && (
-                  <span className="badge recessed text-fg">Stock OUT {outCount}</span>
+                  <Badge variant="secondary" className="num">Stock OUT {outCount}</Badge>
                 )}
                 {canReviewHandover && handoverCount > 0 && (
-                  <span className="badge recessed text-fg">ມອບຄຳເຂົ້າສາງ {handoverCount}</span>
+                  <Badge variant="secondary" className="num">ມອບຄຳເຂົ້າສາງ {handoverCount}</Badge>
                 )}
               </div>
               <div className="flex items-center gap-2 sm:w-80">
@@ -326,100 +343,102 @@ export default function StockApprovalsPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 {searchTerm && (
-                  <button
+                  <Button
                     type="button"
-                    className="filter-clear text-xs shrink-0"
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 text-xs text-primary hover:text-primary"
                     onClick={() => setSearchTerm('')}
                   >
                     ລ້າງ
-                  </button>
+                  </Button>
                 )}
               </div>
-            </div>
+            </Card>
           )}
 
           {(movements.isLoading || handovers.isLoading) && (
-            <div data-fade className="card p-10 text-center text-muted">ກຳລັງໂຫຼດ...</div>
+            <Card data-fade className="rounded-xl p-10 text-center text-sm text-muted-foreground shadow-xs">ກຳລັງໂຫຼດ...</Card>
           )}
 
           {total === 0 && !movements.isLoading && !handovers.isLoading && !movements.isError && !handovers.isError && (
-            <div data-fade className="card p-10 text-center text-muted">ບໍ່ມີລາຍການລໍຖ້າອະນຸມັດ</div>
+            <Card data-fade className="rounded-xl p-10 text-center text-sm text-muted-foreground shadow-xs">ບໍ່ມີລາຍການລໍຖ້າອະນຸມັດ</Card>
           )}
 
           {total > 0 && filteredTotal === 0 && (
-            <div data-fade className="card p-10 text-center text-muted">
+            <Card data-fade className="rounded-xl p-10 text-center text-sm text-muted-foreground shadow-xs">
               ບໍ່ພົບລາຍການທີ່ຕົງກັບ “{searchTerm.trim()}”
-            </div>
+            </Card>
           )}
 
           {canReviewOut && filteredOut.length > 0 && (
-            <div data-fade className="card">
+            <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
               <div className="card-header">
                 <div>
                   <h2 className="card-title">Stock OUT ລໍຖ້າອະນຸມັດ</h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-foreground">
                     ຍອດສາງ <b>ຍັງບໍ່ຖືກຕັດ</b> ຈົນກວ່າຈະກົດ Approve · ສົ່ງໄປ FACTORY ຈະໄປລໍຖ້າການປະເມີນນ້ຳໜັກກ່ອນ
                   </p>
                 </div>
-                <span className="num text-xs text-muted">{filteredOut.length} ລາຍການ</span>
+                <Badge variant="secondary" className="num text-xs">{filteredOut.length} ລາຍການ</Badge>
               </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="Stock OUT ລໍຖ້າອະນຸມັດ">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ລະຫັດລາຍການ</th>
-                      <th>ວັນທີ / ຜູ້ບັນທຶກ</th>
-                      <th>ແຫຼ່ງສົ່ງອອກ / ຕູ້</th>
-                      <th>ລາຍການຄຳ / ແປງສະພາບ</th>
-                      <th className="text-right">ຈຳນວນ</th>
-                      <th className="text-right">ລວມ GOLD (g)</th>
-                      <th className="text-right">ຕົ້ນທຶນຄຳ</th>
-                      <th>ໝາຍເຫດ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div tabIndex={0} role="region" aria-label="Stock OUT ລໍຖ້າອະນຸມັດ">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>ລະຫັດລາຍການ</TableHead>
+                      <TableHead>ວັນທີ / ຜູ້ບັນທຶກ</TableHead>
+                      <TableHead>ແຫຼ່ງສົ່ງອອກ / ຕູ້</TableHead>
+                      <TableHead>ລາຍການຄຳ / ແປງສະພາບ</TableHead>
+                      <TableHead className="text-right">ຈຳນວນ</TableHead>
+                      <TableHead className="text-right">ລວມ GOLD (g)</TableHead>
+                      <TableHead className="text-right">ຕົ້ນທຶນຄຳ</TableHead>
+                      <TableHead>ໝາຍເຫດ</TableHead>
+                      <TableHead className="text-right">ຈັດການ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredOut.map((row) => {
                       const isFactory =
                         row.partner?.type === 'FACTORY' || row.partner?.code === 'FACTORY';
                       const firstLine = row.lines?.[0];
                       const lineCount = row.lines?.length ?? 0;
                       return (
-                        <tr key={row.id}>
-                          <td>
-                            <div className="font-mono text-xs font-medium text-fg">{row.code}</div>
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            <div className="font-mono text-xs font-medium text-foreground">{row.code}</div>
                             <div className="mt-0.5 flex flex-wrap gap-1">
-                              <span className="badge recessed text-[11px] text-fg">
+                              <Badge variant="secondary" className="px-2 py-0 text-[11px]">
                                 {row.scope === 'NEW' ? 'ຄຳໃໝ່' : 'ຄຳເກົ່າ'}
-                              </span>
+                              </Badge>
                               {isFactory && (
-                                <span className="badge recessed text-[11px] text-gold">FACTORY</span>
+                                <Badge variant="gold" className="px-2 py-0 text-[11px]">FACTORY</Badge>
                               )}
                             </div>
-                          </td>
-                          <td>
-                            <div className="whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
-                            <div className="text-xs text-muted">{row.createdBy}</div>
-                          </td>
-                          <td>
-                            <div className="text-fg">{row.partner?.nameLo ?? '—'}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="num whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
+                            <div className="text-xs text-muted-foreground">{row.createdBy}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-foreground">{row.partner?.nameLo ?? '—'}</div>
                             {row.cabinet?.nameLo && (
-                              <div className="text-xs text-muted">ຕູ້: {row.cabinet.nameLo}</div>
+                              <div className="text-xs text-muted-foreground">ຕູ້: {row.cabinet.nameLo}</div>
                             )}
-                          </td>
-                          <td className="text-xs space-y-0.5">
-                            <div className="text-sm text-fg">
+                          </TableCell>
+                          <TableCell className="space-y-0.5 text-xs">
+                            <div className="text-sm text-foreground">
                               {firstLine
                                 ? movementLineLabel(firstLine, row.scope)
                                 : row.scope === 'NEW'
                                   ? 'ຄຳໃໝ່'
                                   : 'ຄຳເກົ່າ'}
                               {lineCount > 1 && (
-                                <span className="ml-1 text-xs text-gold">+{lineCount - 1} ແຖວ</span>
+                                <span className="ml-1 text-xs text-[var(--gold-text)]">+{lineCount - 1} ແຖວ</span>
                               )}
                             </div>
                             {(row.transformType || row.goldPercent) && (
-                              <div className="text-muted num">
+                              <div className="num text-muted-foreground">
                                 {row.transformType
                                   ? (TRANSFORM[row.transformType] ?? row.transformType)
                                   : ''}
@@ -430,58 +449,58 @@ export default function StockApprovalsPage() {
                                   : ''}
                               </div>
                             )}
-                          </td>
-                          <td className="num text-right">{row.totalQuantity}</td>
-                          <td className="num text-right font-medium text-gold">
+                          </TableCell>
+                          <TableCell className="num text-right">{row.totalQuantity}</TableCell>
+                          <TableCell className="num text-right font-semibold text-[var(--gold-text)]">
                             {formatWeight(row.totalGoldG)}
-                          </td>
-                          <td className="num text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">
                             <div>{formatLak(row.totalCost)}</div>
                             {row.pricePerG && Number(row.pricePerG) > 0 && (
-                              <div className="text-xs text-muted">{formatLak(row.pricePerG)}/g</div>
+                              <div className="text-xs text-muted-foreground">{formatLak(row.pricePerG)}/g</div>
                             )}
-                          </td>
-                          <td className="max-w-[180px] truncate text-xs text-muted" title={row.note ?? ''}>
+                          </TableCell>
+                          <TableCell className="max-w-[180px] truncate text-xs text-muted-foreground" title={row.note ?? ''}>
                             {row.note ?? '—'}
-                          </td>
-                          <td className="text-right">
+                          </TableCell>
+                          <TableCell className="text-right">
                             {actions('/stock/out', row.id, { kind: 'OUT', row })}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+            </Card>
           )}
 
           {canReviewHandover && filteredHandovers.length > 0 && (
-            <div data-fade className="card">
+            <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
               <div className="card-header">
                 <div>
                   <h2 className="card-title">ມອບຄຳເຂົ້າສາງ ລໍຖ້າຢືນຢັນ</h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-foreground">
                     ຄຳເກົ່າທີ່ຜູ້ປະເມີນ / ການເງິນ ມອບເຂົ້າສາງ — ກົດ Approve ເພື່ອຮັບເຂົ້າສາງຄຳເກົ່າ
                   </p>
                 </div>
-                <span className="num text-xs text-muted">{filteredHandovers.length} ລາຍການ</span>
+                <Badge variant="secondary" className="num text-xs">{filteredHandovers.length} ລາຍການ</Badge>
               </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="ມອບຄຳເຂົ້າສາງ ລໍຖ້າຢືນຢັນ">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ລະຫັດລາຍການ</th>
-                      <th>ວັນທີ / ຜູ້ມອບ</th>
-                      <th>ປະເພດຄຳ</th>
-                      <th>ລາຍລະອຽດນ້ຳໜັກ (g)</th>
-                      <th className="text-right">ນ້ຳໜັກເຂົ້າສາງ (g)</th>
-                      <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</th>
-                      <th>ໝາຍເຫດ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div tabIndex={0} role="region" aria-label="ມອບຄຳເຂົ້າສາງ ລໍຖ້າຢືນຢັນ">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>ລະຫັດລາຍການ</TableHead>
+                      <TableHead>ວັນທີ / ຜູ້ມອບ</TableHead>
+                      <TableHead>ປະເພດຄຳ</TableHead>
+                      <TableHead>ລາຍລະອຽດນ້ຳໜັກ (g)</TableHead>
+                      <TableHead className="text-right">ນ້ຳໜັກເຂົ້າສາງ (g)</TableHead>
+                      <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</TableHead>
+                      <TableHead>ໝາຍເຫດ</TableHead>
+                      <TableHead className="text-right">ຈັດການ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredHandovers.map((row) => {
                       const stockInG =
                         row.pureWeightG !== null && row.glassWeightG !== null
@@ -489,33 +508,33 @@ export default function StockApprovalsPage() {
                           : row.weightG;
                       const shortfallNum = Number(row.shortfallG ?? 0);
                       return (
-                        <tr key={row.id}>
-                          <td>
-                            <div className="font-mono text-xs font-medium text-fg">{row.code}</div>
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            <div className="font-mono text-xs font-medium text-foreground">{row.code}</div>
                             <div className="mt-0.5 flex flex-wrap gap-1">
                               {row.roundNo !== null ? (
-                                <span className="badge recessed text-[11px] num text-fg">
+                                <Badge variant="secondary" className="num px-2 py-0 text-[11px]">
                                   ຮອບທີ {row.roundNo}
-                                </span>
+                                </Badge>
                               ) : (
-                                <span className="badge recessed text-[11px] text-gold">
+                                <Badge variant="gold" className="num px-2 py-0 text-[11px]">
                                   ຄຳຕົ້ມ ({row.items.length} ບິນ)
-                                </span>
+                                </Badge>
                               )}
                             </div>
-                          </td>
-                          <td>
-                            <div className="whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
-                            <div className="text-xs text-muted">{row.shift.user.fullName}</div>
-                          </td>
-                          <td className="font-medium text-fg">{row.goldType.nameLo}</td>
-                          <td className="text-xs space-y-0.5">
+                          </TableCell>
+                          <TableCell>
+                            <div className="num whitespace-nowrap">{formatDateTime(row.createdAt)}</div>
+                            <div className="text-xs text-muted-foreground">{row.shift.user.fullName}</div>
+                          </TableCell>
+                          <TableCell className="font-medium text-foreground">{row.goldType.nameLo}</TableCell>
+                          <TableCell className="space-y-0.5 text-xs">
                             <div className="num">
-                              <span className="text-muted">ອອກ:</span>{' '}
-                              <b className="text-fg">{formatWeight(row.grossWeightG ?? row.weightG)} g</b>
+                              <span className="text-muted-foreground">ອອກ:</span>{' '}
+                              <b className="text-foreground">{formatWeight(row.grossWeightG ?? row.weightG)} g</b>
                             </div>
                             {(row.pureWeightG !== null || row.glassWeightG !== null) && (
-                              <div className="num text-muted">
+                              <div className="num text-muted-foreground">
                                 ເນື້ອລ້ວນ {formatWeight(row.pureWeightG)} · ມີແກ້ວ {formatWeight(row.glassWeightG)}
                               </div>
                             )}
@@ -524,26 +543,26 @@ export default function StockApprovalsPage() {
                                 ຂາດດຸ: {formatWeight(row.shortfallG)} g
                               </div>
                             )}
-                          </td>
-                          <td className="num text-right font-semibold text-gold">
+                          </TableCell>
+                          <TableCell className="num text-right font-semibold text-[var(--gold-text)]">
                             {formatWeight(stockInG)}
-                          </td>
-                          <td className="num text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">
                             {row.warehouseCost ? formatLak(row.warehouseCost) : '—'}
-                          </td>
-                          <td className="max-w-[180px] truncate text-xs text-muted" title={row.note ?? ''}>
+                          </TableCell>
+                          <TableCell className="max-w-[180px] truncate text-xs text-muted-foreground" title={row.note ?? ''}>
                             {row.note ?? '—'}
-                          </td>
-                          <td className="text-right">
+                          </TableCell>
+                          <TableCell className="text-right">
                             {actions('/stock/handovers', row.id, { kind: 'HANDOVER', row })}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Read-only Detail Modal */}
@@ -555,14 +574,14 @@ export default function StockApprovalsPage() {
             size="lg"
             footer={
               viewing && (
-                <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-                  <button type="button" className="btn-secondary" onClick={() => setViewing(null)}>
+                <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                  <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
                     ປິດ
-                  </button>
+                  </Button>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
-                      className="btn-danger"
+                      variant="destructive"
                       onClick={() => {
                         const targetId = viewing.row.id;
                         setViewing(null);
@@ -571,10 +590,9 @@ export default function StockApprovalsPage() {
                       }}
                     >
                       Reject
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="btn-primary"
                       disabled={review.isPending}
                       onClick={() =>
                         review.mutate({
@@ -585,7 +603,7 @@ export default function StockApprovalsPage() {
                       }
                     >
                       Approve
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )

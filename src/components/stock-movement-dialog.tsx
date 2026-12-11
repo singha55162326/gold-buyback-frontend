@@ -11,6 +11,9 @@ import { QueryErrorNotice } from './query-state';
 import { GoldItemIdCombobox } from './gold-item-combobox';
 import { SkuCombobox, type SkuComboboxOption } from './sku-combobox';
 import { useToast } from './toast';
+import { Alert } from './ui/alert';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 export type MovementKind = 'IN' | 'OUT' | 'TRANSFER';
 
@@ -530,12 +533,15 @@ export function StockMovementDialog({
       title={titleLo}
       footer={
         <>
-          <button className="btn-secondary" onClick={onClose}>ຍົກເລີກ</button>
-          <button className="btn-primary" disabled={!canSubmit || submit.isPending}
+          <Button type="button" variant="secondary" onClick={onClose}>ຍົກເລີກ</Button>
+          <Button
+            type="button"
+            disabled={!canSubmit || submit.isPending}
             aria-describedby={error ? errorId : undefined}
-            onClick={() => submit.mutate()}>
+            onClick={() => submit.mutate()}
+          >
             {submit.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -678,13 +684,17 @@ export function StockMovementDialog({
       {/* Repeatable lines with the TOR's Add button */}
       <div className="mt-5">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <span className="label mb-0 font-semibold text-fg">
+          <span className="label mb-0 font-semibold text-foreground">
             {usesSku ? 'ລາຍການ SKU' : isOldIn ? 'ລາຍການຄຳ' : 'ປະເພດຄຳ'}
           </span>
-          <button className="btn-secondary cursor-pointer"
-            onClick={() => setLines((p) => [...p, emptyLine()])}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setLines((p) => [...p, emptyLine()])}
+          >
             + Add
-          </button>
+          </Button>
         </div>
         {isOldOut && (
           <div className="mb-1.5 hidden gap-2 px-0.5 text-[11px] font-medium text-muted md:grid md:grid-cols-[1.8fr_1.1fr_1.4fr_auto]">
@@ -889,17 +899,21 @@ export function StockMovementDialog({
                 )}
                 {(isOldOut || isTransferOld) && (
                   <div
-                    className="input num flex items-center justify-end font-semibold text-gold-light"
+                    className="input num flex items-center justify-end font-semibold text-[var(--gold-text)]"
                     aria-label="ຍອດລວມລາຍການ"
                     title={lineUnitPrice.gt(0) ? `ລາຄາ/g: ${formatLak(lineUnitPrice.toFixed())} LAK` : 'ລາຄາລວມຂອງລາຍການນີ້'}
                   >
                     {lineTotalCost.gt(0) ? `${formatLak(lineTotalCost.toFixed())} LAK` : '—'}
                   </div>
                 )}
-                <button className="btn-secondary" disabled={lines.length === 1}
-                  onClick={() => setLines((p) => p.filter((_, idx) => idx !== i))}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={lines.length === 1}
+                  onClick={() => setLines((p) => p.filter((_, idx) => idx !== i))}
+                >
                   ລຶບ
-                </button>
+                </Button>
               </div>
             );
           })}
@@ -912,9 +926,9 @@ export function StockMovementDialog({
               : 'GOLD (g) = weight_g × ຈຳນວນ'}
         </p>
         {overweightMessage && (
-          <div role="alert" className="notice status-danger mt-2">
+          <Alert variant="destructive" className="mt-2">
             {overweightMessage}
-          </div>
+          </Alert>
         )}
       </div>
 
@@ -962,7 +976,7 @@ export function StockMovementDialog({
       )}
 
       {/* Running totals */}
-      <div className="recessed mt-5 grid gap-3 rounded-xl p-4 sm:grid-cols-3">
+      <div className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/60 p-4 sm:grid-cols-3">
         <Field labelLo="ລວມຈຳນວນ" value={String(totals.quantity)} />
         <Field labelLo="ລວມ GOLD (g)" value={formatWeight(totals.goldG.toFixed())} />
         <Field labelLo="ລາຄາ/g" value={formatLak(totals.pricePerG.toFixed())} />
@@ -978,23 +992,23 @@ export function StockMovementDialog({
 
       <div className="mt-4">
         <label className="label" htmlFor="note">Note</label>
-        <input id="note" className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+        <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
       {kind === 'OUT' && (
-        <div className="notice status-warning mt-3">
+        <Alert variant="warning" className="mt-3">
           {isFactoryOut
             ? `OUT ໄປໂຮງງານ (${selectedPartner?.nameLo ?? 'FACTORY'}): ຕ້ອງລໍຖ້າ Admin/Manager Approve ແລ້ວ ລະບົບຍັງບໍ່ຕັດຍອດ — ຈະໄປຢູ່ Module ຕິດຕາມ Stock Out ໄປ FACTORY ຈົນກວ່າຈະປ້ອນນ້ຳໜັກທີ່ FACTORY ປະເມີນ.`
             : isSmithOut
             ? `OUT ໄປຊ່າງ (${selectedPartner?.nameLo ?? 'ຊ່າງ'}): ຕັດຍອດສາງຕາມນ້ຳໜັກຕົວຈິງ (${formatWeight(totals.goldG.toFixed())} g) ແລະ ຕັດຍອດ AP (GOLD) ຕາມນ້ຳໜັກຄາດວ່າຈະໄດ້ຮັບ (${totals.expectedReturnG ? `${formatGrams(totals.expectedReturnG.toFixed(), 2)} g — ທົດສະນິຍົມ 2 ຕຳແໜ່ງ (ບໍ່ປັດເສດ)` : '—'}).`
             : 'Stock OUT ຕ້ອງລໍຖ້າ Admin/Manager Approve ກ່ອນຈຶ່ງຕັດຍອດ.'}
-        </div>
+        </Alert>
       )}
 
       {error && (
-        <div id={errorId} role="alert" className="notice status-danger mt-3">
+        <Alert id={errorId} variant="destructive" className="mt-3">
           {error}
-        </div>
+        </Alert>
       )}
     </Dialog>
   );
@@ -1004,7 +1018,7 @@ function Field({ labelLo, value, strong }: { labelLo: string; value: string; str
   return (
     <div>
       <div className="section-label">{labelLo}</div>
-      <div className={`num mt-0.5 ${strong ? 'text-lg font-bold text-gold-light' : 'font-semibold text-fg-strong'}`}>
+      <div className={`num mt-0.5 ${strong ? 'text-lg font-bold text-[var(--gold-text)]' : 'font-semibold text-foreground'}`}>
         {value}
       </div>
     </div>

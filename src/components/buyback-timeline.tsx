@@ -1,6 +1,9 @@
 'use client';
 
+import { Check, Clock, X } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 export interface BuybackAuditItem {
   id: string;
@@ -27,35 +30,38 @@ interface BuybackTimelineProps {
 
 type StepState = 'done' | 'active' | 'pending' | 'cancelled';
 
-const ACTION_BADGE: Record<string, { labelLo: string; cls: string; dotColor: string }> = {
+const ACTION_BADGE: Record<
+  string,
+  { labelLo: string; variant: BadgeProps['variant']; dotColor: string }
+> = {
   CREATE: {
     labelLo: 'ສ້າງລາຍການ',
-    cls: 'border-[var(--border-active)] bg-[var(--gold-tint)] text-gold',
+    variant: 'gold',
     dotColor: 'var(--gold)',
   },
   UPDATE: {
     labelLo: 'ອັບເດດ',
-    cls: 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-warning',
+    variant: 'warning',
     dotColor: 'var(--warning-dot)',
   },
   APPROVE: {
     labelLo: 'ອະນຸມັດ',
-    cls: 'border-[var(--success-border)] bg-[var(--success-bg)] text-success',
+    variant: 'success',
     dotColor: 'var(--success-dot)',
   },
   COMPLETE: {
     labelLo: 'ສຳເລັດ',
-    cls: 'border-[var(--success-border)] bg-[var(--success-bg)] text-success',
+    variant: 'success',
     dotColor: 'var(--success-dot)',
   },
   REJECT: {
     labelLo: 'ປະຕິເສດ',
-    cls: 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger',
+    variant: 'destructive',
     dotColor: 'var(--danger-dot)',
   },
   DELETE: {
     labelLo: 'ລຶບ',
-    cls: 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger',
+    variant: 'destructive',
     dotColor: 'var(--danger-dot)',
   },
 };
@@ -64,22 +70,24 @@ function getAuditBadge(action: string, summary: string | null) {
   if (action === 'UPDATE' && summary?.includes('ຍົກເລີກ')) {
     return {
       labelLo: 'ຍົກເລີກ',
-      cls: 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger',
+      variant: 'destructive' as BadgeProps['variant'],
       dotColor: 'var(--danger-dot)',
     };
   }
   if (action === 'UPDATE' && summary?.includes('ຊຳລະຄ້າງ')) {
     return {
       labelLo: 'ຊຳລະຄ້າງ',
-      cls: 'border-[var(--success-border)] bg-[var(--success-bg)] text-success',
+      variant: 'success' as BadgeProps['variant'],
       dotColor: 'var(--success-dot)',
     };
   }
-  return ACTION_BADGE[action] ?? {
-    labelLo: action,
-    cls: 'border-line bg-recessed text-muted',
-    dotColor: 'var(--muted)',
-  };
+  return (
+    ACTION_BADGE[action] ?? {
+      labelLo: action,
+      variant: 'secondary' as BadgeProps['variant'],
+      dotColor: 'hsl(var(--muted-foreground))',
+    }
+  );
 }
 
 /**
@@ -268,32 +276,24 @@ export function BuybackTimeline({
   );
 
   return (
-    <div className="rounded-xl border border-line bg-recessed/40 p-4 space-y-4">
+    <div className="space-y-4 rounded-xl border border-border bg-secondary/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-          <svg
-            className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <polyline points="12 7 12 12 15 14" />
-          </svg>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+          <Clock className="h-4 w-4 shrink-0 text-[var(--gold-icon)]" aria-hidden="true" />
           ປະຫວັດການດຳເນີນການ (Timeline)
         </div>
-        {isLoadingAudits && <span className="text-[11px] text-muted">ກຳລັງໂຫຼດ...</span>}
+        {isLoadingAudits && (
+          <span className="text-[11px] text-muted-foreground">ກຳລັງໂຫຼດ...</span>
+        )}
         {!isLoadingAudits && isRejected && (
-          <span className="inline-flex items-center rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-danger">
+          <Badge variant="destructive" className="text-[11px] font-semibold">
             ຖືກປະຕິເສດ
-          </span>
+          </Badge>
         )}
         {!isLoadingAudits && isCancelled && (
-          <span className="inline-flex items-center rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-danger">
+          <Badge variant="destructive" className="text-[11px] font-semibold">
             ຍົກເລີກແລ້ວ
-          </span>
+          </Badge>
         )}
       </div>
 
@@ -310,8 +310,8 @@ export function BuybackTimeline({
               {!isLast && (
                 <span
                   aria-hidden="true"
-                  className={`absolute left-[13px] top-7 bottom-0 w-0.5 ${
-                    isDone ? 'bg-[var(--success-border)]' : 'bg-line'
+                  className={`absolute bottom-0 left-[13px] top-7 w-0.5 ${
+                    isDone ? 'bg-[var(--success-border)]' : 'bg-border'
                   }`}
                 />
               )}
@@ -320,54 +320,48 @@ export function BuybackTimeline({
                 aria-hidden="true"
                 className={`relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${
                   isDone
-                    ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-success'
+                    ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success)]'
                     : isActive
-                      ? 'border-[var(--gold)] bg-[var(--gold-tint)] text-gold'
+                      ? 'border-[var(--gold)] bg-accent text-[var(--gold-text)]'
                       : isStepCancelled
-                        ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger'
-                        : 'border-line bg-surface text-muted'
+                        ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger)]'
+                        : 'border-border bg-card text-muted-foreground'
                 }`}
               >
                 {isDone ? (
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                 ) : isStepCancelled ? (
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
+                  <X className="h-3.5 w-3.5 stroke-[2.2]" />
                 ) : isActive ? (
                   <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)]" />
                 ) : (
-                  <span className="h-2 w-2 rounded-full bg-line" />
+                  <span className="h-2 w-2 rounded-full bg-border" />
                 )}
               </div>
 
-              <div className="flex flex-1 flex-col justify-between gap-1 rounded-lg border border-line/70 bg-surface px-3 py-2 sm:flex-row sm:items-start">
+              <div className="flex flex-1 flex-col justify-between gap-1 rounded-lg border border-border bg-card px-3.5 py-2.5 shadow-sm sm:flex-row sm:items-start">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-xs font-semibold ${isDone || isActive ? 'text-fg-strong' : 'text-muted'}`}>
+                    <span
+                      className={`text-xs font-semibold ${
+                        isDone || isActive ? 'text-foreground' : 'text-muted-foreground'
+                      }`}
+                    >
                       {step.title}
                     </span>
                     {step.badgeLabel && (
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          isDone
-                            ? 'bg-[var(--success-bg)] text-success'
-                            : isActive
-                              ? 'bg-[var(--gold-tint)] text-gold'
-                              : 'bg-[var(--danger-bg)] text-danger'
-                        }`}
+                      <Badge
+                        variant={isDone ? 'success' : isActive ? 'gold' : 'destructive'}
+                        className="px-2 py-0 text-[10px] font-semibold"
                       >
                         {step.badgeLabel}
-                      </span>
+                      </Badge>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-muted">{step.detail}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{step.detail}</p>
                 </div>
 
-                <div className="num shrink-0 text-[11px] font-medium text-muted sm:text-right">
+                <div className="num shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground sm:text-right">
                   {step.dateText}
                 </div>
               </div>
@@ -378,30 +372,44 @@ export function BuybackTimeline({
 
       {/* 2. ລາຍລະອຽດປະຫວັດເຫດການທັງໝົດ (ລວມການແກ້ໄຂ / ຊຳລະຄ້າງ) */}
       {chronologicalAudits.length > 0 && (
-        <div className="border-t border-line pt-3">
-          <div className="mb-2.5 flex items-center justify-between text-[11px] font-semibold text-muted">
+        <div className="space-y-2.5">
+          <Separator />
+          <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
             <span>ບັນທຶກການດຳເນີນການລະອຽດ (Audit Log)</span>
-            <span className="num">{chronologicalAudits.length} ເຫດການ</span>
+            <span className="num tabular-nums">{chronologicalAudits.length} ເຫດການ</span>
           </div>
           <ol className="relative space-y-2.5 pl-4">
-            <span aria-hidden="true" className="absolute left-[5px] top-1.5 bottom-1.5 w-px bg-line" />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1.5 left-[5px] top-1.5 w-px bg-border"
+            />
             {chronologicalAudits.map((a) => {
               const badge = getAuditBadge(a.action, a.summary);
               return (
-                <li key={a.id} className="relative flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <li
+                  key={a.id}
+                  className="relative flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <span
                     aria-hidden="true"
-                    className="absolute -left-4 top-1.5 h-2.5 w-2.5 rounded-full border border-surface"
+                    className="absolute -left-4 top-1.5 h-2.5 w-2.5 rounded-full border border-card"
                     style={{ backgroundColor: badge.dotColor }}
                   />
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                    <Badge
+                      variant={badge.variant}
+                      className="rounded-md px-1.5 py-0 text-[10px] font-semibold"
+                    >
                       {badge.labelLo}
+                    </Badge>
+                    <span className="font-medium text-foreground">
+                      {a.actor?.fullName ?? 'ລະບົບ'}
                     </span>
-                    <span className="font-medium text-fg-strong">{a.actor?.fullName ?? 'ລະບົບ'}</span>
-                    <span className="text-muted">{a.summary ?? a.action}</span>
+                    <span className="text-muted-foreground">{a.summary ?? a.action}</span>
                   </div>
-                  <span className="num shrink-0 text-[11px] text-muted">{formatDateTime(a.createdAt)}</span>
+                  <span className="num shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                    {formatDateTime(a.createdAt)}
+                  </span>
                 </li>
               );
             })}

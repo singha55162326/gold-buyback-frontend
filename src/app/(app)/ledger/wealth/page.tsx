@@ -8,6 +8,17 @@ import { formatWeight, formatDate } from '@/lib/format';
 import { TableStateRow } from '@/components/query-state';
 import { canPickDates, today } from '@/components/date-range';
 import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const PAGE_SIZE = 30;
 
@@ -97,70 +108,74 @@ export default function WealthPage() {
       />
 
       {canPickDates() && (
-        <form onSubmit={handleApply} className="filter-bar">
-          <div className="filter-dates">
-            <span className="filter-select-label">ວັນທີ</span>
-            <input
-              className="filter-date"
-              type="date"
-              aria-label="ຈາກວັນທີ"
-              value={draftFrom}
-              max={draftTo || today()}
-              onChange={(e) => setDraftFrom(e.target.value)}
-            />
-            <span className="filter-sep">–</span>
-            <input
-              className="filter-date"
-              type="date"
-              aria-label="ຫາວັນທີ"
-              value={draftTo}
-              min={draftFrom || undefined}
-              max={today()}
-              onChange={(e) => setDraftTo(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="btn-secondary h-9 py-0"
-              disabled={!dirty || rangeInvalid || days.isFetching}
-            >
-              ຄົ້ນຫາ
-            </button>
-            {hasFilter && (
-              <button type="button" className="filter-clear" onClick={handleClear}>
-                ລ້າງ
-              </button>
-            )}
-          </div>
-          <div className="filter-tail">
-            {rangeInvalid && (
-              <span className="text-xs font-medium text-warning">ຈາກວັນທີ ຕ້ອງບໍ່ຫຼັງ ຫາວັນທີ</span>
-            )}
-            <span className="filter-note">
-              {days.isFetching ? 'ກຳລັງໂຫຼດ...' : `${total.toLocaleString('en-US')} ມື້`}
-            </span>
-          </div>
-        </form>
+        <Card className="overflow-hidden rounded-xl">
+          <form onSubmit={handleApply} className="filter-bar border-b-0">
+            <div className="filter-dates">
+              <span className="filter-select-label">ວັນທີ</span>
+              <input
+                className="filter-date"
+                type="date"
+                aria-label="ຈາກວັນທີ"
+                value={draftFrom}
+                max={draftTo || today()}
+                onChange={(e) => setDraftFrom(e.target.value)}
+              />
+              <span className="filter-sep">–</span>
+              <input
+                className="filter-date"
+                type="date"
+                aria-label="ຫາວັນທີ"
+                value={draftTo}
+                min={draftFrom || undefined}
+                max={today()}
+                onChange={(e) => setDraftTo(e.target.value)}
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="sm"
+                className="h-9 px-3.5"
+                disabled={!dirty || rangeInvalid || days.isFetching}
+              >
+                ຄົ້ນຫາ
+              </Button>
+              {hasFilter && (
+                <Button type="button" variant="ghost" size="sm" className="h-9 text-primary" onClick={handleClear}>
+                  ລ້າງ
+                </Button>
+              )}
+            </div>
+            <div className="filter-tail">
+              {rangeInvalid && (
+                <span className="text-xs font-medium text-[var(--warning)]">ຈາກວັນທີ ຕ້ອງບໍ່ຫຼັງ ຫາວັນທີ</span>
+              )}
+              <Badge variant="secondary" className="num tabular-nums font-normal">
+                {days.isFetching ? 'ກຳລັງໂຫຼດ...' : `${total.toLocaleString('en-US')} ມື້`}
+              </Badge>
+            </div>
+          </form>
+        </Card>
       )}
 
       {/* ຕາຕະລາງຍອດຄຳຕໍ່ມື້ (Pagination 30 ລາຍການຕໍ່ໜ້າ) */}
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ຍອດຄຳຕໍ່ມື້</h2>
-          <span className="num text-xs text-muted">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ຍອດຄຳຕໍ່ມື້</h2>
+          <Badge variant="gold" className="num tabular-nums font-normal">
             {total.toLocaleString('en-US')} ມື້ · ໜ້າ {page}/{pageCount}
-          </span>
+          </Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ຍອດຄຳຕໍ່ມື້">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th className="text-right">ຍອດຄຳຍົກມາ (g)</th>
-                <th className="text-right">ຍອດຄຳສຸດທິ (g)</th>
-                <th className="text-right">ສ່ວນຕ່າງ (g)</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ຍອດຄຳຕໍ່ມື້">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead className="text-right">ຍອດຄຳຍົກມາ (g)</TableHead>
+                <TableHead className="text-right">ຍອດຄຳສຸດທິ (g)</TableHead>
+                <TableHead className="text-right">ສ່ວນຕ່າງ (g)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={4}
                 isLoading={days.isLoading}
@@ -171,17 +186,17 @@ export default function WealthPage() {
                 onRetry={() => void days.refetch()}
               />
               {historyRows.map((row) => (
-                <tr key={row.businessDayId}>
-                  <td>{formatDate(row.date)}</td>
-                  <td className="num text-right">{formatWeight(row.broughtForwardG)}</td>
-                  <td className="num text-right">{formatWeight(row.netG)}</td>
-                  <td className={`num text-right font-medium ${Number(row.differenceG) < 0 ? 'text-danger' : ''}`}>
+                <TableRow key={row.businessDayId}>
+                  <TableCell className="num tabular-nums font-medium">{formatDate(row.date)}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatWeight(row.broughtForwardG)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatWeight(row.netG)}</TableCell>
+                  <TableCell className={`num tabular-nums text-right font-medium ${Number(row.differenceG) < 0 ? 'text-[var(--danger)]' : ''}`}>
                     {formatWeight(row.differenceG)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination
           compact
@@ -194,11 +209,11 @@ export default function WealthPage() {
           setPage={setPage}
           setPageSize={() => {}}
         />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           ຍົກມາ = ຍອດຕົ້ນມື້ຂອງ ສາງຄຳເກົ່າ + ສາງຄຳໃໝ່ · ສຸດທິ = ຍອດທ້າຍມື້ຂອງສອງສາງ ·
           ສ່ວນຕ່າງ = ຍົກມາ − ສຸດທິ
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

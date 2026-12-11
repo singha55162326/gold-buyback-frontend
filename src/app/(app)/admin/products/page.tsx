@@ -10,6 +10,19 @@ import { TableStateRow } from '@/components/query-state';
 import { PriceChart, type PricePoint } from '@/components/price-chart';
 import { Dialog } from '@/components/dialog';
 import { formatLak, formatWeight, formatDate, formatDateTime } from '@/lib/format';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface PriceLine {
   tierCode: string;
@@ -113,15 +126,15 @@ export default function ProductsPage() {
       />
 
       {/* Set Pricing */}
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="flex flex-wrap items-end gap-4">
-          <div className="min-w-64 flex-1">
-            <label className="label" htmlFor="price1Baht">
+          <div className="min-w-64 flex-1 space-y-1.5">
+            <Label htmlFor="price1Baht">
               ລາຄາຂາຍ ຮູບປະພັນ 1 ບາດ (LAK)
-            </label>
+            </Label>
             <NumberInput
               id="price1Baht"
-              className="input num"
+              className="input num tabular-nums"
               decimals={0}
               placeholder={current ? formatLak(current.price1Baht) : '45,859,000'}
               value={input}
@@ -130,57 +143,57 @@ export default function ProductsPage() {
             />
           </div>
 
-          <button
-            className="btn-primary"
+          <Button
+            variant="default"
             disabled={!isValidInput || save.isPending}
             onClick={() => save.mutate(raw)}
           >
             {save.isPending ? 'ກຳລັງບັນທຶກ...' : 'Set Pricing'}
-          </button>
+          </Button>
 
-          <button className="btn-secondary" onClick={() => setShowSteps((v) => !v)}>
+          <Button variant="secondary" onClick={() => setShowSteps((v) => !v)}>
             {showSteps ? 'ເຊື່ອງສູດ A/B/C/D' : 'ສະແດງສູດ A/B/C/D'}
-          </button>
+          </Button>
         </div>
 
         {error && (
-          <div id="price-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="price-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
-      </div>
+      </Card>
 
       {/* Price board */}
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ຕາຕະລາງລາຄາປັດຈຸບັນ</h2>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ຕາຕະລາງລາຄາປັດຈຸບັນ</h2>
           {current && (
-            <span className="text-xs text-muted">
+            <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
               ອັບເດດລ່າສຸດ {formatDate(current.effectiveAt)}
-            </span>
+            </Badge>
           )}
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ຕາຕະລາງລາຄາປັດຈຸບັນ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ໝວດ / ລາຍການ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th className="text-right">ນ້ຳໜັກປ່ຽນເປັນເງິນ</th>
+        <div tabIndex={0} role="region" aria-label="ຕາຕະລາງລາຄາປັດຈຸບັນ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ໝວດ / ລາຍການ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກປ່ຽນເປັນເງິນ</TableHead>
                 {showSteps && (
                   <>
-                    <th className="text-right">A</th>
-                    <th className="text-right">B</th>
-                    <th className="text-right">C</th>
-                    <th className="text-right">D</th>
+                    <TableHead className="text-right">A</TableHead>
+                    <TableHead className="text-right">B</TableHead>
+                    <TableHead className="text-right">C</TableHead>
+                    <TableHead className="text-right">D</TableHead>
                   </>
                 )}
-                <th className="text-right">ລາຄາຂາຍ (LAK)</th>
-                <th className="text-right">ລາຄາຊື້ຄືນ (LAK)</th>
-              </tr>
-            </thead>
-            <tbody>
+                <TableHead className="text-right">ລາຄາຂາຍ (LAK)</TableHead>
+                <TableHead className="text-right">ລາຄາຊື້ຄືນ (LAK)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={showSteps ? 9 : 5}
                 isError={currentFailed}
@@ -190,67 +203,67 @@ export default function ProductsPage() {
                 onRetry={() => void refetchCurrent()}
               />
               {rows.map((line) => (
-                <tr key={line.tierCode}>
-                  <td className="font-medium">{line.labelLo}</td>
-                  <td className="num text-right text-muted">
+                <TableRow key={line.tierCode}>
+                  <TableCell className="font-medium">{line.labelLo}</TableCell>
+                  <TableCell className="num tabular-nums text-right text-muted-foreground">
                     {formatWeight(line.displayWeightG)}
-                  </td>
-                  <td className="num text-right text-muted">
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right text-muted-foreground">
                     {formatWeight(line.exchangeWeightG)}
-                  </td>
+                  </TableCell>
                   {showSteps && (
                     <>
-                      <td className="num text-right text-xs text-muted">
+                      <TableCell className="num tabular-nums text-right text-xs text-muted-foreground">
                         {line.steps ? formatLak(line.steps.a) : '—'}
-                      </td>
-                      <td className="num text-right text-xs text-muted">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right text-xs text-muted-foreground">
                         {line.steps ? formatLak(line.steps.b) : '—'}
-                      </td>
-                      <td className="num text-right text-xs text-muted">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right text-xs text-muted-foreground">
                         {line.steps ? formatLak(line.steps.c) : '—'}
-                      </td>
-                      <td className="num text-right text-xs text-muted">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right text-xs text-muted-foreground">
                         {line.steps ? formatLak(line.steps.d) : '—'}
-                      </td>
+                      </TableCell>
                     </>
                   )}
-                  <td className="num sell-price text-right">{formatLak(line.sellPrice)}</td>
-                  <td className="num text-right">{formatLak(line.buybackPrice)}</td>
-                </tr>
+                  <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatLak(line.sellPrice)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-medium">{formatLak(line.buybackPrice)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* ກຼາບລາຄາ ຮູບປະພັນ 1 ບາດ — ຈາກ snapshot ດຽວກັນກັບຕາຕະລາງປະຫວັດ,
           ສະນັ້ນຕົວເລກໃນກຼາບ ກັບ ໃນຕາຕະລາງ ແມ່ນຊຸດດຽວກັນສະເໝີ. */}
       <PriceChart points={chartPoints} />
 
       {/* History Products — 30 rows (TOR §3.1) */}
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ປະຫວັດ Products</h2>
-          <span className="text-xs text-muted">30 ແຖວລ່າສຸດ</span>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ປະຫວັດ Products</h2>
+          <Badge variant="secondary" className="text-xs font-normal">30 ແຖວລ່າສຸດ</Badge>
         </div>
-        <p className="border-b border-line px-5 py-3 text-xs text-muted">
+        <p className="border-b border-border bg-secondary/40 px-5 py-3 text-xs text-muted-foreground">
           ທຸກຄັ້ງທີ່ລາຄາປ່ຽນ — ທັງຈາກການຕັ້ງ ລາຄາຂາຍ 1 ບາດ ແລະ ຈາກການແກ້ ຫັກອອກ (%) /
           ລາຄາລົບອອກ ຢູ່ໜ້າ ຈັດການ ຄ່າຫັກ — ຈະບັນທຶກເປັນແຖວໃໝ່ພ້ອມລາຄາຊື້ຄືນຂອງທຸກນ້ຳໜັກ.
           ກົດ View ເພື່ອເປີດ modal ເບິ່ງລາຄາ snapshot ຂອງເວລານັ້ນ.
         </p>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Products">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ ແລະ ເວລາ</th>
-                <th className="text-right">ລາຄາຂາຍ 1 ບາດ</th>
-                <th className="text-right">ລາຄາຊື້ຄືນ 1 ບາດ</th>
-                <th>ຜູ້ແກ້ໄຂ</th>
-                <th>ໝາຍເຫດ</th>
-                <th className="text-right">ລາຄາທຸກນ້ຳໜັກ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Products">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ ແລະ ເວລາ</TableHead>
+                <TableHead className="text-right">ລາຄາຂາຍ 1 ບາດ</TableHead>
+                <TableHead className="text-right">ລາຄາຊື້ຄືນ 1 ບາດ</TableHead>
+                <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead className="text-right">ລາຄາທຸກນ້ຳໜັກ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isLoading={historyLoading}
@@ -266,18 +279,19 @@ export default function ProductsPage() {
                 // ທີ່ພະນັກງານເບິ່ງຫຼາຍທີ່ສຸດ ຈຶ່ງເອົາຂຶ້ນມາເປັນຖັນ.
                 const oneBaht = row.lines?.find((l) => Number(l.displayWeightG) === 15);
                 return (
-                  <tr key={row.id}>
-                    <td>{formatDateTime(row.date)}</td>
-                    <td className="num text-right">{formatLak(row.price1Baht)}</td>
-                    <td className="num text-right font-medium">
+                  <TableRow key={row.id}>
+                    <TableCell className="num tabular-nums text-muted-foreground">{formatDateTime(row.date)}</TableCell>
+                    <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatLak(row.price1Baht)}</TableCell>
+                    <TableCell className="num tabular-nums text-right font-medium">
                       {oneBaht ? formatLak(oneBaht.buybackPrice) : '—'}
-                    </td>
-                    <td>{row.updatedBy}</td>
-                    <td className="text-muted">{row.note ?? '—'}</td>
-                    <td className="text-right">
-                      <button
+                    </TableCell>
+                    <TableCell>{row.updatedBy}</TableCell>
+                    <TableCell className="text-muted-foreground">{row.note ?? '—'}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
                         type="button"
-                        className="btn-ghost inline-flex items-center gap-1.5"
+                        variant="ghost"
+                        size="sm"
                         aria-haspopup="dialog"
                         aria-label={`ເບິ່ງລາຄາ snapshot ${formatDateTime(row.date)}`}
                         disabled={(row.lines?.length ?? 0) === 0}
@@ -298,15 +312,15 @@ export default function ProductsPage() {
                           <circle cx="12" cy="12" r="3" />
                         </svg>
                         <span>View</span>
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Modal ເບິ່ງລາຄາ snapshot ທຸກນ້ຳໜັກ */}
       <Dialog
@@ -316,101 +330,101 @@ export default function ProductsPage() {
         size="lg"
         title="ລາຍລະອຽດລາຄາ snapshot"
         footer={
-          <button
+          <Button
             type="button"
-            className="btn-secondary"
+            variant="secondary"
             onClick={() => setViewingRow(null)}
           >
             ປິດ
-          </button>
+          </Button>
         }
       >
         {viewingRow && (
           <div className="space-y-4">
             {/* ສະຫຼຸບຂໍ້ມູນ Snapshot */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="card p-3">
-                <div className="text-xs text-muted">ວັນທີ ແລະ ເວລາ</div>
-                <div className="mt-1 text-sm font-medium">{formatDateTime(viewingRow.date)}</div>
-              </div>
-              <div className="card p-3">
-                <div className="text-xs text-muted">ຜູ້ແກ້ໄຂ</div>
+              <Card className="p-3">
+                <div className="text-xs text-muted-foreground">ວັນທີ ແລະ ເວລາ</div>
+                <div className="num tabular-nums mt-1 text-sm font-medium">{formatDateTime(viewingRow.date)}</div>
+              </Card>
+              <Card className="p-3">
+                <div className="text-xs text-muted-foreground">ຜູ້ແກ້ໄຂ</div>
                 <div className="mt-1 text-sm font-medium">{viewingRow.updatedBy || '—'}</div>
-              </div>
-              <div className="card p-3">
-                <div className="text-xs text-muted">ລາຄາຂາຍ 1 ບາດ</div>
-                <div className="mt-1 text-sm font-semibold text-gold num">{formatLak(viewingRow.price1Baht)} LAK</div>
-              </div>
-              <div className="card p-3">
-                <div className="text-xs text-muted">ລາຄາຊື້ຄືນ 1 ບາດ</div>
-                <div className="mt-1 text-sm font-semibold num">
+              </Card>
+              <Card className="p-3">
+                <div className="text-xs text-muted-foreground">ລາຄາຂາຍ 1 ບາດ</div>
+                <div className="num tabular-nums mt-1 text-sm font-semibold text-[var(--gold-text)]">{formatLak(viewingRow.price1Baht)} LAK</div>
+              </Card>
+              <Card className="p-3">
+                <div className="text-xs text-muted-foreground">ລາຄາຊື້ຄືນ 1 ບາດ</div>
+                <div className="num tabular-nums mt-1 text-sm font-semibold">
                   {(() => {
                     const oneBaht = viewingRow.lines?.find((l) => Number(l.displayWeightG) === 15);
                     return oneBaht ? `${formatLak(oneBaht.buybackPrice)} LAK` : '—';
                   })()}
                 </div>
-              </div>
+              </Card>
             </div>
 
             {viewingRow.note && (
-              <div className="notice status-warning">
+              <Alert variant="warning">
                 <span className="font-medium">ໝາຍເຫດ:</span> {viewingRow.note}
-              </div>
+              </Alert>
             )}
 
             {/* ຕາຕະລາງລາຄາແຕ່ລະນ້ຳໜັກ */}
             <div
-              className="table-wrap"
+              className="overflow-hidden rounded-xl border border-border bg-card"
               tabIndex={0}
               role="region"
               aria-label={`ລາຄາທຸກນ້ຳໜັກ ${formatDateTime(viewingRow.date)}`}
             >
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ໝວດ / ລາຍການ</th>
-                    <th>ປະເພດ</th>
-                    <th className="text-right">ນ້ຳໜັກ (g)</th>
-                    <th className="text-right">ລາຄາຂາຍ (LAK)</th>
-                    <th className="text-right">ລາຄາຊື້ຄືນ (LAK)</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>ໝວດ / ລາຍການ</TableHead>
+                    <TableHead>ປະເພດ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                    <TableHead className="text-right">ລາຄາຂາຍ (LAK)</TableHead>
+                    <TableHead className="text-right">ລາຄາຊື້ຄືນ (LAK)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {(viewingRow.lines ?? []).length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="py-6 text-center text-sm text-muted">
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
                         ບໍ່ມີຂໍ້ມູນລາຄາໃນ snapshot ນີ້
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     viewingRow.lines.map((line) => {
                       const isOneBaht = Number(line.displayWeightG) === 15;
                       return (
-                        <tr key={line.tierCode} className={isOneBaht ? 'bg-gold-tint font-medium' : undefined}>
-                          <td className="font-medium">
+                        <TableRow key={line.tierCode} className={isOneBaht ? 'bg-accent/60 font-medium' : undefined}>
+                          <TableCell className="font-medium">
                             <div className="flex items-center gap-2">
                               <span>{line.labelLo}</span>
                               {isOneBaht && (
-                                <span className="badge text-[10px]">
+                                <Badge variant="gold" className="text-[10px]">
                                   1 ບາດ
-                                </span>
+                                </Badge>
                               )}
                             </div>
-                          </td>
-                          <td>
-                            <span className="badge text-[11px] text-muted">
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="text-[11px] font-normal">
                               {line.category === 'BAR' ? 'ຄຳແທ່ງ' : 'ຮູບປະພັນ'}
-                            </span>
-                          </td>
-                          <td className="num text-right text-muted">{formatWeight(line.displayWeightG)}</td>
-                          <td className="num sell-price text-right">{formatLak(line.sellPrice)}</td>
-                          <td className="num text-right font-medium">{formatLak(line.buybackPrice)}</td>
-                        </tr>
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="num tabular-nums text-right text-muted-foreground">{formatWeight(line.displayWeightG)}</TableCell>
+                          <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatLak(line.sellPrice)}</TableCell>
+                          <TableCell className="num tabular-nums text-right font-medium">{formatLak(line.buybackPrice)}</TableCell>
+                        </TableRow>
                       );
                     })
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { statusClass } from '@/lib/status';
+import { Badge } from '@/components/ui/badge';
 
 const PRODUCT_TYPE_LABELS: Record<string, string> = {
   IT: 'IT (ສິນຄ້າທົ່ວໄປ)',
@@ -37,10 +38,10 @@ export function OrderBillInfoCard({
   note,
 }: OrderBillInfoCardProps) {
   return (
-    <div className="rounded-xl border border-line bg-recessed/40 p-4 space-y-3">
-      <div className="flex items-center gap-2 text-xs font-semibold text-fg">
+    <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4">
+      <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
         <svg
-          className="w-4 h-4 text-[var(--gold-icon)] shrink-0"
+          className="h-4 w-4 shrink-0 text-[var(--gold-text)]"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -56,48 +57,50 @@ export function OrderBillInfoCard({
         ຂໍ້ມູນໃບບິນ
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 text-sm">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
         <div>
-          <div className="text-xs text-muted mb-0.5">ເລກບິນ</div>
-          <div className="font-mono text-xs font-semibold text-fg-strong">{billNo || '—'}</div>
+          <div className="mb-0.5 text-xs text-muted-foreground">ເລກບິນ</div>
+          <div className="num font-mono text-xs font-semibold text-foreground">{billNo || '—'}</div>
         </div>
 
         <div>
-          <div className="text-xs text-muted mb-0.5">ປະເພດ</div>
-          <div className="font-medium text-sm text-fg-strong">
+          <div className="mb-0.5 text-xs text-muted-foreground">ປະເພດ</div>
+          <div className="text-sm font-medium text-foreground">
             {PRODUCT_TYPE_LABELS[productType] ?? (productType || '—')}
           </div>
         </div>
 
         <div>
-          <div className="text-xs text-muted mb-0.5">Status Order</div>
+          <div className="mb-0.5 text-xs text-muted-foreground">Status Order</div>
           <div>
             <span className={statusClass(status)}>{statusLabel}</span>
           </div>
         </div>
 
         <div>
-          <div className="text-xs text-muted mb-0.5">ເບີໂທລູກຄ້າ</div>
-          <div className="font-mono text-xs font-medium text-fg-strong">{phone || '—'}</div>
+          <div className="mb-0.5 text-xs text-muted-foreground">ເບີໂທລູກຄ້າ</div>
+          <div className="num font-mono text-xs font-medium text-foreground">{phone || '—'}</div>
         </div>
 
         <div>
-          <div className="text-xs text-muted mb-0.5">{staffLabel}</div>
-          <div className="font-medium text-sm text-fg-strong">{staffName || '—'}</div>
+          <div className="mb-0.5 text-xs text-muted-foreground">{staffLabel}</div>
+          <div className="text-sm font-medium text-foreground">{staffName || '—'}</div>
           {staffPosition && (
-            <div className="mt-0.5 text-xs text-muted">{staffPosition}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">{staffPosition}</div>
           )}
         </div>
 
         <div>
-          <div className="text-xs text-muted mb-0.5">ສະກຸນເງິນ Order</div>
-          <div className="font-semibold text-sm text-fg-strong">{currency}</div>
+          <div className="mb-0.5 text-xs text-muted-foreground">ສະກຸນເງິນ Order</div>
+          <div>
+            <Badge variant="gold">{currency}</Badge>
+          </div>
         </div>
       </div>
 
       {note && (
-        <div className="rounded-lg bg-surface border border-line/70 px-3 py-2 text-xs text-muted">
-          <strong className="text-fg">ໝາຍເຫດ: </strong>
+        <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+          <strong className="text-foreground">ໝາຍເຫດ: </strong>
           {note}
         </div>
       )}

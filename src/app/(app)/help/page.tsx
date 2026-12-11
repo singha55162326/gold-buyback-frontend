@@ -2,9 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AlertTriangle, BookOpen, Info, ShieldAlert } from 'lucide-react';
 import { PageHead } from '@/components/page-head';
 import { getStoredUser } from '@/lib/api';
 import type { Role } from '@/lib/nav';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  Table as UiTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 /**
  * ຄູ່ມືການໃຊ້ງານລະບົບ — in-app, because staff read this at the counter with
@@ -65,11 +77,11 @@ export default function HelpPage() {
         subtitle="ຈັດຕາມໜ້າທີ່ — ຫາພາກຂອງທ່ານແລ້ວອ່ານສະເພາະພາກນັ້ນກໍ່ພຽງພໍ"
         actions={
           role && (
-            <label className="flex min-h-[42px] cursor-pointer items-center gap-2 text-sm text-fg">
+            <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-foreground shadow-sm">
               <input
                 id="onlyMine"
                 type="checkbox"
-                className="h-4 w-4 accent-[var(--gold)]"
+                className="h-4 w-4 accent-primary"
                 checked={onlyMine}
                 onChange={(e) => setOnlyMine(e.target.checked)}
               />
@@ -80,24 +92,31 @@ export default function HelpPage() {
       />
 
       {/* Contents — jumping beats scrolling in a document this long. */}
-      <nav data-fade className="card p-5" aria-label="ສາລະບານ">
-        <div className="section-label mb-2">
-          ສາລະບານ
-        </div>
-        <ol className="grid gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((s, i) => (
-            <li key={s.id} className="flex items-baseline gap-2 text-sm">
-              <span className="num w-5 shrink-0 text-right text-xs text-muted">{i + 1}</span>
-              <a href={`#${s.id}`} className="text-gold hover:underline">
-                {s.titleLo}
-              </a>
-              {role && s.roles?.includes(role) && (
-                <span className="badge border border-gold text-gold bg-[var(--gold-tint)]">ຂອງທ່ານ</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <Card data-fade className="rounded-xl p-5">
+        <nav aria-label="ສາລະບານ">
+          <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>ສາລະບານ</span>
+          </div>
+          <ol className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((s, i) => (
+              <li key={s.id} className="flex items-baseline gap-2 text-sm">
+                <span className="num w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                  {i + 1}
+                </span>
+                <a href={`#${s.id}`} className="font-medium text-primary hover:underline">
+                  {s.titleLo}
+                </a>
+                {role && s.roles?.includes(role) && (
+                  <Badge variant="gold" className="px-2 py-0 text-[11px]">
+                    ຂອງທ່ານ
+                  </Badge>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </Card>
 
       {shown.has('start') && (
         <Chapter id="start" n={1} titleLo="ເລີ່ມໃຊ້ງານ">
@@ -439,34 +458,34 @@ function Chapter({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} data-fade className="card scroll-mt-4 p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="num flex h-6 w-6 items-center justify-center rounded-md border border-line bg-recessed text-xs font-bold text-gold">
+    <Card id={id} data-fade className="scroll-mt-6 rounded-xl p-5">
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-border pb-3">
+        <span className="num flex h-6 w-6 items-center justify-center rounded-md border border-primary/20 bg-primary/10 text-xs font-bold tabular-nums text-primary">
           {n}
         </span>
-        <h2 className="font-serif text-xl font-semibold leading-snug text-gold">{titleLo}</h2>
-        {mine && <span className="badge border border-gold text-gold bg-[var(--gold-tint)]">ພາກຂອງທ່ານ</span>}
+        <h2 className="font-serif text-xl font-semibold leading-snug text-foreground">{titleLo}</h2>
+        {mine && <Badge variant="gold">ພາກຂອງທ່ານ</Badge>}
       </div>
-      <div className="mt-2">{children}</div>
-    </section>
+      <div className="mt-3">{children}</div>
+    </Card>
   );
 }
 
 function H3({ children }: { children: React.ReactNode }) {
-  return <h3 className="mt-5 text-sm font-semibold text-fg-strong">{children}</h3>;
+  return <h3 className="mt-5 text-sm font-semibold text-foreground">{children}</h3>;
 }
 
 function P({ children }: { children: React.ReactNode }) {
-  return <p className="mt-2 max-w-[72ch] text-sm text-fg">{children}</p>;
+  return <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-foreground">{children}</p>;
 }
 
 function B({ children }: { children: React.ReactNode }) {
-  return <strong className="font-semibold text-fg-strong">{children}</strong>;
+  return <strong className="font-semibold text-foreground">{children}</strong>;
 }
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
-    <code className="rounded border border-line bg-recessed px-1 py-0.5 text-xs text-fg-strong">
+    <code className="rounded border border-border bg-secondary px-1.5 py-0.5 text-xs font-medium text-foreground">
       {children}
     </code>
   );
@@ -475,7 +494,7 @@ function Code({ children }: { children: React.ReactNode }) {
 /** A link that also reads as one — the manual points at real screens. */
 function Go({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-medium text-gold underline underline-offset-2">
+    <Link href={href} className="font-medium text-primary underline underline-offset-2">
       {children}
     </Link>
   );
@@ -483,15 +502,15 @@ function Go({ href, children }: { href: string; children: React.ReactNode }) {
 
 function Steps({ items }: { items: [string] | [string, string][] | string[][] }) {
   return (
-    <ol className="mt-3 space-y-2">
+    <ol className="mt-3 space-y-2.5">
       {(items as string[][]).map((item, i) => (
         <li key={i} className="flex gap-3">
-          <span className="num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-line bg-recessed text-[11px] font-semibold text-gold">
+          <span className="num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border bg-secondary text-[11px] font-semibold tabular-nums text-[var(--gold-text)]">
             {i + 1}
           </span>
-          <span className="max-w-[72ch] text-sm text-fg">
+          <span className="max-w-[72ch] text-sm text-foreground">
             {item[0]}
-            {item[1] && <span className="mt-0.5 block text-xs text-muted">{item[1]}</span>}
+            {item[1] && <span className="mt-0.5 block text-xs text-muted-foreground">{item[1]}</span>}
           </span>
         </li>
       ))}
@@ -502,37 +521,35 @@ function Steps({ items }: { items: [string] | [string, string][] | string[][] })
 function Chain({ steps, noteLo }: { steps: string[]; noteLo?: string }) {
   return (
     <div className="mt-3">
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-recessed p-3">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-secondary/60 p-3">
         {steps.map((s, i) => (
           <span key={s} className="flex items-center gap-1.5">
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs ${
-                i === steps.length - 1
-                  ? 'status-success !px-2.5 font-semibold'
-                  : 'border-line bg-surface text-fg'
-              }`}
-            >
-              {s}
-            </span>
-            {i < steps.length - 1 && <span className="text-muted" aria-hidden="true">→</span>}
+            {i === steps.length - 1 ? (
+              <Badge variant="success" className="font-semibold">
+                {s}
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="bg-card font-normal text-foreground">
+                {s}
+              </Badge>
+            )}
+            {i < steps.length - 1 && (
+              <span className="text-muted-foreground" aria-hidden="true">
+                →
+              </span>
+            )}
           </span>
         ))}
       </div>
-      {noteLo && <p className="mt-1 text-xs text-muted">{noteLo}</p>}
+      {noteLo && <p className="mt-1.5 text-xs text-muted-foreground">{noteLo}</p>}
     </div>
   );
 }
 
-const TONE_TITLE = {
-  stop: 'text-danger',
-  warn: 'text-warning',
-  info: 'text-gold',
-} as const;
-
-const TONE = {
-  stop: 'border-[var(--danger-border)] bg-[var(--danger-bg)]',
-  warn: 'border-[var(--warning-border)] bg-[var(--warning-bg)]',
-  info: 'border-gold bg-[var(--gold-tint)]',
+const CALLOUT_VARIANT = {
+  stop: 'destructive',
+  warn: 'warning',
+  info: 'gold',
 } as const;
 
 function Callout({
@@ -540,41 +557,48 @@ function Callout({
   titleLo,
   children,
 }: {
-  tone: keyof typeof TONE;
+  tone: keyof typeof CALLOUT_VARIANT;
   titleLo: string;
   children: React.ReactNode;
 }) {
+  const Icon = tone === 'stop' ? ShieldAlert : tone === 'warn' ? AlertTriangle : Info;
   return (
-    <div className={`mt-3 rounded-xl border px-4 py-3 text-sm text-fg ${TONE[tone]}`}>
-      <div className={`font-semibold ${TONE_TITLE[tone]}`}>{titleLo}</div>
-      <div className="mt-0.5 max-w-[72ch]">{children}</div>
-    </div>
+    <Alert variant={CALLOUT_VARIANT[tone]} className="mt-3 rounded-xl">
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      <AlertTitle>{titleLo}</AlertTitle>
+      <AlertDescription className="max-w-[72ch]">{children}</AlertDescription>
+    </Alert>
   );
 }
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
-    <div className="table-wrap mt-3" tabIndex={0} role="region" aria-label={head.join(' · ')}>
-      <table className="table">
-        <thead>
-          <tr>
+    <div
+      className="mt-3 overflow-hidden rounded-lg border border-border"
+      tabIndex={0}
+      role="region"
+      aria-label={head.join(' · ')}
+    >
+      <UiTable>
+        <TableHeader>
+          <TableRow>
             {head.map((h) => (
-              <th key={h}>{h}</th>
+              <TableHead key={h}>{h}</TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((r, i) => (
-            <tr key={i}>
+            <TableRow key={i}>
               {r.map((cell, j) => (
-                <td key={j} className={j === 0 ? 'font-medium text-fg-strong' : 'text-fg'}>
+                <TableCell key={j} className={j === 0 ? 'font-medium text-foreground' : 'text-foreground'}>
                   {cell}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </UiTable>
     </div>
   );
 }

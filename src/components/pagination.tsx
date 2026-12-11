@@ -1,18 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
 
-/**
- * Client-side paging for a list already held in memory.
- *
- * Every table in this system is fetched whole (the API caps history at a few
- * hundred rows), so paging here costs nothing and avoids a round trip per
- * page. If a ledger ever outgrows that, the swap is to a server `?page=`
- * without touching the call sites — they only read `pageItems`.
- */
 export function usePagination<T>(items: T[], initialSize: number = DEFAULT_PAGE_SIZE) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(initialSize);
@@ -20,8 +14,6 @@ export function usePagination<T>(items: T[], initialSize: number = DEFAULT_PAGE_
   const total = items.length;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
-  // Deleting the last row of the last page must not strand the viewer on an
-  // empty page, and a new filter must start from the top.
   useEffect(() => {
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
@@ -53,7 +45,6 @@ export function usePagination<T>(items: T[], initialSize: number = DEFAULT_PAGE_
 
 export type PaginationState = ReturnType<typeof usePagination<unknown>>;
 
-/** Page numbers with ellipses: 1 … 4 5 [6] 7 8 … 20 */
 function pageWindow(page: number, pageCount: number): (number | '…')[] {
   if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
   const out: (number | '…')[] = [1];
@@ -79,10 +70,6 @@ interface Props {
   compact?: boolean;
 }
 
-/**
- * The pager strip. Sits inside the card, under the table, so it scrolls with
- * the card rather than floating over the data.
- */
 export function Pagination({
   page,
   pageCount,
@@ -94,21 +81,20 @@ export function Pagination({
   setPageSize,
   compact = false,
 }: Props) {
-  // One page of results needs no controls — but the count still reassures.
   if (total === 0) return null;
 
   return (
     <div className="pager">
-      <div className="num">
+      <div className="num text-xs text-muted-foreground">
         {from}–{to} ຈາກ {total.toLocaleString('en-US')} ລາຍການ
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         {!compact && (
-          <label className="flex items-center gap-2 text-xs text-muted">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
             ຕໍ່ໜ້າ
             <select
-              className="input !w-auto"
+              className="filter-date h-8 !w-auto text-xs"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
               aria-label="ຈຳນວນແຖວຕໍ່ໜ້າ"
@@ -131,19 +117,19 @@ export function Pagination({
               disabled={page <= 1}
               aria-label="ໜ້າກ່ອນ"
             >
-              ‹
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {pageWindow(page, pageCount).map((n, i) =>
               n === '…' ? (
-                <span key={`gap-${i}`} className="px-1 text-muted">
+                <span key={`gap-${i}`} className="px-1 text-muted-foreground">
                   …
                 </span>
               ) : (
                 <button
                   key={n}
                   type="button"
-                  className={`pager-btn num ${n === page ? 'pager-btn-active' : ''}`}
+                  className={cn('pager-btn num', n === page && 'pager-btn-active')}
                   onClick={() => setPage(n)}
                   aria-current={n === page ? 'page' : undefined}
                 >
@@ -159,7 +145,7 @@ export function Pagination({
               disabled={page >= pageCount}
               aria-label="ໜ້າຕໍ່ໄປ"
             >
-              ›
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </nav>
         )}

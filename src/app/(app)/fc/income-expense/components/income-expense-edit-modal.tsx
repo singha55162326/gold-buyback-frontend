@@ -11,6 +11,9 @@ import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
 import { QueryErrorNotice } from '@/components/query-state';
 import { useToast } from '@/components/toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type {
   Bank,
   BankBalanceRow,
@@ -193,22 +196,22 @@ export function IncomeExpenseEditModal({ row, onClose }: IncomeExpenseEditModalP
       size="lg"
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="btn-secondary cursor-pointer"
+            variant="secondary"
             disabled={update.isPending}
             onClick={handleClose}
           >
             ຍົກເລີກ
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className={`${editKind === 'INCOME' ? 'btn-success' : 'btn-expense'} cursor-pointer`}
+            variant={editKind === 'INCOME' ? 'income' : 'expense'}
             disabled={!canSaveEdit || update.isPending}
             onClick={() => update.mutate()}
           >
             {update.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກການແກ້ໄຂ'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -221,8 +224,8 @@ export function IncomeExpenseEditModal({ row, onClose }: IncomeExpenseEditModalP
         )}
 
         <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line border-l-4 bg-recessed p-3 ${
-            editKind === 'INCOME' ? 'border-l-emerald-500' : 'border-l-rose-500'
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border border-l-[3px] bg-secondary/50 p-3 ${
+            editKind === 'INCOME' ? 'border-l-[var(--success-dot)]' : 'border-l-[var(--danger-dot)]'
           }`}
         >
           <div className="seg" role="tablist" aria-label="ປະເພດລາຍການແກ້ໄຂ">
@@ -255,9 +258,9 @@ export function IncomeExpenseEditModal({ row, onClose }: IncomeExpenseEditModalP
               <span>ລາຍຈ່າຍ</span>
             </button>
           </div>
-          <span className={editKind === 'INCOME' ? 'status-success' : 'status-danger'}>
+          <Badge variant={editKind === 'INCOME' ? 'success' : 'destructive'}>
             {editKind === 'INCOME' ? '+ ເງິນເຂົ້າ' : '− ເງິນອອກ'}
-          </span>
+          </Badge>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -395,21 +398,21 @@ export function IncomeExpenseEditModal({ row, onClose }: IncomeExpenseEditModalP
         </div>
 
         {editInsufficientError && (
-          <div role="alert" className="notice status-danger">
+          <Alert variant="destructive">
             {editInsufficientError}
-          </div>
+          </Alert>
         )}
 
         {!editInsufficientError && editMissingHints.length > 0 && (
-          <div className="text-xs text-muted">
+          <div className="text-xs text-muted-foreground">
             ຂໍ້ມູນທີ່ຕ້ອງການ: {editMissingHints.join(' · ')}
           </div>
         )}
 
         {editError && (
-          <div role="alert" className="notice status-danger">
+          <Alert variant="destructive">
             {editError}
-          </div>
+          </Alert>
         )}
       </div>
     </Dialog>

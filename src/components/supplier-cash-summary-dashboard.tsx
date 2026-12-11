@@ -5,6 +5,19 @@ import { dec } from '@kpv/domain';
 import { formatByCurrency } from '@/lib/format';
 import { TableStateRow } from './query-state';
 import type { ApArPartnerRow } from './settle-ap-ar-cash-modal';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const CURRENCIES = ['LAK', 'THB', 'USD'] as const;
 type CurrencyCode = (typeof CURRENCIES)[number];
@@ -115,18 +128,18 @@ export function SupplierCashSummaryDashboard({
   const colSpan = viewMode === 'summary' ? 5 : 7;
 
   return (
-    <section
+    <Card
       aria-label={`${partnerHeading} — ຍອດປັດຈຸບັນ LAK, THB, USD`}
       data-fade
-      className="card"
+      className="overflow-hidden rounded-xl"
     >
-      <div className="card-header flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 card-title">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <svg
-                  className="h-4 w-4 text-[var(--gold-icon)] shrink-0"
+                  className="h-4 w-4 shrink-0 text-[var(--gold)]"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -141,9 +154,11 @@ export function SupplierCashSummaryDashboard({
                 </svg>
                 <span>{partnerHeading} (LAK · THB · USD)</span>
               </span>
-              <span className="badge recessed text-muted">{suppliers.length} ແຫຼ່ງ</span>
+              <Badge variant="secondary" className="tabular-nums font-normal">
+                {suppliers.length} ແຫຼ່ງ
+              </Badge>
             </div>
-            <p className="text-xs text-muted mt-0.5">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               ຄລິກທີ່ແຖວເພື່ອກອງປະຫວັດສະເພາະແຫຼ່ງ Supplier ນັ້ນ
             </p>
           </div>
@@ -151,70 +166,69 @@ export function SupplierCashSummaryDashboard({
 
         <div className="flex flex-wrap items-center gap-2">
           {selectedPartnerId && (
-            <button
+            <Button
               type="button"
-              className="filter-clear cursor-pointer"
+              variant="ghost"
+              size="sm"
+              className="text-primary"
               onClick={() => onSelectPartner('')}
             >
               ສະແດງທຸກແຫຼ່ງ
-            </button>
+            </Button>
           )}
 
           {/* COH-style View Mode Toggle */}
-          <div className="seg" role="tablist" aria-label="ມຸມມອງ ຫ້ອງສະຫຼຸບ ແຫຼ່ງ Supplier">
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn cursor-pointer"
-              aria-selected={viewMode === 'summary'}
-              onClick={() => setViewMode('summary')}
-            >
-              ພາບລວມ (Summary)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn cursor-pointer"
-              aria-selected={viewMode === 'detailed'}
-              onClick={() => setViewMode('detailed')}
-            >
-              ລາຍລະອຽດ (Detailed)
-              {partnerRows.length > 0 && <span className="seg-count">{partnerRows.length}</span>}
-            </button>
-          </div>
+          <Tabs
+            value={viewMode}
+            onValueChange={(v) => setViewMode(v as 'summary' | 'detailed')}
+          >
+            <TabsList aria-label="ມຸມມອງ ຫ້ອງສະຫຼຸບ ແຫຼ່ງ Supplier">
+              <TabsTrigger value="summary" className="text-xs">
+                ພາບລວມ (Summary)
+              </TabsTrigger>
+              <TabsTrigger value="detailed" className="text-xs">
+                ລາຍລະອຽດ (Detailed)
+                {partnerRows.length > 0 && (
+                  <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px] tabular-nums">
+                    {partnerRows.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       </div>
 
       {/* COH-style 3-Currency Summary Strip for Supplier Balances */}
       {!isError && (
-        <div className="grid grid-cols-1 gap-3 border-b border-line bg-recessed px-5 py-3.5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 border-b border-border bg-secondary/50 px-5 py-3.5 sm:grid-cols-3">
           {CURRENCIES.map((cur) => {
             const total = safeDec(totalsByCurrency[cur]);
             const tone = total.gt(0)
-              ? 'text-gold'
+              ? 'text-[var(--gold-text)]'
               : total.lt(0)
-                ? 'text-danger'
-                : 'text-fg-strong';
+                ? 'text-[var(--danger)]'
+                : 'text-foreground';
             return (
               <div
                 key={cur}
-                className="summary-card flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-gold-tint text-xs font-bold text-gold"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--gold)]/30 bg-accent text-xs font-bold text-[var(--gold-text)]"
                     aria-hidden="true"
                   >
                     {CURRENCY_META[cur].symbol}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-fg-strong">{cur}</div>
-                    <div className="text-[11px] text-muted truncate">
+                    <div className="text-xs font-semibold text-foreground">{cur}</div>
+                    <div className="truncate text-[11px] text-muted-foreground">
                       ລວມຍອດປັດຈຸບັນ ({CURRENCY_META[cur].label})
                     </div>
                   </div>
                 </div>
-                <div className={`num text-base font-bold tracking-tight text-right ${tone}`}>
+                <div className={`num tabular-nums text-right text-base font-bold tracking-tight ${tone}`}>
                   {isLoading ? '…' : formatByCurrency(totalsByCurrency[cur], cur)}
                 </div>
               </div>
@@ -223,30 +237,30 @@ export function SupplierCashSummaryDashboard({
         </div>
       )}
 
-      <div className="table-wrap" tabIndex={0} role="region" aria-label={partnerHeading}>
-        <table className="table">
-          <thead>
+      <div tabIndex={0} role="region" aria-label={partnerHeading}>
+        <Table>
+          <TableHeader>
             {viewMode === 'summary' ? (
-              <tr>
-                <th>{partnerColLabel}</th>
-                <th className="text-right">ຍອດປັດຈຸບັນ (LAK)</th>
-                <th className="text-right">ຍອດປັດຈຸບັນ (THB)</th>
-                <th className="text-right">ຍອດປັດຈຸບັນ (USD)</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
+              <TableRow>
+                <TableHead>{partnerColLabel}</TableHead>
+                <TableHead className="text-right">ຍອດປັດຈຸບັນ (LAK)</TableHead>
+                <TableHead className="text-right">ຍອດປັດຈຸບັນ (THB)</TableHead>
+                <TableHead className="text-right">ຍອດປັດຈຸບັນ (USD)</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
             ) : (
-              <tr>
-                <th>{partnerColLabel}</th>
-                <th>ສະກຸນເງິນ</th>
-                <th className="text-right">ຍອດຍົກມາ</th>
-                <th className="text-right">(+)</th>
-                <th className="text-right">(−)</th>
-                <th className="text-right">ຍອດປັດຈຸບັນ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
+              <TableRow>
+                <TableHead>{partnerColLabel}</TableHead>
+                <TableHead>ສະກຸນເງິນ</TableHead>
+                <TableHead className="text-right">ຍອດຍົກມາ</TableHead>
+                <TableHead className="text-right">(+)</TableHead>
+                <TableHead className="text-right">(−)</TableHead>
+                <TableHead className="text-right">ຍອດປັດຈຸບັນ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
             )}
-          </thead>
-          <tbody>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={colSpan}
               isLoading={isLoading}
@@ -265,70 +279,72 @@ export function SupplierCashSummaryDashboard({
                   );
 
                   return (
-                    <tr
+                    <TableRow
                       key={sup.partnerId}
-                      className={`cursor-pointer transition-colors hover:bg-recessed ${
-                        isSelected ? 'bg-gold-tint font-medium' : ''
-                      }`}
+                      data-state={isSelected ? 'selected' : undefined}
+                      className={`cursor-pointer ${isSelected ? 'font-medium' : ''}`}
                       onClick={() =>
                         onSelectPartner(isSelected ? '' : sup.partnerId)
                       }
                     >
-                      <td className="font-medium">
+                      <TableCell className="font-medium">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-fg-strong">{sup.partnerNameLo}</span>
+                          <span className="text-foreground">{sup.partnerNameLo}</span>
                           {sup.isActive === false && (
-                            <span className="badge recessed text-[10px]">ປິດນຳໃຊ້</span>
+                            <Badge variant="secondary" className="text-[10px]">ປິດນຳໃຊ້</Badge>
                           )}
                           {isSelected && (
-                            <span className="badge status-info text-[10px]">ເລືອກຢູ່</span>
+                            <Badge variant="info" className="text-[10px]">ເລືອກຢູ່</Badge>
                           )}
                         </div>
-                      </td>
+                      </TableCell>
                       {CURRENCIES.map((cur) => {
                         const val = safeDec(sup.currentByCurrency[cur]);
                         const valClass = val.gt(0)
-                          ? 'font-semibold text-gold'
+                          ? 'font-semibold text-[var(--gold-text)]'
                           : val.lt(0)
-                            ? 'font-semibold text-danger'
-                            : 'text-muted';
+                            ? 'font-semibold text-[var(--danger)]'
+                            : 'text-muted-foreground';
                         return (
-                          <td key={cur} className={`num text-right ${valClass}`}>
+                          <TableCell key={cur} className={`num tabular-nums text-right ${valClass}`}>
                             {formatByCurrency(sup.currentByCurrency[cur], cur)}
-                          </td>
+                          </TableCell>
                         );
                       })}
-                      <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         {settleableRows.length === 0 ? (
-                          <span className="text-xs text-muted">
+                          <span className="text-xs text-muted-foreground">
                             {sup.hadActivity ? 'ຊຳຣະຄົບແລ້ວ' : 'ບໍ່ມີຍອດຄ້າງ'}
                           </span>
                         ) : settleableRows.length === 1 ? (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost cursor-pointer"
+                            variant="outline"
+                            size="sm"
                             aria-haspopup="dialog"
                             onClick={() => onSettle(settleableRows[0]!)}
                           >
                             {side === 'AR' ? 'ຮັບເງິນ' : 'Payment'}
-                          </button>
+                          </Button>
                         ) : (
                           <div className="inline-flex flex-wrap items-center justify-end gap-1">
                             {settleableRows.map((r) => (
-                              <button
+                              <Button
                                 key={r.currency}
                                 type="button"
-                                className="btn-ghost btn-sm h-7 min-h-0 px-2 text-[11px] cursor-pointer"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-[11px]"
                                 aria-haspopup="dialog"
                                 onClick={() => onSettle(r)}
                               >
                                 {side === 'AR' ? 'ຮັບ' : 'ຈ່າຍ'} {r.currency}
-                              </button>
+                              </Button>
                             ))}
                           </div>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               : partnerRows.map((row) => {
@@ -340,81 +356,85 @@ export function SupplierCashSummaryDashboard({
                     safeDec(row.decreases).gt(0);
 
                   return (
-                    <tr
+                    <TableRow
                       key={`${row.partnerId}-${row.currency}`}
-                      className={`cursor-pointer transition-colors hover:bg-recessed ${
-                        isSelected ? 'bg-gold-tint font-medium' : ''
-                      }`}
+                      data-state={isSelected ? 'selected' : undefined}
+                      className={`cursor-pointer ${isSelected ? 'font-medium' : ''}`}
                       onClick={() =>
                         onSelectPartner(isSelected ? '' : row.partnerId)
                       }
                     >
-                      <td className="font-medium">
+                      <TableCell className="font-medium">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-fg-strong">{row.partnerNameLo}</span>
+                          <span className="text-foreground">{row.partnerNameLo}</span>
                           {row.isActive === false && (
-                            <span className="badge recessed text-[10px]">ປິດນຳໃຊ້</span>
+                            <Badge variant="secondary" className="text-[10px]">ປິດນຳໃຊ້</Badge>
                           )}
                           {isSelected && (
-                            <span className="badge status-info text-[10px]">ເລືອກຢູ່</span>
+                            <Badge variant="info" className="text-[10px]">ເລືອກຢູ່</Badge>
                           )}
                         </div>
-                      </td>
-                      <td>{row.currency}</td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-mono text-[11px]">{row.currency}</Badge>
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {formatByCurrency(row.broughtForward, row.currency)}
-                      </td>
-                      <td className="num text-right text-success">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right text-[var(--success)]">
                         {formatByCurrency(row.increases, row.currency)}
-                      </td>
-                      <td className="num text-right text-danger">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right text-[var(--danger)]">
                         {formatByCurrency(row.decreases, row.currency)}
-                      </td>
-                      <td className="num text-right font-semibold">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
                         {formatByCurrency(row.current, row.currency)}
-                      </td>
-                      <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                      </TableCell>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         {hasOutstanding ? (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost cursor-pointer"
+                            variant="outline"
+                            size="sm"
                             aria-haspopup="dialog"
                             onClick={() => onSettle(row)}
                           >
                             {side === 'AR' ? 'ຮັບເງິນ' : 'Payment'}
-                          </button>
+                          </Button>
                         ) : (
-                          <span className="text-xs text-muted">
+                          <span className="text-xs text-muted-foreground">
                             {hadActivity ? 'ຊຳຣະຄົບແລ້ວ' : 'ບໍ່ມີຍອດຄ້າງ'}
                           </span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-          </tbody>
+          </TableBody>
 
           {viewMode === 'summary' && suppliers.length > 0 && !isLoading && !isError && (
-            <tfoot>
-              <tr className="border-t border-line bg-recessed font-semibold">
-                <td className="text-fg-strong">ລວມແຫຼ່ງ Supplier ({suppliers.length})</td>
+            <TableFooter>
+              <TableRow>
+                <TableCell className="font-semibold text-foreground">
+                  ລວມແຫຼ່ງ Supplier ({suppliers.length})
+                </TableCell>
                 {CURRENCIES.map((cur) => (
-                  <td key={cur} className="num text-right text-gold font-bold">
+                  <TableCell key={cur} className="num tabular-nums text-right font-bold text-[var(--gold-text)]">
                     {formatByCurrency(totalsByCurrency[cur], cur)}
-                  </td>
+                  </TableCell>
                 ))}
-                <td />
-              </tr>
-            </tfoot>
+                <TableCell />
+              </TableRow>
+            </TableFooter>
           )}
-        </table>
+        </Table>
       </div>
 
-      <p className="border-t border-line px-5 py-3 text-xs text-muted">
+      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
         {viewMode === 'summary'
           ? 'ສະຫຼຸບຍອດປັດຈຸບັນຕາມແຫຼ່ງ Supplier (LAK · THB · USD) = ຍອດຍົກມາ + (+) − (−) ຕາມແຕ່ລະສະກຸນເງິນ'
           : 'ສະແດງລາຍລະອຽດການເຄື່ອນໄຫວແຍກຕາມແຫຼ່ງ Supplier ແລະ ສະກຸນເງິນ'}
       </p>
-    </section>
+    </Card>
   );
 }

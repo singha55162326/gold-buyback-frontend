@@ -3,6 +3,16 @@
 import type { ReactNode } from 'react';
 import { formatByCurrency } from '@/lib/format';
 import type { BankCurrencyFilter } from '@/components/bank-summary-dashboard';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 export interface BankBalanceRow {
   bankAccountId: string;
@@ -29,7 +39,7 @@ function VarianceValue({
 }) {
   const num = variance === null || variance === undefined ? null : Number(variance);
   if (num === null) {
-    return <span className="num text-muted">—</span>;
+    return <span className="num text-muted-foreground">—</span>;
   }
   if (num === 0) {
     return (
@@ -42,10 +52,7 @@ function VarianceValue({
     );
   }
   return (
-    <span
-      className="num inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-semibold text-danger"
-      style={{ background: 'var(--danger-bg)', borderColor: 'var(--danger-border)' }}
-    >
+    <Badge variant="destructive" className="num rounded-md px-1.5 py-0.5 font-semibold">
       <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path
           strokeLinecap="round"
@@ -55,7 +62,7 @@ function VarianceValue({
         />
       </svg>
       {formatByCurrency(variance, currency)}
-    </span>
+    </Badge>
   );
 }
 
@@ -99,74 +106,74 @@ export function BankBalanceCards({
   }
 
   if (banks.length === 0) {
-    return <p className="px-5 py-8 text-center text-muted">ຍັງບໍ່ມີບັນຊີທະນາຄານ</p>;
+    return <p className="px-5 py-8 text-center text-sm text-muted-foreground">ຍັງບໍ່ມີບັນຊີທະນາຄານ</p>;
   }
 
   if (viewMode === 'table') {
     return (
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="ຕາຕະລາງຍອດ Bank">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ທະນາຄານ</th>
-              <th>ສະກຸນເງິນ</th>
-              <th className="text-right">ຍອດຕົວຈິງ</th>
-              <th className="text-right">(+) ເຂົ້າ</th>
-              <th className="text-right">(−) ອອກ</th>
-              {renderNet && <th className="text-right">ເງິນ Bank ສຸດທິ</th>}
-              {showVariance && <th className="text-right">ຍອດເງິນຂາດດຸນ</th>}
-            </tr>
-          </thead>
-          <tbody>
+      <div tabIndex={0} role="region" aria-label="ຕາຕະລາງຍອດ Bank">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>ທະນາຄານ</TableHead>
+              <TableHead>ສະກຸນເງິນ</TableHead>
+              <TableHead className="text-right">ຍອດຕົວຈິງ</TableHead>
+              <TableHead className="text-right">(+) ເຂົ້າ</TableHead>
+              <TableHead className="text-right">(−) ອອກ</TableHead>
+              {renderNet && <TableHead className="text-right">ເງິນ Bank ສຸດທິ</TableHead>}
+              {showVariance && <TableHead className="text-right">ຍອດເງິນຂາດດຸນ</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {filteredRows.map((row) => {
               const isSelected = selectedBank === row.bankNameLo;
               return (
-                <tr
+                <TableRow
                   key={`${row.bankAccountId}-${row.currency}`}
-                  className={isSelected ? 'bg-gold-tint' : undefined}
+                  data-state={isSelected ? 'selected' : undefined}
                 >
-                  <td>
+                  <TableCell>
                     {onSelectBank ? (
                       <button
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => onSelectBank(isSelected ? null : row.bankNameLo)}
-                        className="inline-flex items-center gap-2 text-left font-medium text-fg-strong hover:text-gold cursor-pointer transition-colors duration-150"
+                        className="inline-flex cursor-pointer items-center gap-2 text-left font-medium text-foreground transition-colors duration-150 hover:text-primary"
                         title="ກົດເພື່ອກັ່ນຕອງປະຫວັດຕາມທະນາຄານນີ້"
                       >
                         <span>{row.bankNameLo}</span>
-                        <span className="font-mono text-[11px] text-muted">{row.bankCode}</span>
+                        <span className="font-mono text-[11px] text-muted-foreground">{row.bankCode}</span>
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-2 font-medium text-fg-strong">
+                      <span className="inline-flex items-center gap-2 font-medium text-foreground">
                         <span>{row.bankNameLo}</span>
-                        <span className="font-mono text-[11px] text-muted">{row.bankCode}</span>
+                        <span className="font-mono text-[11px] text-muted-foreground">{row.bankCode}</span>
                       </span>
                     )}
-                  </td>
-                  <td>
-                    <span className="badge bg-gold-tint text-gold">{row.currency}</span>
-                  </td>
-                  <td className="num text-right font-semibold text-fg-strong">
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="gold">{row.currency}</Badge>
+                  </TableCell>
+                  <TableCell className="num text-right font-semibold text-foreground">
                     {formatByCurrency(row.actual, row.currency)}
-                  </td>
-                  <td className="num text-right text-success">
+                  </TableCell>
+                  <TableCell className="num text-right text-success">
                     (+) {formatByCurrency(row.inflow, row.currency)}
-                  </td>
-                  <td className="num text-right text-danger">
+                  </TableCell>
+                  <TableCell className="num text-right text-danger">
                     (−) {formatByCurrency(row.outflow, row.currency)}
-                  </td>
-                  {renderNet && <td className="num text-right">{renderNet(row)}</td>}
+                  </TableCell>
+                  {renderNet && <TableCell className="num text-right">{renderNet(row)}</TableCell>}
                   {showVariance && (
-                    <td className="text-right">
+                    <TableCell className="text-right">
                       <VarianceValue variance={row.variance} currency={row.currency} />
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     );
   }
@@ -190,24 +197,24 @@ export function BankBalanceCards({
         return (
           <section
             key={bank.id}
-            style={
+            className={cn(
+              'overflow-hidden rounded-xl border bg-card shadow-xs transition-colors duration-200',
               isSelected
-                ? { borderColor: 'var(--border-active)', boxShadow: '0 0 0 2px var(--gold-tint)' }
-                : undefined
-            }
-            className="overflow-hidden rounded-xl border border-line bg-recessed transition-colors duration-200"
+                ? 'border-[var(--gold)] ring-2 ring-[var(--gold)]/20'
+                : 'border-border',
+            )}
           >
-            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/50 px-4 py-2.5">
               {onSelectBank ? (
                 <button
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => onSelectBank(isSelected ? null : bank.nameLo)}
-                  className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-lg text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gold)]"
+                  className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   title={isSelected ? 'ກົດເພື່ອຍົກເລີກການກັ່ນຕອງ' : 'ກົດເພື່ອກັ່ນຕອງປະຫວັດ Bank ດ້ານລຸ່ມ'}
                 >
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-gold-tint text-gold"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-accent text-[var(--gold-text)]"
                     aria-hidden="true"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -220,19 +227,19 @@ export function BankBalanceCards({
                     </svg>
                   </span>
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <h3 className="truncate font-semibold text-fg-strong group-hover:text-gold transition-colors duration-150">
+                    <h3 className="truncate font-semibold text-foreground transition-colors duration-150 group-hover:text-primary">
                       {bank.nameLo}
                     </h3>
-                    <span className="font-mono text-[11px] text-muted">{bank.code}</span>
+                    <span className="font-mono text-[11px] text-muted-foreground">{bank.code}</span>
                     {isSelected && (
-                      <span className="text-[11px] font-medium text-gold">· ກຳລັງກັ່ນຕອງປະຫວັດ</span>
+                      <span className="text-[11px] font-medium text-[var(--gold-text)]">· ກຳລັງກັ່ນຕອງປະຫວັດ</span>
                     )}
                   </div>
                 </button>
               ) : (
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-gold-tint text-gold"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-accent text-[var(--gold-text)]"
                     aria-hidden="true"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -245,35 +252,37 @@ export function BankBalanceCards({
                     </svg>
                   </span>
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <h3 className="truncate font-semibold text-fg-strong">{bank.nameLo}</h3>
-                    <span className="font-mono text-[11px] text-muted">{bank.code}</span>
+                    <h3 className="truncate font-semibold text-foreground">{bank.nameLo}</h3>
+                    <span className="font-mono text-[11px] text-muted-foreground">{bank.code}</span>
                   </div>
                 </div>
               )}
 
               <div className="flex items-center gap-2">
                 {issueCount > 0 && (
-                  <span className="status-danger shrink-0">ຂາດດຸນ {issueCount}</span>
+                  <Badge variant="destructive" className="shrink-0 num">ຂາດດຸນ {issueCount}</Badge>
                 )}
                 {onSelectBank && (
-                  <span className="hidden text-[11px] text-muted sm:inline">
+                  <span className="hidden text-[11px] text-muted-foreground sm:inline">
                     {isSelected ? 'ກົດອີກຄັ້ງເພື່ອຍົກເລີກ' : 'ກົດຊື່ທະນາຄານເພື່ອກັ່ນຕອງ'}
                   </span>
                 )}
               </div>
             </header>
 
-            <dl className={`grid divide-y divide-line ${colsClass}`}>
+            <dl className={cn('grid divide-y divide-border', colsClass)}>
               {bank.rows.map((row) => (
-                <div key={row.currency} className="px-4 py-3">
+                <div key={row.currency} className="px-4 py-3.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <dt className="badge bg-gold-tint text-gold">{row.currency}</dt>
-                    <dd className="num text-base font-bold text-fg-strong sm:text-lg">
+                    <dt>
+                      <Badge variant="gold">{row.currency}</Badge>
+                    </dt>
+                    <dd className="num text-base font-bold text-foreground sm:text-lg">
                       {formatByCurrency(row.actual, row.currency)}
                     </dd>
                   </div>
 
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
                     <span className="num inline-flex items-center gap-1 text-success">
                       <svg className="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
@@ -289,17 +298,17 @@ export function BankBalanceCards({
                   </div>
 
                   {(renderNet || showVariance) && (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line pt-2 text-xs">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border/80 pt-2.5 text-xs">
                       {renderNet && (
                         <div className="inline-flex items-center gap-1">
-                          <span className="text-muted" title="ເງິນ Bank ສຸດທິ">ສຸດທິ:</span>
-                          <span className="num font-medium text-fg">{renderNet(row)}</span>
+                          <span className="text-muted-foreground" title="ເງິນ Bank ສຸດທິ">ສຸດທິ:</span>
+                          <span className="num font-medium text-foreground">{renderNet(row)}</span>
                         </div>
                       )}
 
                       {showVariance && (
                         <div className="inline-flex items-center gap-1">
-                          <span className="text-muted" title="ຍອດເງິນຂາດດຸນ">ຂາດດຸນ:</span>
+                          <span className="text-muted-foreground" title="ຍອດເງິນຂາດດຸນ">ຂາດດຸນ:</span>
                           <VarianceValue variance={row.variance} currency={row.currency} />
                         </div>
                       )}

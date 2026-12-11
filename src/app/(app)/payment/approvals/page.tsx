@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { AlertCircle, AlertTriangle, Eye, Info, Search, X } from 'lucide-react';
 import { useToast } from '@/components/toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
@@ -13,6 +14,21 @@ import { DEFAULT_PAGE_SIZE, Pagination, usePagination } from '@/components/pagin
 import { useRealtime } from '@/lib/realtime';
 import { today, type PagedResult } from '@/components/date-range';
 import { creditApi, creditKeys, type CreditRow } from '@/services/credit.service';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ApprovalHistoryTab } from './approval-history-tab';
 import {
   EXCHANGE_TYPE_LABEL,
@@ -95,6 +111,9 @@ interface PendingQueueItem {
   blockers: string[];
   searchText: string;
 }
+
+const FILTER_SELECT_CLS =
+  'h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground shadow-sm transition-colors hover:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer';
 
 function sumLineWeights(lines: Array<{ weightG: string; quantity: number }> | undefined): number {
   if (!lines || lines.length === 0) return 0;
@@ -300,7 +319,7 @@ export default function PaymentApprovalsPage() {
         amountLak: row.payableAmount,
         amountSub:
           deductionNum > 0
-            ? { text: `ຫັກ −${formatLak(row.deduction ?? '0')}`, toneClass: 'text-danger' }
+            ? { text: `ຫັກ −${formatLak(row.deduction ?? '0')}`, toneClass: 'text-[var(--danger)]' }
             : null,
         legs: row.payments ?? [],
         blockers,
@@ -384,7 +403,7 @@ export default function PaymentApprovalsPage() {
         amountLak: row.sellPrice,
         amountSub: {
           text: `ດາວ ${formatLak(row.downPayment)} · ຄ້າງ ${formatLak(row.outstanding)}`,
-          toneClass: 'text-muted',
+          toneClass: 'text-muted-foreground',
         },
         legs: receiptLegs,
         blockers,
@@ -492,27 +511,24 @@ export default function PaymentApprovalsPage() {
         title={activeTab === 'QUEUE' ? 'ລາຍການລໍຖ້າ Approve' : 'ປະຫວັດ Approve'}
         subtitle="Buyback, ປ່ຽນເປັນເງິນ ແລະ ສິນເຊື່ອ ທີ່ຜູ້ປະເມີນສ້າງໄວ້ (TOR §4.2)"
         actions={
-          <div className="seg" role="tablist" aria-label="ມຸມມອງການ Approve">
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn cursor-pointer"
-              aria-selected={activeTab === 'QUEUE'}
-              onClick={() => setActiveTab('QUEUE')}
-            >
-              ລໍຖ້າ Approve
-              {total > 0 && <span className="seg-count">{total}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn cursor-pointer"
-              aria-selected={activeTab === 'HISTORY'}
-              onClick={() => setActiveTab('HISTORY')}
-            >
-              ປະຫວັດ Approve
-            </button>
-          </div>
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as 'QUEUE' | 'HISTORY')}
+          >
+            <TabsList aria-label="ມຸມມອງການ Approve">
+              <TabsTrigger value="QUEUE" className="text-xs">
+                ລໍຖ້າ Approve
+                {total > 0 && (
+                  <span className="num tabular-nums inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">
+                    {total}
+                  </span>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="HISTORY" className="text-xs">
+                ປະຫວັດ Approve
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         }
       />
 
@@ -529,9 +545,12 @@ export default function PaymentApprovalsPage() {
           {credits.isError && <QueryErrorNotice error={credits.error} onRetry={() => void credits.refetch()} />}
 
           {!walletQuery.isPending && !walletQuery.isError && wallet && !wallet.shiftId && (
-            <div data-fade className="notice status-warning">
-              ຍັງບໍ່ໄດ້ເປີດກະ — ລາຍການທີ່ມີການຈ່າຍເງິນສົດຈະບໍ່ສາມາດ Approve ໄດ້ຈົນກວ່າຈະເປີດກະ ແລະ ເບີກເງິນເຂົ້າກະເປົ໋າເງິນສົດ (To Day)
-            </div>
+            <Alert data-fade variant="warning">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                ຍັງບໍ່ໄດ້ເປີດກະ — ລາຍການທີ່ມີການຈ່າຍເງິນສົດຈະບໍ່ສາມາດ Approve ໄດ້ຈົນກວ່າຈະເປີດກະ ແລະ ເບີກເງິນເຂົ້າກະເປົ໋າເງິນສົດ (To Day)
+              </AlertDescription>
+            </Alert>
           )}
 
           {walletBalances.length > 0 && (
@@ -556,45 +575,52 @@ export default function PaymentApprovalsPage() {
           )}
 
           {error && !approving && !rejectTarget && (
-            <div id="approvals-error" role="alert" className="notice status-danger">
-              {error}
-            </div>
+            <Alert id="approvals-error" variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
-          <div data-fade className="card">
-            <div className="card-header flex-wrap gap-3">
-              <div>
-                <h2 className="card-title">ລາຍການລໍຖ້າ Approve</h2>
-                <p className="text-xs text-muted">
+          <Card data-fade className="overflow-hidden rounded-xl">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-border py-4">
+              <div className="space-y-0.5">
+                <CardTitle>ລາຍການລໍຖ້າ Approve</CardTitle>
+                <CardDescription className="text-xs">
                   ລາຍການ Buyback, ປ່ຽນເປັນເງິນ ແລະ ສິນເຊື່ອ ທີ່ລໍຖ້າການກວດສອບ ແລະ ອະນຸມັດ
-                </p>
+                </CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {buybackRows.length > 0 && (
-                  <span className="badge recessed text-fg">Buyback {buybackRows.length}</span>
+                  <Badge variant="secondary" className="num tabular-nums">
+                    Buyback {buybackRows.length}
+                  </Badge>
                 )}
                 {exchangeRows.length > 0 && (
-                  <span className="badge recessed text-fg">ປ່ຽນເປັນເງິນ {exchangeRows.length}</span>
+                  <Badge variant="secondary" className="num tabular-nums">
+                    ປ່ຽນເປັນເງິນ {exchangeRows.length}
+                  </Badge>
                 )}
                 {creditRows.length > 0 && (
-                  <span className="badge recessed text-fg">ສິນເຊື່ອ {creditRows.length}</span>
+                  <Badge variant="secondary" className="num tabular-nums">
+                    ສິນເຊື່ອ {creditRows.length}
+                  </Badge>
                 )}
-                <span className="num text-muted">
+                <span className="num tabular-nums text-muted-foreground">
                   {isQueueFetching
                     ? 'ກຳລັງໂຫຼດ...'
                     : `${filteredItems.length.toLocaleString('en-US')} ລາຍການ`}
                 </span>
               </div>
-            </div>
+            </CardHeader>
 
             {/* Filter bar: ປະເພດ + ຄວາມພ້ອມ + ຄົ້ນຫາ */}
-            <div className="border-b border-line bg-recessed px-4 py-3.5 sm:px-5 space-y-2.5">
+            <div className="space-y-2.5 border-b border-border bg-secondary/50 px-4 py-3.5 sm:px-5">
               <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
                   <label className="flex items-center gap-2">
-                    <span className="filter-select-label">ປະເພດ</span>
+                    <span className="text-xs font-medium text-muted-foreground">ປະເພດ</span>
                     <select
-                      className="filter-date cursor-pointer"
+                      className={FILTER_SELECT_CLS}
                       aria-label="ກັ່ນຕອງຕາມປະເພດ"
                       value={typeFilter}
                       onChange={(e) => {
@@ -610,9 +636,9 @@ export default function PaymentApprovalsPage() {
                   </label>
 
                   <label className="flex items-center gap-2">
-                    <span className="filter-select-label">ສະຖານະ</span>
+                    <span className="text-xs font-medium text-muted-foreground">ສະຖານະ</span>
                     <select
-                      className="filter-date cursor-pointer"
+                      className={FILTER_SELECT_CLS}
                       aria-label="ກັ່ນຕອງຕາມຄວາມພ້ອມ Approve"
                       value={readinessFilter}
                       onChange={(e) => {
@@ -629,24 +655,13 @@ export default function PaymentApprovalsPage() {
 
                 <div className="flex w-full items-center gap-2 xl:w-auto xl:min-w-[300px] xl:max-w-[380px]">
                   <div className="relative flex-1">
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--gold-icon)]"
                       aria-hidden="true"
-                    >
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
+                    />
+                    <Input
                       type="search"
-                      className="filter-date w-full pl-9 pr-3"
+                      className="h-9 w-full pl-9 pr-3 text-xs"
                       placeholder="ຄົ້ນຫາ ລະຫັດ / ເບີໂທ / ລາຍການ / ຜູ້ສ້າງ..."
                       aria-label="ຄົ້ນຫາລາຍການລໍຖ້າ Approve"
                       value={searchTerm}
@@ -657,35 +672,38 @@ export default function PaymentApprovalsPage() {
                     />
                   </div>
                   {hasFilters && (
-                    <button
+                    <Button
                       type="button"
-                      className="filter-clear cursor-pointer text-xs shrink-0"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 shrink-0 text-xs text-primary"
                       onClick={clearFilters}
                     >
+                      <X className="h-3.5 w-3.5" />
                       ລ້າງ
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
             </div>
 
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການລໍຖ້າ Approve">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ລະຫັດລາຍການ</th>
-                    <th>ປະເພດ</th>
-                    <th>ວັນທີສ້າງ</th>
-                    <th>ເບີໂທ</th>
-                    <th>ລາຍລະອຽດ</th>
-                    <th className="text-right">ມູນຄ່າ (LAK)</th>
-                    <th>ຊ່ອງທາງ</th>
-                    <th>ຜູ້ສ້າງ</th>
-                    <th>ສະຖານະ</th>
-                    <th className="text-right">ຈັດການ</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div tabIndex={0} role="region" aria-label="ລາຍການລໍຖ້າ Approve">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>ລະຫັດລາຍການ</TableHead>
+                    <TableHead>ປະເພດ</TableHead>
+                    <TableHead>ວັນທີສ້າງ</TableHead>
+                    <TableHead>ເບີໂທ</TableHead>
+                    <TableHead>ລາຍລະອຽດ</TableHead>
+                    <TableHead className="text-right">ມູນຄ່າ (LAK)</TableHead>
+                    <TableHead>ຊ່ອງທາງ</TableHead>
+                    <TableHead>ຜູ້ສ້າງ</TableHead>
+                    <TableHead>ສະຖານະ</TableHead>
+                    <TableHead className="text-right">ຈັດການ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   <TableStateRow
                     colSpan={10}
                     isLoading={isQueueLoading}
@@ -699,88 +717,80 @@ export default function PaymentApprovalsPage() {
                   {pager.pageItems.map((item) => {
                     const isBlocked = item.blockers.length > 0;
                     return (
-                      <tr key={item.key}>
-                        <td>
-                          <div className="font-mono text-xs font-medium text-fg-strong">{item.code}</div>
+                      <TableRow key={item.key}>
+                        <TableCell>
+                          <div className="font-mono text-xs font-medium text-foreground">{item.code}</div>
                           {(item.subBadges.length > 0 || item.lineCount > 1) && (
-                            <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] text-muted">
+                            <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] text-muted-foreground">
                               {item.subBadges.map((label, idx) => (
-                                <span key={idx}>
-                                  {idx > 0 ? `· ${label}` : label}
-                                </span>
+                                <span key={idx}>{idx > 0 ? `· ${label}` : label}</span>
                               ))}
                               {item.lineCount > 1 && (
                                 <span>
-                                  {item.subBadges.length > 0 ? `· ${item.lineCount} ແຖວ` : `${item.lineCount} ແຖວ`}
+                                  {item.subBadges.length > 0
+                                    ? `· ${item.lineCount} ແຖວ`
+                                    : `${item.lineCount} ແຖວ`}
                                 </span>
                               )}
                             </div>
                           )}
-                        </td>
-                        <td>
-                          <span className="badge recessed text-fg">
-                            {MODULE_LABEL[item.type]}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap text-muted">{formatDateTime(item.createdAt)}</td>
-                        <td className="num">{item.customerPhone}</td>
-                        <td className="max-w-[260px] truncate" title={item.detailSummary}>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{MODULE_LABEL[item.type]}</Badge>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-muted-foreground">
+                          {formatDateTime(item.createdAt)}
+                        </TableCell>
+                        <TableCell className="num tabular-nums">{item.customerPhone}</TableCell>
+                        <TableCell className="max-w-[260px] truncate" title={item.detailSummary}>
                           {item.detailSummary}
-                        </td>
-                        <td className="num text-right">
-                          <div className="font-medium text-fg-strong">{formatLak(item.amountLak)}</div>
+                        </TableCell>
+                        <TableCell className="num tabular-nums text-right">
+                          <div className="font-medium text-foreground">{formatLak(item.amountLak)}</div>
                           {item.amountSub && (
                             <div className={`text-[11px] ${item.amountSub.toneClass}`}>
                               {item.amountSub.text}
                             </div>
                           )}
-                        </td>
+                        </TableCell>
                         <PaymentLegsCell legs={item.legs} />
-                        <td className="text-muted">{item.createdBy || '—'}</td>
-                        <td>
+                        <TableCell className="text-muted-foreground">{item.createdBy || '—'}</TableCell>
+                        <TableCell>
                           {balancesPending ? (
-                            <span className="badge recessed text-muted">ກຳລັງກວດສອບ...</span>
+                            <Badge variant="secondary" className="text-muted-foreground">
+                              ກຳລັງກວດສອບ...
+                            </Badge>
                           ) : isBlocked ? (
-                            <span
-                              className="status-danger cursor-help"
+                            <Badge
+                              variant="destructive"
+                              className="cursor-help"
                               title={item.blockers.join('\n')}
                             >
                               ຍອດເງິນບໍ່ພໍ
-                            </span>
+                            </Badge>
                           ) : (
-                            <span className="status-success">ພ້ອມ Approve</span>
+                            <Badge variant="success">ພ້ອມ Approve</Badge>
                           )}
-                        </td>
-                        <td className="text-right">
+                        </TableCell>
+                        <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3"
+                              variant="ghost"
+                              size="sm"
                               aria-label={`ເບິ່ງ ${item.code}`}
                               onClick={() => {
                                 setError(null);
                                 setViewing(item.target);
                               }}
                             >
-                              <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                aria-hidden="true"
-                              >
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                <circle cx="12" cy="12" r="3" />
-                              </svg>
+                              <Eye className="h-3.5 w-3.5" />
                               ເບິ່ງ
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="btn-primary cursor-pointer"
+                              variant="default"
+                              size="sm"
                               aria-describedby={error ? 'approvals-error' : undefined}
                               title={isBlocked ? item.blockers.join(' · ') : undefined}
                               onClick={() => {
@@ -791,10 +801,11 @@ export default function PaymentApprovalsPage() {
                               disabled={review.isPending || balancesPending || isBlocked}
                             >
                               Approve
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="btn-danger cursor-pointer"
+                              variant="destructive"
+                              size="sm"
                               aria-describedby={error ? 'approvals-error' : undefined}
                               onClick={() => {
                                 setError(null);
@@ -804,14 +815,14 @@ export default function PaymentApprovalsPage() {
                               disabled={review.isPending}
                             >
                               Reject
-                            </button>
+                            </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             <Pagination
@@ -824,7 +835,7 @@ export default function PaymentApprovalsPage() {
               setPage={pager.setPage}
               setPageSize={pager.setPageSize}
             />
-          </div>
+          </Card>
 
           {/* Read-only Detail Modal */}
           <Dialog
@@ -835,14 +846,14 @@ export default function PaymentApprovalsPage() {
             size="xl"
             footer={
               viewing && (
-                <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-                  <button type="button" className="btn-secondary cursor-pointer" onClick={() => setViewing(null)}>
+                <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                  <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
                     ປິດ
-                  </button>
+                  </Button>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
-                      className="btn-danger cursor-pointer"
+                      variant="destructive"
                       onClick={() => {
                         const t = viewing;
                         setViewing(null);
@@ -852,10 +863,10 @@ export default function PaymentApprovalsPage() {
                       }}
                     >
                       Reject
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="btn-primary cursor-pointer"
+                      variant="default"
                       disabled={review.isPending || balancesPending || viewingBlockers.length > 0}
                       onClick={() => {
                         const t = viewing;
@@ -865,7 +876,7 @@ export default function PaymentApprovalsPage() {
                       }}
                     >
                       Approve
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )
@@ -874,11 +885,14 @@ export default function PaymentApprovalsPage() {
             {viewing && (
               <div className="space-y-4">
                 {viewingBlockers.length > 0 && (
-                  <div role="alert" className="notice status-danger text-xs space-y-1">
-                    {viewingBlockers.map((msg, idx) => (
-                      <div key={idx}>{msg}</div>
-                    ))}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="space-y-1 text-xs">
+                      {viewingBlockers.map((msg, idx) => (
+                        <div key={idx}>{msg}</div>
+                      ))}
+                    </AlertDescription>
+                  </Alert>
                 )}
                 <PaymentApprovalDetail source={toDetailSource(viewing)} />
               </div>
@@ -894,17 +908,17 @@ export default function PaymentApprovalsPage() {
             size="xl"
             footer={
               <div className="flex justify-end gap-2">
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary cursor-pointer"
+                  variant="secondary"
                   disabled={review.isPending}
                   onClick={closeApproveModal}
                 >
                   ຍົກເລີກ
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="btn-primary cursor-pointer"
+                  variant="default"
                   disabled={review.isPending || balancesPending || approvingBlockers.length > 0}
                   onClick={() =>
                     approving &&
@@ -917,7 +931,7 @@ export default function PaymentApprovalsPage() {
                   }
                 >
                   {review.isPending ? 'ກຳລັງດຳເນີນການ...' : 'Confirm'}
-                </button>
+                </Button>
               </div>
             }
           >
@@ -925,24 +939,31 @@ export default function PaymentApprovalsPage() {
               <div className="space-y-4 text-sm">
                 <p>
                   ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການ Approve ລາຍການ{' '}
-                  <b className="font-mono text-fg">{approving.row.code}</b>?
+                  <b className="font-mono text-foreground">{approving.row.code}</b>?
                 </p>
                 {approving.path === 'buyback' && (
-                  <div className="notice recessed text-xs">
-                    ການ Approve ຈະຕັດເງິນອອກຈາກກະເປົ໋າ/ທະນາຄານທັນທີ ແລະ ສົ່ງຄຳເກົ່າເຂົ້າໜ້າ “ຄຳເກົ່າທັງໝົດ” ເພື່ອລໍຖ້າມອບເຂົ້າສາງ.
-                  </div>
+                  <Alert variant="default" className="bg-secondary/60">
+                    <Info className="h-4 w-4" />
+                    <AlertDescription className="text-xs">
+                      ການ Approve ຈະຕັດເງິນອອກຈາກກະເປົ໋າ/ທະນາຄານທັນທີ ແລະ ສົ່ງຄຳເກົ່າເຂົ້າໜ້າ “ຄຳເກົ່າທັງໝົດ” ເພື່ອລໍຖ້າມອບເຂົ້າສາງ.
+                    </AlertDescription>
+                  </Alert>
                 )}
                 {approvingBlockers.length > 0 && (
-                  <div role="alert" className="notice status-danger text-xs space-y-1">
-                    {approvingBlockers.map((msg, idx) => (
-                      <div key={idx}>{msg}</div>
-                    ))}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="space-y-1 text-xs">
+                      {approvingBlockers.map((msg, idx) => (
+                        <div key={idx}>{msg}</div>
+                      ))}
+                    </AlertDescription>
+                  </Alert>
                 )}
                 {error && (
-                  <div role="alert" className="notice status-danger text-xs">
-                    {error}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="text-xs">{error}</AlertDescription>
+                  </Alert>
                 )}
                 <PaymentApprovalDetail source={toDetailSource(approving)} />
               </div>
@@ -958,17 +979,17 @@ export default function PaymentApprovalsPage() {
             size="xl"
             footer={
               <div className="flex justify-end gap-2">
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary cursor-pointer"
+                  variant="secondary"
                   disabled={review.isPending}
                   onClick={closeRejectModal}
                 >
                   ຍົກເລີກ
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="btn-danger cursor-pointer"
+                  variant="destructive"
                   disabled={review.isPending}
                   onClick={() =>
                     rejectTarget &&
@@ -981,7 +1002,7 @@ export default function PaymentApprovalsPage() {
                   }
                 >
                   {review.isPending ? 'ກຳລັງດຳເນີນການ...' : 'ຢືນຢັນ Reject'}
-                </button>
+                </Button>
               </div>
             }
           >
@@ -989,15 +1010,15 @@ export default function PaymentApprovalsPage() {
               <div className="space-y-4 text-sm">
                 <p>
                   ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການ Reject ລາຍການ{' '}
-                  <b className="font-mono text-fg">{rejectTarget.row.code}</b>?
+                  <b className="font-mono text-foreground">{rejectTarget.row.code}</b>?
                 </p>
                 <div className="space-y-1.5">
-                  <label htmlFor="reject-reason-input" className="block text-xs font-medium text-fg">
+                  <Label htmlFor="reject-reason-input" className="text-xs">
                     ເຫດຜົນການ Reject
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="reject-reason-input"
-                    className="input w-full"
+                    className="w-full"
                     placeholder="ລະບຸເຫດຜົນ (ຖ້າມີ)..."
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -1005,9 +1026,10 @@ export default function PaymentApprovalsPage() {
                   />
                 </div>
                 {error && (
-                  <div role="alert" className="notice status-danger text-xs">
-                    {error}
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="text-xs">{error}</AlertDescription>
+                  </Alert>
                 )}
                 <PaymentApprovalDetail source={toDetailSource(rejectTarget)} />
               </div>

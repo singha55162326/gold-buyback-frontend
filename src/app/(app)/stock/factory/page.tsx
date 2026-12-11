@@ -18,6 +18,17 @@ import { NumberInput } from '@/components/number-input';
 import { statusClass } from '@/lib/status';
 import { isPositive, clean } from '@/lib/validate';
 import { dec } from '@kpv/domain';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Tracking {
   id: string;
@@ -154,16 +165,16 @@ export default function FactoryTrackingPage() {
         subtitle="ລາຍການທີ່ Approve ແລ້ວ ລໍຖ້າ FACTORY ປະເມີນນ້ຳໜັກ (TOR §7.3)"
       />
 
-      <div data-fade className="notice status-warning">
+      <Alert data-fade variant="warning">
         ລະບົບຍັງບໍ່ຕັດຍອດຈົນກວ່າຈະປ້ອນນ້ຳໜັກທີ່ FACTORY ປະເມີນ.
         ເມື່ອບັນທຶກແລ້ວ ສະຖານະຈະເປັນ Completed ແລະ ຕັດຍອດ Stock (OLD) ພ້ອມບັນທຶກ AP-AR (GOLD).
-      </div>
+      </Alert>
 
       {error && (
-        <div id="factory-error" role="alert" className="notice status-danger">{error}</div>
+        <Alert id="factory-error" variant="destructive">{error}</Alert>
       )}
 
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap">
           <h2 className="card-title">ລາຍການຕິດຕາມ</h2>
           <div className="flex flex-wrap items-center gap-3">
@@ -200,9 +211,9 @@ export default function FactoryTrackingPage() {
               ທຸກລາຍການທີ່ຍັງລໍຖ້າ FACTORY ປະເມີນ — ບໍ່ຈຳກັດວັນທີ
             </span>
             <div className="filter-tail">
-              <button type="button" className="filter-clear" onClick={refetchRows}>
+              <Button type="button" variant="ghost" size="sm" className="text-xs text-primary hover:text-primary" onClick={refetchRows}>
                 ໂຫຼດຄືນ
-              </button>
+              </Button>
               <span className="filter-note">
                 {queueRows.length.toLocaleString('en-US')} ລາຍການ
               </span>
@@ -212,25 +223,25 @@ export default function FactoryTrackingPage() {
           <DateRangeFilter history={history} />
         )}
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການຕິດຕາມ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດລາຍການ</th>
-                <th>ວັນທີ</th>
-                <th>ແຫຼ່ງສົ່ງອອກ</th>
-                <th>ປະເພດຄຳ</th>
-                <th>ແປງສະພາບ</th>
-                <th className="text-right">ຄຳເກົ່າອອກ (g) ລວມ</th>
-                <th className="text-right">ນ້ຳໜັກ (g) FACTORY ປະເມີນ</th>
-                <th className="text-right">ຕົ້ນທຶນຄຳ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th>ຜູ້ແກ້ໄຂ</th>
-                <th>ສະຖານະ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍການຕິດຕາມ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດລາຍການ</TableHead>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ແຫຼ່ງສົ່ງອອກ</TableHead>
+                <TableHead>ປະເພດຄຳ</TableHead>
+                <TableHead>ແປງສະພາບ</TableHead>
+                <TableHead className="text-right">ຄຳເກົ່າອອກ (g) ລວມ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g) FACTORY ປະເມີນ</TableHead>
+                <TableHead className="text-right">ຕົ້ນທຶນຄຳ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={12}
                 isError={rowsFailed}
@@ -248,19 +259,19 @@ export default function FactoryTrackingPage() {
                 const createdTime = formatDateTime(row.createdAt).split(' ')[1];
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs">{row.movement.code}</td>
-                    <td className="num whitespace-nowrap">
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs">{row.movement.code}</TableCell>
+                    <TableCell className="num whitespace-nowrap">
                       <span>{formatDate(row.createdAt)}</span>
                       {createdTime && (
-                        <span className="ml-1.5 text-xs text-muted">{createdTime}</span>
+                        <span className="ml-1.5 text-xs text-muted-foreground">{createdTime}</span>
                       )}
-                    </td>
-                    <td>{row.partner.nameLo}</td>
-                    <td>{row.goldTypesLo || '—'}</td>
-                    <td className="text-muted">{row.movement.transformType ?? '—'}</td>
-                    <td className="num text-right">{formatWeight(row.goldOutG)}</td>
-                    <td className="num text-right">
+                    </TableCell>
+                    <TableCell>{row.partner.nameLo}</TableCell>
+                    <TableCell>{row.goldTypesLo || '—'}</TableCell>
+                    <TableCell className="text-muted-foreground">{row.movement.transformType ?? '—'}</TableCell>
+                    <TableCell className="num text-right font-medium text-[var(--gold-text)]">{formatWeight(row.goldOutG)}</TableCell>
+                    <TableCell className="num text-right">
                       {isEditing ? (
                         <div className="flex flex-col items-end">
                           <NumberInput
@@ -283,11 +294,11 @@ export default function FactoryTrackingPage() {
                             }}
                             autoFocus
                           />
-                          <span className="text-[11px] text-muted whitespace-nowrap mt-0.5">
+                          <span className="mt-0.5 whitespace-nowrap text-[11px] text-muted-foreground">
                             ສູງສຸດ: {formatWeight(row.goldOutG)} g
                           </span>
                           {isOverMax && (
-                            <span className="text-[11px] text-danger whitespace-nowrap">
+                            <span className="whitespace-nowrap text-[11px] text-danger">
                               ເກີນຄຳເກົ່າອອກລວມ
                             </span>
                           )}
@@ -295,40 +306,45 @@ export default function FactoryTrackingPage() {
                       ) : (
                         formatWeight(row.factoryAssessedG)
                       )}
-                    </td>
-                    <td className="num text-right">{formatLak(row.cost)}</td>
-                    <td className="text-muted">{row.createdBy}</td>
-                    <td className="text-muted">{row.updatedBy}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell className="num text-right">{formatLak(row.cost)}</TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                    <TableCell className="text-muted-foreground">{row.updatedBy}</TableCell>
+                    <TableCell>
                       <span className={statusClass(row.status, { AWAITING_ASSESSMENT: 'status-warning' })}>
                         {row.status === 'COMPLETED' ? 'Completed' : 'ລໍຖ້າ FACTORY ປະເມີນ'}
                       </span>
-                    </td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       {isEditing ? (
-                        <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                          <button
-                            className="btn-primary"
+                        <div className="flex flex-nowrap justify-end gap-1.5 whitespace-nowrap">
+                          <Button
+                            type="button"
+                            size="sm"
                             onClick={() => handleSave(row)}
                             disabled={save.isPending || !canSave}
                           >
                             ບັນທຶກ
-                          </button>
-                          <button
-                            className="btn-secondary"
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
                             onClick={() => {
                               setEditing(null);
                               setError(null);
                             }}
                           >
                             ຍົກເລີກ
-                          </button>
+                          </Button>
                         </div>
                       ) : locked ? (
-                        <span className="text-xs text-muted">ສະເພາະ Admin</span>
+                        <span className="text-xs text-muted-foreground">ສະເພາະ Admin</span>
                       ) : (
-                        <button
-                          className="btn-ghost"
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
                           aria-label={`${row.status === 'COMPLETED' ? 'ແກ້ໄຂ' : 'ອັບເດດ'} ${row.movement.code}`}
                           onClick={() => {
                             setEditing(row.id);
@@ -337,17 +353,17 @@ export default function FactoryTrackingPage() {
                           }}
                         >
                           {row.status === 'COMPLETED' ? 'ແກ້ໄຂ' : 'ອັບເດດ'}
-                        </button>
+                        </Button>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }

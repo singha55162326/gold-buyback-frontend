@@ -8,6 +8,20 @@ import { api, ApiError } from '@/lib/api';
 import { PageHead } from '@/components/page-head';
 import { TableStateRow } from '@/components/query-state';
 import { RowActions } from '@/components/row-actions';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Employee {
   id: string;
@@ -127,15 +141,14 @@ export default function EmployeesPage() {
         subtitle="ລາຍຊື່ພະນັກງານຮັບ Order ແລະ ຮັບຝາກສິນຄ້າ — ສະແດງໃນ dropdown ເລືອກພະນັກງານຮັບ (TOR §3.7)"
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label className="label" htmlFor="emp-fullName">
-              ຊື່ ແລະ ນາມສະກຸນ <span className="text-danger">*</span>
-            </label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="emp-fullName">
+              ຊື່ ແລະ ນາມສະກຸນ <span className="text-destructive">*</span>
+            </Label>
+            <Input
               id="emp-fullName"
-              className="input"
               aria-describedby={error ? 'employee-error' : undefined}
               placeholder="ນາງ ສຸດາ ພົມມະວົງ"
               value={fullName}
@@ -143,11 +156,10 @@ export default function EmployeesPage() {
             />
           </div>
 
-          <div>
-            <label className="label" htmlFor="emp-position">ຕຳແໜ່ງ / ພະແນກ</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="emp-position">ຕຳແໜ່ງ / ພະແນກ</Label>
+            <Input
               id="emp-position"
-              className="input"
               placeholder="ພະນັກງານໜ້າຮ້ານ"
               value={position}
               onChange={(e) => setPosition(e.target.value)}
@@ -155,36 +167,37 @@ export default function EmployeesPage() {
           </div>
 
           <div className="flex items-end">
-            <button
+            <Button
               type="button"
-              className="btn-primary w-full"
+              variant="default"
+              className="w-full"
               disabled={!canCreate || create.isPending}
               onClick={() => create.mutate()}
             >
               {create.isPending ? 'ກຳລັງບັນທຶກ...' : '+ ເພີ່ມພະນັກງານ'}
-            </button>
+            </Button>
           </div>
         </div>
 
         {error && (
-          <div id="employee-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="employee-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header flex-wrap gap-3">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="card-title">ລາຍຊື່ພະນັກງານ</h2>
-            <span className="badge recessed text-xs num">
+            <h2 className="text-sm font-semibold text-foreground">ລາຍຊື່ພະນັກງານ</h2>
+            <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
               ໃຊ້ງານ {activeCount} / {rows.length} ຄົນ
-            </span>
+            </Badge>
           </div>
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <input
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Input
               type="search"
-              className="filter-date w-full sm:w-64"
+              className="h-9 w-full text-xs sm:w-64"
               placeholder="ຄົ້ນຫາ ລະຫັດ / ຊື່ / ຕຳແໜ່ງ / ພະແນກ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -192,19 +205,19 @@ export default function EmployeesPage() {
           </div>
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍຊື່ພະນັກງານ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ</th>
-                <th>ຊື່ ແລະ ນາມສະກຸນ</th>
-                <th>ຕຳແໜ່ງ / ພະແນກ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍຊື່ພະນັກງານ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ລະຫັດ</TableHead>
+                <TableHead>ຊື່ ແລະ ນາມສະກຸນ</TableHead>
+                <TableHead>ຕຳແໜ່ງ / ພະແນກ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isLoading={isLoading}
@@ -219,12 +232,12 @@ export default function EmployeesPage() {
                 const canSaveEdit = Boolean(editFullName.trim());
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs text-muted">{row.code}</td>
-                    <td className="font-medium">
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                    <TableCell className="font-medium">
                       {isThisEditing ? (
-                        <input
-                          className="input h-8 min-w-[180px]"
+                        <Input
+                          className="h-8 min-w-[180px] text-xs"
                           value={editFullName}
                           aria-label={`ຊື່ພະນັກງານ — ${row.code}`}
                           onChange={(e) => setEditFullName(e.target.value)}
@@ -233,41 +246,39 @@ export default function EmployeesPage() {
                       ) : (
                         row.fullName
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
-                        <input
-                          className="input h-8 min-w-[160px]"
+                        <Input
+                          className="h-8 min-w-[160px] text-xs"
                           value={editPosition}
                           placeholder="ຕຳແໜ່ງ / ພະແນກ"
                           aria-label={`ຕຳແໜ່ງ / ພະແນກ — ${row.code}`}
                           onChange={(e) => setEditPosition(e.target.value)}
                         />
                       ) : (
-                        <span className={row.position ? 'text-fg' : 'text-muted'}>
+                        <span className={row.position ? 'text-foreground' : 'text-muted-foreground'}>
                           {row.position ?? '—'}
                         </span>
                       )}
-                    </td>
-                    <td>
-                      <span
-                        className={
-                          row.isActive ? 'status-success' : 'badge recessed text-muted'
-                        }
-                      >
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={row.isActive ? 'success' : 'secondary'}>
                         {row.isActive ? 'ໃຊ້ງານຢູ່' : 'ປິດການນຳໃຊ້'}
-                      </span>
-                    </td>
-                    <td className="text-muted text-xs">{row.createdBy}</td>
-                    <td className="text-right">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{row.createdBy}</TableCell>
+                    <TableCell className="text-right">
                       <div className="flex flex-nowrap items-center justify-end gap-1.5 whitespace-nowrap">
                         {!isThisEditing && confirming !== row.id && (
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
+                            size="sm"
                             className={
                               row.isActive
-                                ? 'btn-ghost text-xs text-muted hover:text-danger'
-                                : 'btn-ghost text-xs text-success'
+                                ? 'text-xs text-muted-foreground hover:text-destructive'
+                                : 'text-xs text-[var(--success)] hover:text-[var(--success)]'
                             }
                             disabled={update.isPending}
                             onClick={() =>
@@ -278,7 +289,7 @@ export default function EmployeesPage() {
                             }
                           >
                             {row.isActive ? 'ປິດໃຊ້' : 'ເປີດໃຊ້'}
-                          </button>
+                          </Button>
                         )}
                         <RowActions
                           id={row.id}
@@ -312,19 +323,19 @@ export default function EmployeesPage() {
                           onDelete={() => remove.mutate(row.id)}
                         />
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           ພະນັກງານທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນ dropdown ເລືອກ ພະນັກງານຮັບ ຂອງໜ້າ Order ແລະ ຝາກສິນຄ້າ.
           ຖ້າປິດໃຊ້ງານ ຈະເຊື່ອງຈາກ dropdown ແຕ່ຍັງຮັກສາປະຫວັດບິນເກົ່າໄວ້ຄົບຖ້ວນ.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

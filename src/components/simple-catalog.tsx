@@ -2,11 +2,18 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, Plus } from 'lucide-react';
+import { api, ApiError } from '@/lib/api';
+import { TableStateRow } from '@/components/query-state';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Pagination, usePagination } from './pagination';
 import { PageHead } from './page-head';
 import { useToast } from './toast';
-import { api, ApiError } from '@/lib/api';
-import { TableStateRow } from '@/components/query-state';
 
 export interface CatalogField {
   key: string;
@@ -24,13 +31,6 @@ export interface CatalogColumn {
   render?: (row: Record<string, unknown>) => string;
 }
 
-/**
- * The shape shared by every "add a row, list the rows" reference screen:
- * ລາຍການ Bank, ເພີ້ມລາຍການຮັບຈ່າຍ, ລາຍການ AP-AR (Cash), ປະເພດຄຳ, ລາຍການຄຳ.
- *
- * They differ only in their fields and columns, so they share one component
- * rather than five near-copies that would drift apart.
- */
 export function SimpleCatalog({
   titleLo,
   descriptionLo,
@@ -54,21 +54,8 @@ export function SimpleCatalog({
   fields: CatalogField[];
   columns: CatalogColumn[];
   addLabelLo: string;
-  /**
-   * Base path for PATCH/DELETE on a single row, when the module supports
-   * them. Defaults to createPath, which is how every current caller is set
-   * up; pass it explicitly when the two differ.
-   */
   editPath?: string;
-  /** Fields that may be edited in place. Defaults to every non-code field. */
   editableKeys?: string[];
-  /**
-   * ສະແດງຖັນ ຜູ້ບັນທຶກ ທ້າຍຕາຕະລາງ (ກ່ອນຖັນ ຈັດການ).
-   *
-   * ລູກຄ້າຂໍວ່າ ທຸກ Module ທີ່ມີການສ້າງລາຍການ ຕ້ອງເຫັນວ່າ User ໃດເປັນຄົນລົງ.
-   * ຖ້າເປີດ ຕ້ອງເອີ້ນ `listPath` ດ້ວຍ `?withActor=true` ເພື່ອໃຫ້ server
-   * ສົ່ງຊື່ມານຳ.
-   */
   showRecorder?: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -107,8 +94,6 @@ export function SimpleCatalog({
   });
 
   const rowPath = editPath ?? createPath;
-  // The code is issued by the server and may already be printed on a
-  // receipt, so it is the one field that never becomes editable.
   const editable = fields.filter(
     (f) => f.key !== 'code' && (!editableKeys || editableKeys.includes(f.key)),
   );
@@ -136,8 +121,6 @@ export function SimpleCatalog({
       void queryClient.invalidateQueries({ queryKey });
     },
     onError: (e) => {
-      // The in-use guard speaks Lao and names what is using the row, so it
-      // is worth showing in full rather than a generic failure.
       const detail = e instanceof ApiError ? e.message : 'ລຶບບໍ່ສຳເລັດ';
       setConfirming(null);
       toast.error('ລຶບບໍ່ໄດ້', detail);
@@ -155,68 +138,74 @@ export function SimpleCatalog({
       <PageHead
         title={titleLo}
         subtitle={descriptionLo}
-        actions={<span className="badge recessed text-gold">TOR {section}</span>}
+        actions={<Badge variant="gold">TOR {section}</Badge>}
       />
 
-      <div data-fade className="card p-5">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {fields.map((field) => (
-            <div key={field.key}>
-              <label className="label" htmlFor={field.key}>
-                {field.labelLo}
-                {field.optional && <span className="ml-1 text-xs text-muted">(ບໍ່ບັງຄັບ)</span>}
-              </label>
-              {field.options ? (
-                <select
-                  id={field.key}
-                  className="input"
-                  value={form[field.key] ?? ''}
-                  aria-describedby={error ? 'catalog-error' : undefined}
-                  onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
-                >
-                  <option value="">— ເລືອກ —</option>
-                  {field.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.labelLo}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={field.key}
-                  className="input"
-                  placeholder={field.placeholder}
-                  aria-describedby={error ? 'catalog-error' : undefined}
-                  value={form[field.key] ?? ''}
-                  onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-
-        {error && (
-          <div id="catalog-error" role="alert" className="notice status-danger mt-3">
-            {error}
+      <Card data-fade>
+        <CardContent className="p-5">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {fields.map((field) => (
+              <div key={field.key} className="space-y-1.5">
+                <Label htmlFor={field.key}>
+                  {field.labelLo}
+                  {field.optional && (
+                    <span className="ml-1 text-xs font-normal text-muted-foreground">
+                      (ບໍ່ບັງຄັບ)
+                    </span>
+                  )}
+                </Label>
+                {field.options ? (
+                  <select
+                    id={field.key}
+                    className="input"
+                    value={form[field.key] ?? ''}
+                    aria-describedby={error ? 'catalog-error' : undefined}
+                    onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
+                  >
+                    <option value="">— ເລືອກ —</option>
+                    {field.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.labelLo}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <Input
+                    id={field.key}
+                    placeholder={field.placeholder}
+                    aria-describedby={error ? 'catalog-error' : undefined}
+                    value={form[field.key] ?? ''}
+                    onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
+                  />
+                )}
+              </div>
+            ))}
           </div>
-        )}
 
-        <div className="mt-4">
-          <button
-            className="btn-primary"
-            disabled={!canSave || create.isPending}
-            onClick={() => create.mutate()}
-          >
-            {create.isPending ? 'ກຳລັງບັນທຶກ...' : addLabelLo}
-          </button>
-        </div>
-      </div>
+          {error && (
+            <Alert id="catalog-error" variant="destructive" className="mt-4">
+              <AlertCircle className="h-4 w-4" aria-hidden="true" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ລາຍການທັງໝົດ</h2>
-          <span className="num text-xs text-muted">{rows.length} ລາຍການ</span>
-        </div>
+          <div className="mt-4">
+            <Button
+              disabled={!canSave || create.isPending}
+              onClick={() => create.mutate()}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {create.isPending ? 'ກຳລັງບັນທຶກ...' : addLabelLo}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card data-fade className="overflow-hidden">
+        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border py-3.5">
+          <CardTitle className="text-sm font-semibold">ລາຍການທັງໝົດ</CardTitle>
+          <span className="num text-xs text-muted-foreground">{rows.length} ລາຍການ</span>
+        </CardHeader>
         <div className="table-wrap" tabIndex={0} role="region" aria-label={titleLo}>
           <table className="table">
             <thead>
@@ -265,8 +254,7 @@ export function SimpleCatalog({
                                 ))}
                               </select>
                             ) : (
-                              <input
-                                className="input"
+                              <Input
                                 value={editForm[col.key] ?? ''}
                                 aria-label={field.labelLo}
                                 onChange={(e) =>
@@ -284,46 +272,53 @@ export function SimpleCatalog({
                       );
                     })}
                     {showRecorder && (
-                      <td className="text-muted">{String(row.createdBy ?? '—')}</td>
+                      <td className="text-muted-foreground">{String(row.createdBy ?? '—')}</td>
                     )}
                     <td className="text-right">
                       {isEditing ? (
-                        <div className="flex justify-end gap-2">
-                          <button
-                            className="btn-ghost"
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            size="sm"
                             disabled={busy}
                             onClick={() => update.mutate({ id, body: editForm })}
                           >
                             ບັນທຶກ
-                          </button>
-                          <button
-                            className="btn-secondary"
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
                             onClick={() => {
                               setEditing(null);
                               setEditForm({});
                             }}
                           >
                             ຍົກເລີກ
-                          </button>
+                          </Button>
                         </div>
                       ) : confirming === id ? (
-                        <div className="flex justify-end gap-2">
-                          <button
-                            className="btn-danger"
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="destructive"
                             disabled={busy}
                             onClick={() => remove.mutate(id)}
                           >
                             ຢືນຢັນລຶບ
-                          </button>
-                          <button className="btn-secondary" onClick={() => setConfirming(null)}>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setConfirming(null)}
+                          >
                             ຍົກເລີກ
-                          </button>
+                          </Button>
                         </div>
                       ) : (
-                        <div className="flex justify-end gap-3">
+                        <div className="flex justify-end gap-1">
                           {editable.length > 0 && (
-                            <button
-                              className="btn-ghost"
+                            <Button
+                              size="sm"
+                              variant="ghost"
                               onClick={() => {
                                 setConfirming(null);
                                 setEditing(id);
@@ -335,17 +330,19 @@ export function SimpleCatalog({
                               }}
                             >
                               ແກ້ໄຂ
-                            </button>
+                            </Button>
                           )}
-                          <button
-                            className="btn-ghost text-danger"
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                             onClick={() => {
                               setEditing(null);
                               setConfirming(id);
                             }}
                           >
                             ລຶບ
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </td>
@@ -356,7 +353,7 @@ export function SimpleCatalog({
           </table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }

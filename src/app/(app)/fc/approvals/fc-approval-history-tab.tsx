@@ -15,6 +15,17 @@ import {
 import { Dialog } from '@/components/dialog';
 import { DEFAULT_PAGE_SIZE, Pagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type FcApprovalModule = 'CASH_REQUEST' | 'SHIFT_CLOSE';
 type TypeFilter = '' | FcApprovalModule;
@@ -174,20 +185,20 @@ export function FcApprovalHistoryTab() {
 
   return (
     <>
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap">
           <div>
             <h2 className="card-title">ປະຫວັດ Approve (FC)</h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-foreground">
               ລາຍການເບີກ/ມອບເງິນ ແລະ ການປິດກະ ທີ່ຜ່ານການ Approve ຫຼື Reject ແລ້ວ
             </p>
           </div>
-          <span className="num text-xs text-muted">
+          <Badge variant="secondary" className="num text-xs">
             {historyQuery.isFetching ? 'ກຳລັງໂຫຼດ...' : `${total.toLocaleString('en-US')} ລາຍການ`}
-          </span>
+          </Badge>
         </div>
 
-        <div className="border-b border-line bg-recessed px-4 py-3.5 sm:px-5 space-y-2.5">
+        <div className="space-y-2.5 border-b border-border bg-secondary/50 px-4 py-3.5 sm:px-5">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
               {allowDates ? (
@@ -210,25 +221,27 @@ export function FcApprovalHistoryTab() {
                     onChange={(e) => setDraftTo(e.target.value)}
                     aria-label="ຫາວັນທີ"
                   />
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary h-[38px] px-3.5 py-0 text-xs font-semibold"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 px-3.5 text-xs font-semibold"
                     onClick={applyDates}
                     disabled={!dirty || !isValidRange(draftFrom, draftTo) || historyQuery.isFetching}
                   >
                     ຄົ້ນຫາ
-                  </button>
+                  </Button>
                   {!isToday && (
-                    <button type="button" className="filter-clear text-xs" onClick={resetDates}>
+                    <Button type="button" variant="ghost" size="sm" className="text-xs text-primary hover:text-primary" onClick={resetDates}>
                       ລ້າງວັນທີ
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
                 <span className="filter-select-label">ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້</span>
               )}
 
-              <span className="hidden sm:inline-block h-6 w-px bg-line" aria-hidden="true" />
+              <span className="hidden h-6 w-px bg-border sm:inline-block" aria-hidden="true" />
 
               <label className="flex items-center gap-2">
                 <span className="filter-select-label">ປະເພດ</span>
@@ -279,7 +292,7 @@ export function FcApprovalHistoryTab() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 >
                   <circle cx="11" cy="11" r="8" />
@@ -298,13 +311,15 @@ export function FcApprovalHistoryTab() {
                 />
               </div>
               {hasFilters && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear text-xs shrink-0"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-xs text-primary hover:text-primary"
                   onClick={clearFilters}
                 >
                   ລ້າງ
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -316,24 +331,24 @@ export function FcApprovalHistoryTab() {
           )}
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Approve FC">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ປະເພດ</th>
-                <th>ວັນທີ Approve/Reject</th>
-                <th>ວັນທີຮ້ອງຂໍ / ປິດກະ</th>
-                <th>ຜູ້ຮ້ອງຂໍ / ຜູ້ໃຊ້</th>
-                <th className="text-right">LAK</th>
-                <th className="text-right">THB</th>
-                <th className="text-right">USD</th>
-                <th>ໝາຍເຫດ</th>
-                <th>ຜູ້ Approve/Reject</th>
-                <th>ສະຖານະ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Approve FC">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ວັນທີ Approve/Reject</TableHead>
+                <TableHead>ວັນທີຮ້ອງຂໍ / ປິດກະ</TableHead>
+                <TableHead>ຜູ້ຮ້ອງຂໍ / ຜູ້ໃຊ້</TableHead>
+                <TableHead className="text-right">LAK</TableHead>
+                <TableHead className="text-right">THB</TableHead>
+                <TableHead className="text-right">USD</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead>ຜູ້ Approve/Reject</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={11}
                 isLoading={historyQuery.isLoading}
@@ -352,32 +367,32 @@ export function FcApprovalHistoryTab() {
                 const thbNum = Number(item.thbAmount);
                 const usdNum = Number(item.usdAmount);
                 return (
-                  <tr key={`${item.type}:${item.id}`}>
-                    <td>
-                      <span className="badge recessed text-fg">{typeLabelFor(item)}</span>
-                    </td>
-                    <td>{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</td>
-                    <td className="text-muted">{formatDateTime(item.createdAt)}</td>
-                    <td>
-                      <div className="font-medium text-fg">{item.requesterName}</div>
-                      <div className="text-xs text-muted">
+                  <TableRow key={`${item.type}:${item.id}`}>
+                    <TableCell>
+                      <Badge variant="secondary">{typeLabelFor(item)}</Badge>
+                    </TableCell>
+                    <TableCell className="num">{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</TableCell>
+                    <TableCell className="num text-muted-foreground">{formatDateTime(item.createdAt)}</TableCell>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{item.requesterName}</div>
+                      <div className="text-xs text-muted-foreground">
                         {ROLE_LABEL[item.requesterRole] ?? item.requesterRole}
                       </div>
-                    </td>
-                    <td className={`num text-right ${lakNum > 0 ? 'font-medium text-fg' : 'text-muted'}`}>
+                    </TableCell>
+                    <TableCell className={`num text-right ${lakNum > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
                       {formatByCurrency(item.lakAmount, 'LAK')}
-                    </td>
-                    <td className={`num text-right ${thbNum > 0 ? 'font-medium text-fg' : 'text-muted'}`}>
+                    </TableCell>
+                    <TableCell className={`num text-right ${thbNum > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
                       {formatByCurrency(item.thbAmount, 'THB')}
-                    </td>
-                    <td className={`num text-right ${usdNum > 0 ? 'font-medium text-fg' : 'text-muted'}`}>
+                    </TableCell>
+                    <TableCell className={`num text-right ${usdNum > 0 ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
                       {formatByCurrency(item.usdAmount, 'USD')}
-                    </td>
-                    <td className="max-w-[200px] truncate text-xs text-muted" title={item.note ?? ''}>
+                    </TableCell>
+                    <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground" title={item.note ?? ''}>
                       {item.note ?? '—'}
-                    </td>
-                    <td>{item.updatedBy}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{item.updatedBy}</TableCell>
+                    <TableCell>
                       <div className="flex flex-col items-start gap-1">
                         <span className={statusBadgeClass(item.status)}>
                           {statusLabelFor(item.type, item.status)}
@@ -391,22 +406,23 @@ export function FcApprovalHistoryTab() {
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="text-right">
-                      <button
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
                         type="button"
-                        className="btn-ghost"
+                        variant="ghost"
+                        size="sm"
                         aria-label={`ເບິ່ງ ${item.requesterName}`}
                         onClick={() => setViewing(item)}
                       >
                         ເບິ່ງ
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         <Pagination
@@ -422,7 +438,7 @@ export function FcApprovalHistoryTab() {
             setPage(1);
           }}
         />
-      </div>
+      </Card>
 
       <Dialog
         open={Boolean(viewing)}
@@ -430,9 +446,9 @@ export function FcApprovalHistoryTab() {
         title={`ລາຍລະອຽດ ${viewing ? typeLabelFor(viewing) : ''}`}
         subtitle={viewing?.requesterName}
         footer={
-          <button type="button" className="btn-secondary" onClick={() => setViewing(null)}>
+          <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
             ປິດ
-          </button>
+          </Button>
         }
       >
         {viewing && (

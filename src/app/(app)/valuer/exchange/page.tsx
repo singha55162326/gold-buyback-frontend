@@ -6,9 +6,36 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, getStoredUser } from '@/lib/api';
 import { formatLak, formatWeight, formatDateTime, formatByCurrency } from '@/lib/format';
 import { NumberInput } from '@/components/number-input';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  Coins,
+  CreditCard,
+  Gem,
+  Package,
+  Plus,
+  X,
+} from 'lucide-react';
 import { PageHead } from '@/components/page-head';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
-import { statusClass } from '@/lib/status';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useHistoryRange } from '@/components/date-range';
 import {
   calcTotalLak,
@@ -177,6 +204,21 @@ const STATUS_LABEL: Record<ExchangeStatus, { lo: string }> = {
   COMPLETED: { lo: 'ສຳເລັດ' },
   CANCELLED: { lo: 'ຍົກເລີກ' },
 };
+
+function statusBadgeVariant(status: string): BadgeProps['variant'] {
+  switch (status) {
+    case 'PENDING':
+      return 'warning';
+    case 'APPROVED':
+      return 'gold';
+    case 'COMPLETED':
+      return 'success';
+    case 'REJECTED':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
+}
 
 const AUDIT_ACTION_LABEL: Record<string, string> = {
   CREATE: 'ສ້າງລາຍການ',
@@ -940,9 +982,10 @@ export default function ExchangePage() {
         title="ລາຍການປ່ຽນເປັນເງິນ"
         subtitle="Gold Exchange & Trade-in — ນ້ຳໜັກຕ້ອງສົມດຸນພໍດີຈຶ່ງບັນທຶກໄດ້ (TOR §5.2)"
         actions={
-          <button type="button" className="btn-primary" onClick={openCreateForm}>
-            + ສ້າງລາຍການປ່ຽນເປັນເງິນ
-          </button>
+          <Button type="button" onClick={openCreateForm}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            ສ້າງລາຍການປ່ຽນເປັນເງິນ
+          </Button>
         }
       />
       {goldTypesFailed && <QueryErrorNotice error={goldTypesError} onRetry={() => void refetchGoldTypes()} />}
@@ -952,7 +995,9 @@ export default function ExchangePage() {
       {banksFailed && <QueryErrorNotice error={banksError} onRetry={() => void refetchBanks()} />}
 
       {error && !showForm && (
-        <div id="exchange-error" role="alert" className="notice status-danger">{error}</div>
+        <Alert id="exchange-error" variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {/* ── Form Dialog (4-Step Full-Width Wizard) ── */}
@@ -973,34 +1018,36 @@ export default function ExchangePage() {
             </div>
 
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              <button type="button" className="btn-secondary cursor-pointer" onClick={resetForm}>
+              <Button type="button" variant="outline" onClick={resetForm}>
                 ຍົກເລີກ
-              </button>
+              </Button>
               {step > 1 && (
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary cursor-pointer"
+                  variant="outline"
                   onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
                 >
-                  ← ກັບຄືນ
-                </button>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  ກັບຄືນ
+                </Button>
               )}
               {step < 4 ? (
-                <button
+                <Button
                   type="button"
-                  className="btn-primary min-w-[150px] cursor-pointer"
+                  className="min-w-[150px]"
                   disabled={!canAdvanceStep}
                   onClick={() => {
                     if (!canAdvanceStep) return;
                     setStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s));
                   }}
                 >
-                  ຖັດໄປ →
-                </button>
+                  ຖັດໄປ
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
-                  className="btn-primary min-w-[190px] cursor-pointer"
+                  className="min-w-[190px]"
                   aria-describedby={error ? 'exchange-error-modal' : undefined}
                   disabled={!canSave || saveMutation.isPending}
                   onClick={() => {
@@ -1013,7 +1060,7 @@ export default function ExchangePage() {
                     : editingId
                       ? 'ບັນທຶກການແກ້ໄຂ'
                       : 'ບັນທຶກລາຍການ'}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -1021,7 +1068,7 @@ export default function ExchangePage() {
       >
         <div className="flex min-h-0 flex-1 flex-col">
           {/* ── Sticky Top: 4-Step Bar + Live Mini-Summary Strip ── */}
-          <div className="shrink-0 space-y-3 border-b border-line bg-recessed px-5 py-3.5 sm:px-6">
+          <div className="shrink-0 space-y-3 border-b border-border bg-secondary/60 px-5 py-3.5 sm:px-6">
             <nav aria-label="ຂັ້ນຕອນການປ່ຽນເປັນເງິນ">
               <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {(
@@ -1072,40 +1119,38 @@ export default function ExchangePage() {
                           !canVisit ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                         } ${
                           active
-                            ? 'border-[var(--border-active)] bg-[var(--gold-tint)]'
+                            ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                             : s.done
-                              ? 'border-[var(--success-border)] bg-[var(--success-bg)]/40 hover:border-[var(--border-hover)]'
-                              : 'border-line bg-surface hover:border-[var(--border-hover)]'
+                              ? 'border-[var(--success-border)] bg-[var(--success-bg)]/50 hover:border-[var(--border-hover)]'
+                              : 'border-border bg-card hover:border-[var(--border-hover)]'
                         }`}
                       >
                         <span
                           aria-hidden="true"
                           className={`num flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                             active
-                              ? 'bg-[var(--gold)] text-canvas'
+                              ? 'bg-primary text-primary-foreground'
                               : s.done
                                 ? 'border border-[var(--success-border)] bg-[var(--success-bg)] text-success'
-                                : 'border border-line bg-recessed text-muted'
+                                : 'border border-border bg-secondary text-muted-foreground'
                           }`}
                         >
                           {s.done && !active ? (
-                            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M20 6L9 17l-5-5" />
-                            </svg>
+                            <Check className="h-3.5 w-3.5" />
                           ) : (
                             s.num
                           )}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className={`truncate text-xs font-bold ${active ? 'text-gold' : 'text-fg-strong'}`}>
+                            <span className={`truncate text-xs font-bold ${active ? 'text-primary' : 'text-foreground'}`}>
                               {s.title}
                             </span>
                             {s.warn && !active && (
                               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[var(--gold)]" />
                             )}
                           </div>
-                          <div className="num truncate text-[11px] text-muted">{s.meta}</div>
+                          <div className="num truncate text-[11px] text-muted-foreground">{s.meta}</div>
                         </div>
                       </button>
                     </li>
@@ -1115,39 +1160,39 @@ export default function ExchangePage() {
             </nav>
 
             {/* Compact Live Mini-Summary Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="text-muted">
-                  ຄຳເກົ່າຈິງ: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.actualOldWeightG)} g` : `${formatWeight(oldActualWeightSumDec.toFixed())} g`}</strong>
+                <span className="text-muted-foreground">
+                  ຄຳເກົ່າຈິງ: <strong className="num text-foreground">{preview ? `${formatWeight(preview.actualOldWeightG)} g` : `${formatWeight(oldActualWeightSumDec.toFixed())} g`}</strong>
                 </span>
-                <span className="text-muted">
-                  ເກນເກົ່າ: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.standardOldWeightG)} g` : `${formatWeight(String(oldStdWeightSum))} g`}</strong>
+                <span className="text-muted-foreground">
+                  ເກນເກົ່າ: <strong className="num text-foreground">{preview ? `${formatWeight(preview.standardOldWeightG)} g` : `${formatWeight(String(oldStdWeightSum))} g`}</strong>
                 </span>
-                <span className="text-muted">
-                  ຄຳໃໝ່: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.totalNewWeightG)} g` : `${formatWeight(String(newWeightSum))} g`}</strong>
+                <span className="text-muted-foreground">
+                  ຄຳໃໝ່: <strong className="num text-foreground">{preview ? `${formatWeight(preview.totalNewWeightG)} g` : `${formatWeight(String(newWeightSum))} g`}</strong>
                 </span>
-                <span className="text-muted">
-                  ຄົງເຫຼືອ: <strong className="num text-fg-strong">{preview ? `${formatWeight(preview.totalRemainingWeightG)} g` : `${formatWeight(String(remainingWeightSum))} g`}</strong>
+                <span className="text-muted-foreground">
+                  ຄົງເຫຼືອ: <strong className="num text-foreground">{preview ? `${formatWeight(preview.totalRemainingWeightG)} g` : `${formatWeight(String(remainingWeightSum))} g`}</strong>
                 </span>
                 {newExceedsActualOld ? (
-                  <span className="status-danger">
+                  <Badge variant="destructive" className="num">
                     ຄຳໃໝ່ເກີນຄຳເກົ່າ{newExceedsActualOldAmount ? ` ${newExceedsActualOldAmount} g` : ''}
-                  </span>
+                  </Badge>
                 ) : preview && (
-                  <span className={preview.isBalanced ? 'status-success' : 'status-danger'}>
+                  <Badge variant={preview.isBalanced ? 'success' : 'destructive'} className="num">
                     {preview.isBalanced
                       ? 'ສົມດຸນ'
                       : differenceNum > 0
                         ? `ຂາດ ${formatWeight(preview.difference)} g`
                         : `ເກີນ ${formatWeight(String(Math.abs(differenceNum)))} g`}
-                  </span>
+                  </Badge>
                 )}
               </div>
               <div className="flex items-center gap-2">
                 {isPreviewing && <span className="live-dot text-[11px]">ກຳລັງຄຳນວນ...</span>}
-                <span className="text-muted">
+                <span className="text-muted-foreground">
                   {isIncomingPayment ? 'ລູກຄ້າຈ່າຍເພີ່ມ:' : 'ຍອດສຸດທິ:'}{' '}
-                  <strong className="num text-sm font-bold text-gold">
+                  <strong className="num text-sm font-bold text-[var(--gold-text)]">
                     {preview ? `${formatLak(String(Math.abs(payableNum)))} LAK` : '0 LAK'}
                   </strong>
                 </span>
@@ -1158,15 +1203,17 @@ export default function ExchangePage() {
           {/* ── Scrollable Step Body ── */}
           <div className="nav-scroll min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
             {error && (
-              <div id="exchange-error-modal" role="alert" className="notice status-danger mb-4 text-xs">
-                {error}
-              </div>
+              <Alert id="exchange-error-modal" variant="destructive" className="mb-4">
+                <AlertDescription className="text-xs">{error}</AlertDescription>
+              </Alert>
             )}
 
             {!hasOpenShift && (
-              <div role="alert" className="notice status-warning mb-4 text-xs">
-                ຍັງບໍ່ໄດ້ເປີດກະ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນຈຶ່ງຈະບັນທຶກລາຍການໄດ້
-              </div>
+              <Alert variant="warning" className="mb-4">
+                <AlertDescription className="text-xs">
+                  ຍັງບໍ່ໄດ້ເປີດກະ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນຈຶ່ງຈະບັນທຶກລາຍການໄດ້
+                </AlertDescription>
+              </Alert>
             )}
 
             {/* ── Step 1: ຂໍ້ມູນລູກຄ້າ & ຄຳເກົ່າ ── */}
@@ -1176,14 +1223,14 @@ export default function ExchangePage() {
                   <div className="grid gap-3.5 sm:grid-cols-12">
                     <div className="sm:col-span-4">
                       <div className="mb-1 flex items-center justify-between">
-                        <label className="label mb-0 text-xs" htmlFor="phone">ເບີໂທ (8 ໂຕ)</label>
-                        <span className={`num text-[11px] font-semibold ${phoneValid ? 'text-success' : 'text-muted'}`}>
+                        <Label className="text-xs text-muted-foreground" htmlFor="phone">ເບີໂທ (8 ໂຕ)</Label>
+                        <span className={`num text-[11px] font-semibold ${phoneValid ? 'text-success' : 'text-muted-foreground'}`}>
                           {phone.length}/8
                         </span>
                       </div>
-                      <input
+                      <Input
                         id="phone"
-                        className="input num font-medium tracking-wide"
+                        className="num font-medium tracking-wide"
                         inputMode="numeric"
                         maxLength={8}
                         placeholder="20XXXXXX"
@@ -1193,7 +1240,7 @@ export default function ExchangePage() {
                     </div>
 
                     <div className="sm:col-span-5">
-                      <span className="label mb-1 text-xs">ທຸລະກຳ</span>
+                      <span className="mb-1 block text-xs font-medium text-muted-foreground">ທຸລະກຳ</span>
                       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ທຸລະກຳ">
                         {(
                           [
@@ -1211,8 +1258,8 @@ export default function ExchangePage() {
                               onClick={() => setTxnType(val)}
                               className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
                                 active
-                                  ? 'border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
-                                  : 'recessed text-fg hover:border-[var(--border-hover)]'
+                                  ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/20'
+                                  : 'border-border bg-secondary/60 text-foreground hover:border-[var(--border-hover)]'
                               }`}
                             >
                               {labelLo}
@@ -1223,7 +1270,7 @@ export default function ExchangePage() {
                     </div>
 
                     <div className="sm:col-span-3">
-                      <span className="label mb-1 text-xs">ຮູບປະພັນ</span>
+                      <span className="mb-1 block text-xs font-medium text-muted-foreground">ຮູບປະພັນ</span>
                       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="ຮູບປະພັນ">
                         {(
                           [
@@ -1241,8 +1288,8 @@ export default function ExchangePage() {
                               onClick={() => setShapeCondition(val)}
                               className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
                                 active
-                                  ? 'border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
-                                  : 'recessed text-fg hover:border-[var(--border-hover)]'
+                                  ? 'border-primary bg-primary/5 text-primary ring-1 ring-primary/20'
+                                  : 'border-border bg-secondary/60 text-foreground hover:border-[var(--border-hover)]'
                               }`}
                             >
                               {labelLo}
@@ -1254,28 +1301,28 @@ export default function ExchangePage() {
                   </div>
                 </section>
 
-                <div className="divider" aria-hidden="true" />
+                <Separator />
 
                 <section className="space-y-3" aria-label="ລາຍການຄຳເກົ່າ">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-semibold text-fg-strong">ລາຍການຄຳເກົ່າ</h3>
+                      <h3 className="font-serif text-sm font-semibold text-foreground">ລາຍການຄຳເກົ່າ</h3>
                       {oldLines.length > 1 && (
-                        <span className="num badge bg-[var(--gold-tint)] text-[11px] font-semibold text-gold">
+                        <Badge variant="gold" className="num text-[11px] font-semibold">
                           {oldLines.length} ລາຍການ
-                        </span>
+                        </Badge>
                       )}
                     </div>
-                    <button
+                    <Button
                       type="button"
-                      className="btn-secondary h-8 min-h-[32px] shrink-0 cursor-pointer px-3 text-xs"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
                       onClick={handleAddOld}
                     >
-                      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gold" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
+                      <Plus className="h-3.5 w-3.5 text-[var(--gold-text)]" aria-hidden="true" />
                       ເພີ່ມຄຳເກົ່າ
-                    </button>
+                    </Button>
                   </div>
 
                   <div ref={oldListRef} className="space-y-3">
@@ -1294,20 +1341,20 @@ export default function ExchangePage() {
                       return (
                         <div
                           key={i}
-                          className={`recessed space-y-3 rounded-2xl p-4 transition-colors duration-150 ${
-                            submittable ? 'border-[var(--border-hover)]' : ''
+                          className={`space-y-3 rounded-xl border bg-secondary/60 p-4 transition-colors duration-150 ${
+                            submittable ? 'border-[var(--border-hover)]' : 'border-border'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2 border-b border-[var(--row-line)] pb-2">
+                          <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2">
                             <div className="flex items-center gap-2">
-                              <span className="badge bg-[var(--gold-tint)] font-bold text-gold">#{i + 1}</span>
-                              <span
-                                className={
+                              <Badge variant="gold" className="num font-bold">#{i + 1}</Badge>
+                              <Badge
+                                variant={
                                   invalidWeight
-                                    ? 'status-danger'
+                                    ? 'destructive'
                                     : submittable
-                                      ? 'status-success'
-                                      : 'status-warning'
+                                      ? 'success'
+                                      : 'warning'
                                 }
                               >
                                 {invalidWeight
@@ -1317,22 +1364,24 @@ export default function ExchangePage() {
                                     : missingGoldItem
                                       ? 'ເລືອກລາຍການຄຳ'
                                       : 'ປ້ອນໃຫ້ຄົບ'}
-                              </span>
+                              </Badge>
                             </div>
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost h-7 min-h-[28px] cursor-pointer px-2 text-xs text-danger"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                               disabled={oldLines.length === 1}
                               aria-label={`ລຶບຄຳເກົ່າແຖວທີ ${i + 1}`}
                               onClick={() => setOldLines((p) => p.filter((_, idx) => idx !== i))}
                             >
-                              ✕
-                            </button>
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
                           </div>
 
                           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                             <div className="min-w-0">
-                              <label className="label mb-1 text-xs" htmlFor={`old-type-${i}`}>ປະເພດຄຳ</label>
+                              <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`old-type-${i}`}>ປະເພດຄຳ</Label>
                               <select
                                 id={`old-type-${i}`}
                                 className="input"
@@ -1346,9 +1395,9 @@ export default function ExchangePage() {
                               </select>
                             </div>
                             <div className="min-w-0">
-                              <label className="label mb-1 text-xs" htmlFor={`old-item-${i}`}>
+                              <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`old-item-${i}`}>
                                 ລາຍການຄຳ{requiresItem && <span className="text-danger"> *</span>}
-                              </label>
+                              </Label>
                               <GoldItemIdCombobox
                                 id={`old-item-${i}`}
                                 ariaLabel="ລາຍການຄຳ"
@@ -1363,7 +1412,7 @@ export default function ExchangePage() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <label className="label mb-1 text-xs" htmlFor={`old-weight-${i}`}>ນ້ຳໜັກຈິງ (g)</label>
+                              <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`old-weight-${i}`}>ນ້ຳໜັກຈິງ (g)</Label>
                               <NumberInput
                                 id={`old-weight-${i}`}
                                 decimals={2}
@@ -1374,10 +1423,10 @@ export default function ExchangePage() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <label className="label mb-1 text-xs" htmlFor={`old-qty-${i}`}>ຈຳນວນ</label>
-                              <input
+                              <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`old-qty-${i}`}>ຈຳນວນ</Label>
+                              <Input
                                 id={`old-qty-${i}`}
-                                className="input num"
+                                className="num"
                                 type="number"
                                 min={1}
                                 step={1}
@@ -1387,10 +1436,10 @@ export default function ExchangePage() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <span className="label mb-1 block text-xs">ເກນ standard (ອັດຕະໂນມັດ)</span>
+                              <span className="mb-1 block text-xs font-medium text-muted-foreground">ເກນ standard (ອັດຕະໂນມັດ)</span>
                               <div
                                 id={`old-std-${i}`}
-                                className="input num flex items-center font-semibold text-fg-strong select-none bg-recessed"
+                                className="num flex h-10 select-none items-center rounded-md border border-border bg-secondary/80 px-3 text-sm font-semibold text-foreground"
                               >
                                 {line.standardWeightG ? `${formatWeight(line.standardWeightG)} g` : '—'}
                               </div>
@@ -1411,7 +1460,7 @@ export default function ExchangePage() {
                       );
                     })}
                   </div>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-foreground">
                     ລະບົບຄຳນວນເກນ standard ອັດຕະໂນມັດຈາກນ້ຳໜັກຈິງ: ຄຳຫຍຸບຄິດຄ່າອ່ອນ 0.1g ຕໍ່ຂັ້ນ — ຄຳດີ ແລະ ຄຳແທ່ງບໍ່ເສຍຄ່າອ່ອນ ແລະ ຕ້ອງຕົງຕາມເກນ
                   </p>
                 </section>
@@ -1423,37 +1472,40 @@ export default function ExchangePage() {
               <section className="space-y-3" aria-label="ລາຍການຄຳໃໝ່">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-fg-strong">ລາຍການຄຳໃໝ່</h3>
+                    <h3 className="font-serif text-sm font-semibold text-foreground">ລາຍການຄຳໃໝ່</h3>
                     {newLines.length > 1 && (
-                      <span className="num badge bg-[var(--gold-tint)] text-[11px] font-semibold text-gold">
+                      <Badge variant="gold" className="num text-[11px] font-semibold">
                         {newLines.length} ລາຍການ
-                      </span>
+                      </Badge>
                     )}
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary h-8 min-h-[32px] shrink-0 cursor-pointer px-3 text-xs"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
                     onClick={handleAddNew}
                   >
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gold" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
+                    <Plus className="h-3.5 w-3.5 text-[var(--gold-text)]" aria-hidden="true" />
                     ເພີ່ມຄຳໃໝ່
-                  </button>
+                  </Button>
                 </div>
 
                 {newExceedsActualOld && (
-                  <div role="alert" className="notice status-danger text-xs">
-                    ນ້ຳໜັກລວມຄຳໃໝ່ (<strong className="num">{formatWeight(newActualWeightSumDec.toFixed(), 2)} g</strong>) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (<strong className="num">{formatWeight(oldActualWeightSumDec.toFixed())} g</strong>) — ນ້ຳໜັກຄຳໃໝ່ຕ້ອງບໍ່ເກີນຄຳເກົ່າ ຈຶ່ງຈະໄປຂັ້ນຕອນຕໍ່ໄປໄດ້
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertDescription className="text-xs">
+                      ນ້ຳໜັກລວມຄຳໃໝ່ (<strong className="num">{formatWeight(newActualWeightSumDec.toFixed(), 2)} g</strong>) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (<strong className="num">{formatWeight(oldActualWeightSumDec.toFixed())} g</strong>) — ນ້ຳໜັກຄຳໃໝ່ຕ້ອງບໍ່ເກີນຄຳເກົ່າ ຈຶ່ງຈະໄປຂັ້ນຕອນຕໍ່ໄປໄດ້
+                    </AlertDescription>
+                  </Alert>
                 )}
 
                 {newLines.length === 0 ? (
-                  <div className="recessed flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
-                    <p className="text-sm text-muted">ບໍ່ມີລາຍການຄຳໃໝ່ (ປ່ຽນຄຳເກົ່າເປັນເງິນທັງໝົດ)</p>
-                    <button type="button" className="btn-secondary cursor-pointer text-xs" onClick={handleAddNew}>
-                      + ເພີ່ມລາຍການຄຳໃໝ່
-                    </button>
+                  <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-secondary/60 p-8 text-center">
+                    <p className="text-sm text-muted-foreground">ບໍ່ມີລາຍການຄຳໃໝ່ (ປ່ຽນຄຳເກົ່າເປັນເງິນທັງໝົດ)</p>
+                    <Button type="button" variant="outline" size="sm" onClick={handleAddNew}>
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      ເພີ່ມລາຍການຄຳໃໝ່
+                    </Button>
                   </div>
                 ) : (
                   <div ref={newListRef} className="space-y-3">
@@ -1483,20 +1535,20 @@ export default function ExchangePage() {
                         return (
                           <div
                             key={i}
-                            className={`recessed space-y-3 rounded-2xl p-4 transition-colors duration-150 ${
-                              submittable ? 'border-[var(--border-hover)]' : ''
+                            className={`space-y-3 rounded-xl border bg-secondary/60 p-4 transition-colors duration-150 ${
+                              submittable ? 'border-[var(--border-hover)]' : 'border-border'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2 border-b border-[var(--row-line)] pb-2">
+                            <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2">
                               <div className="flex items-center gap-2">
-                                <span className="badge bg-[var(--gold-tint)] font-bold text-gold">#{i + 1}</span>
-                                <span
-                                  className={
+                                <Badge variant="gold" className="num font-bold">#{i + 1}</Badge>
+                                <Badge
+                                  variant={
                                     invalidNewWeight || barBlocked
-                                      ? 'status-danger'
+                                      ? 'destructive'
                                       : submittable
-                                        ? 'status-success'
-                                        : 'status-warning'
+                                        ? 'success'
+                                        : 'warning'
                                   }
                                 >
                                   {invalidNewWeight
@@ -1510,36 +1562,38 @@ export default function ExchangePage() {
                                           : missingCabinet
                                             ? 'ເລືອກຕູ້ເຄື່ອງ'
                                             : 'ປ້ອນຄ່າລາຍ'}
-                                </span>
+                                </Badge>
                               </div>
                               <div className="flex items-center gap-2">
                                 {linePreview && (
-                                  <span className="num text-xs font-bold text-fg-strong">
+                                  <span className="num text-xs font-bold text-foreground">
                                     ຄ່າປ່ຽນ {formatLak(String(lineFeeTotal))} LAK
                                   </span>
                                 )}
-                                <button
+                                <Button
                                   type="button"
-                                  className="btn-ghost h-7 min-h-[28px] cursor-pointer px-2 text-xs text-danger"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                                   disabled={newLines.length === 1 && remainingLines.length === 0}
                                   aria-label={`ລຶບຄຳໃໝ່ແຖວທີ ${i + 1}`}
                                   onClick={() => setNewLines((p) => p.filter((_, idx) => idx !== i))}
                                 >
-                                  ✕
-                                </button>
+                                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Button>
                               </div>
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                               <div className="min-w-0 lg:col-span-2">
-                                <label className="label mb-1 text-xs" htmlFor={`new-sku-${i}`}>
+                                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`new-sku-${i}`}>
                                   ລາຍການ (SKU)
                                   {disallowBarSkus && (
-                                    <span className="ml-1.5 text-[11px] font-normal text-muted">
+                                    <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
                                       (ສະເພາະຮູບປະພັນ)
                                     </span>
                                   )}
-                                </label>
+                                </Label>
                                 <SkuCombobox
                                   id={`new-sku-${i}`}
                                   ariaLabel="ລາຍການ (SKU)"
@@ -1567,33 +1621,33 @@ export default function ExchangePage() {
                                 />
                               </div>
                               <div className="min-w-0">
-                                <label className="label mb-1 text-xs" htmlFor={`new-weight-${i}`}>ນ້ຳໜັກ (g)</label>
+                                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`new-weight-${i}`}>ນ້ຳໜັກ (g)</Label>
                                 <NumberInput
                                   id={`new-weight-${i}`}
                                   decimals={2}
                                   readOnly
                                   aria-readonly="true"
                                   tabIndex={-1}
-                                  className="input num font-semibold bg-recessed text-fg-strong cursor-not-allowed select-none"
+                                  className="input num cursor-not-allowed select-none bg-secondary/80 font-semibold text-foreground"
                                   placeholder="0.00"
                                   value={line.weightG}
                                   onValueChange={() => {}}
                                 />
                               </div>
                               <div className="min-w-0">
-                                <span className="label mb-1 block text-xs">ເກນ standard (ອັດຕະໂນມັດ)</span>
+                                <span className="mb-1 block text-xs font-medium text-muted-foreground">ເກນ standard (ອັດຕະໂນມັດ)</span>
                                 <div
                                   id={`new-std-${i}`}
-                                  className="input num flex items-center font-semibold text-fg-strong select-none bg-recessed"
+                                  className="num flex h-10 select-none items-center rounded-md border border-border bg-secondary/80 px-3 text-sm font-semibold text-foreground"
                                 >
                                   {line.standardWeightG ? `${formatWeight(line.standardWeightG)} g` : '—'}
                                 </div>
                               </div>
                               <div className="min-w-0">
-                                <label className="label mb-1 text-xs" htmlFor={`new-qty-${i}`}>ຈຳນວນ</label>
-                                <input
+                                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`new-qty-${i}`}>ຈຳນວນ</Label>
+                                <Input
                                   id={`new-qty-${i}`}
-                                  className="input num"
+                                  className="num"
                                   type="number"
                                   min={1}
                                   step={1}
@@ -1606,9 +1660,9 @@ export default function ExchangePage() {
 
                             <div className="grid gap-3 sm:grid-cols-4 sm:items-end">
                               <div className="min-w-0 sm:col-span-1">
-                                <label className="label mb-1 text-xs" htmlFor={`new-cabinet-${i}`}>
+                                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`new-cabinet-${i}`}>
                                   ຕູ້ເຄື່ອງ<span className="text-danger"> *</span>
-                                </label>
+                                </Label>
                                 <select
                                   id={`new-cabinet-${i}`}
                                   className={`input ${missingCabinet ? '!border-[var(--warning-border)]' : ''}`}
@@ -1623,16 +1677,16 @@ export default function ExchangePage() {
                               </div>
                               {txnType === 'FREE_EXCHANGE' ? (
                                 <div className="sm:col-span-1">
-                                  <span className="label mb-1 text-xs">ຄ່າລາຍ</span>
-                                  <div className="input flex items-center text-xs font-semibold text-success select-none">
+                                  <span className="mb-1 block text-xs font-medium text-muted-foreground">ຄ່າລາຍ</span>
+                                  <div className="flex h-10 select-none items-center rounded-md border border-border bg-card px-3 text-xs font-semibold text-success">
                                     ປ່ຽນຟຣີ (0 LAK)
                                   </div>
                                 </div>
                               ) : (
                                 <div className="min-w-0 sm:col-span-1">
-                                  <label className="label mb-1 text-xs" htmlFor={`new-pattern-${i}`}>
+                                  <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`new-pattern-${i}`}>
                                     ຄ່າລາຍ (LAK)<span className="text-danger"> *</span>
-                                  </label>
+                                  </Label>
                                   <NumberInput
                                     id={`new-pattern-${i}`}
                                     decimals={0}
@@ -1644,10 +1698,10 @@ export default function ExchangePage() {
                                 </div>
                               )}
                               {linePreview && (
-                                <div className="flex flex-wrap gap-5 pb-2 text-xs text-muted sm:col-span-2">
-                                  <span>ຄ່າຫຍຸບ: <strong className="num text-fg">{formatLak(linePreview.humpFee)} LAK</strong></span>
-                                  <span>ຄ່າປ່ຽນຄຳແທ່ງ: <strong className="num text-fg">{formatLak(linePreview.barConvertFee)} LAK</strong></span>
-                                  <span>ຄ່າລາຍ: <strong className="num text-fg">{formatLak(linePreview.patternFee)} LAK</strong></span>
+                                <div className="flex flex-wrap gap-5 pb-2 text-xs text-muted-foreground sm:col-span-2">
+                                  <span>ຄ່າຫຍຸບ: <strong className="num text-foreground">{formatLak(linePreview.humpFee)} LAK</strong></span>
+                                  <span>ຄ່າປ່ຽນຄຳແທ່ງ: <strong className="num text-foreground">{formatLak(linePreview.barConvertFee)} LAK</strong></span>
+                                  <span>ຄ່າລາຍ: <strong className="num text-foreground">{formatLak(linePreview.patternFee)} LAK</strong></span>
                                 </div>
                               )}
                             </div>
@@ -1671,7 +1725,7 @@ export default function ExchangePage() {
                     })()}
                   </div>
                 )}
-                <p className="text-xs text-muted">
+                <p className="text-xs text-muted-foreground">
                   ຄ່າຫຍຸບ ແລະ ຄ່າປ່ຽນຄຳແທ່ງ ດຶງຈາກຕາຕະລາງ ຄ່າປ່ຽນ ອັດຕະໂນມັດ
                   {txnType === 'FREE_EXCHANGE' && ' — ປ່ຽນຟຣີ: ຄ່າປ່ຽນທັງໝົດ = 0'}
                 </p>
@@ -1683,59 +1737,63 @@ export default function ExchangePage() {
               <section className="space-y-3" aria-label="ຄຳເກົ່າຄົງເຫຼືອ">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-fg-strong">ຄຳເກົ່າຄົງເຫຼືອ</h3>
+                    <h3 className="font-serif text-sm font-semibold text-foreground">ຄຳເກົ່າຄົງເຫຼືອ</h3>
                     {remainingLines.length > 1 && (
-                      <span className="num badge bg-[var(--gold-tint)] text-[11px] font-semibold text-gold">
+                      <Badge variant="gold" className="num text-[11px] font-semibold">
                         {remainingLines.length} ລາຍການ
-                      </span>
+                      </Badge>
                     )}
                     {remainingLines.length > 0 && preview && (
-                      <span className="num badge border border-[var(--border-active)] bg-[var(--gold-tint)] text-[11px] font-semibold text-gold">
+                      <Badge variant="gold" className="num text-[11px] font-semibold">
                         ລວມລາຄາຊື້ຄືນ: {formatLak(preview.shopBuybackPrice)} LAK
-                      </span>
+                      </Badge>
                     )}
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary h-8 min-h-[32px] shrink-0 cursor-pointer px-3 text-xs"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
                     onClick={handleAddRemaining}
                   >
-                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gold" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
+                    <Plus className="h-3.5 w-3.5 text-[var(--gold-text)]" aria-hidden="true" />
                     ເພີ່ມຄົງເຫຼືອ
-                  </button>
+                  </Button>
                 </div>
 
                 {newExceedsActualOld && (
-                  <div role="alert" className="notice status-danger text-xs">
-                    ນ້ຳໜັກລວມຄຳໃໝ່ (<strong className="num">{formatWeight(newWeightSumDec.toFixed())} g</strong>) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (<strong className="num">{formatWeight(oldActualWeightSumDec.toFixed())} g</strong>) — ກະລຸນາກັບໄປຫຼຸດນ້ຳໜັກຄຳໃໝ່ໃນຂັ້ນຕອນທີ 2
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertDescription className="text-xs">
+                      ນ້ຳໜັກລວມຄຳໃໝ່ (<strong className="num">{formatWeight(newWeightSumDec.toFixed())} g</strong>) ເກີນນ້ຳໜັກລວມຄຳເກົ່າ (<strong className="num">{formatWeight(oldActualWeightSumDec.toFixed())} g</strong>) — ກະລຸນາກັບໄປຫຼຸດນ້ຳໜັກຄຳໃໝ່ໃນຂັ້ນຕອນທີ 2
+                    </AlertDescription>
+                  </Alert>
                 )}
 
                 {!newExceedsActualOld && differenceNum > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-active)] bg-[var(--gold-tint)] px-4 py-3 text-xs">
-                    <span className="text-fg">
-                      ຍັງມີນ້ຳໜັກຄົງເຫຼືອ <strong className="num text-gold">{formatWeight(preview!.difference)} g</strong> ທີ່ຍັງບໍ່ທັນໄດ້ບັນທຶກ
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--gold)]/40 bg-accent px-4 py-3 text-xs">
+                    <span className="text-foreground">
+                      ຍັງມີນ້ຳໜັກຄົງເຫຼືອ <strong className="num text-[var(--gold-text)]">{formatWeight(preview!.difference)} g</strong> ທີ່ຍັງບໍ່ທັນໄດ້ບັນທຶກ
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
                       onClick={fillRemainingDifference}
-                      className="btn-primary !h-8 !min-h-0 cursor-pointer !px-3 text-xs"
                     >
-                      + ຕື່ມ {formatWeight(preview!.difference)} g ໃຫ້ສົມດຸນ
-                    </button>
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      ຕື່ມ {formatWeight(preview!.difference)} g ໃຫ້ສົມດຸນ
+                    </Button>
                   </div>
                 )}
 
                 {remainingLines.length === 0 ? (
-                  <div className="recessed flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
-                    <p className="text-sm text-muted">
+                  <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-secondary/60 p-8 text-center">
+                    <p className="text-sm text-muted-foreground">
                       ບໍ່ມີຄຳເກົ່າຄົງເຫຼືອ — ຖ້າປ່ຽນຄົບຕາມເກນແລ້ວ ສາມາດກົດ &quot;ຖັດໄປ&quot; ໄປຂັ້ນຕອນສະຫຼຸບໄດ້ເລີຍ
                     </p>
-                    <button type="button" className="btn-secondary cursor-pointer text-xs" onClick={handleAddRemaining}>
-                      + ເພີ່ມຄຳເກົ່າຄົງເຫຼືອ
-                    </button>
+                    <Button type="button" variant="outline" size="sm" onClick={handleAddRemaining}>
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      ເພີ່ມຄຳເກົ່າຄົງເຫຼືອ
+                    </Button>
                   </div>
                 ) : (
                   <div ref={remainingListRef} className="space-y-3">
@@ -1748,39 +1806,41 @@ export default function ExchangePage() {
                         return (
                           <div
                             key={i}
-                            className={`recessed space-y-3 rounded-2xl p-4 transition-colors duration-150 ${
-                              ready ? 'border-[var(--border-hover)]' : ''
+                            className={`space-y-3 rounded-xl border bg-secondary/60 p-4 transition-colors duration-150 ${
+                              ready ? 'border-[var(--border-hover)]' : 'border-border'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2 border-b border-[var(--row-line)] pb-2">
+                            <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-2">
                               <div className="flex items-center gap-2">
-                                <span className="badge bg-[var(--gold-tint)] font-bold text-gold">#{i + 1}</span>
-                                <span className={ready ? 'status-success' : 'status-warning'}>
+                                <Badge variant="gold" className="num font-bold">#{i + 1}</Badge>
+                                <Badge variant={ready ? 'success' : 'warning'}>
                                   {ready ? 'ພ້ອມຄຳນວນ' : 'ປ້ອນນ້ຳໜັກ'}
-                                </span>
+                                </Badge>
                               </div>
                               <div className="flex items-center gap-2">
                                 {remPreview ? (
-                                  <span className="num text-xs font-bold text-fg-strong">
+                                  <span className="num text-xs font-bold text-foreground">
                                     ລາຄາຊື້ຄືນ: {formatLak(remPreview.shopBuybackPrice)} LAK
                                   </span>
                                 ) : ready && isPreviewing ? (
                                   <span className="live-dot text-[11px]">ກຳລັງຄຳນວນລາຄາ...</span>
                                 ) : null}
-                                <button
+                                <Button
                                   type="button"
-                                  className="btn-ghost h-7 min-h-[28px] cursor-pointer px-2 text-xs text-danger"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                                   aria-label={`ລຶບຄົງເຫຼືອແຖວທີ ${i + 1}`}
                                   onClick={() => setRemainingLines((p) => p.filter((_, idx) => idx !== i))}
                                 >
-                                  ✕
-                                </button>
+                                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Button>
                               </div>
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2">
                               <div className="min-w-0">
-                                <label className="label mb-1 text-xs" htmlFor={`rem-weight-${i}`}>ນ້ຳໜັກ (g)</label>
+                                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`rem-weight-${i}`}>ນ້ຳໜັກ (g)</Label>
                                 <NumberInput
                                   id={`rem-weight-${i}`}
                                   decimals={3}
@@ -1791,10 +1851,10 @@ export default function ExchangePage() {
                                 />
                               </div>
                               <div className="min-w-0">
-                                <label className="label mb-1 text-xs" htmlFor={`rem-qty-${i}`}>ຈຳນວນ</label>
-                                <input
+                                <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`rem-qty-${i}`}>ຈຳນວນ</Label>
+                                <Input
                                   id={`rem-qty-${i}`}
-                                  className="input num"
+                                  className="num"
                                   type="number"
                                   min={1}
                                   step={1}
@@ -1805,7 +1865,7 @@ export default function ExchangePage() {
                               </div>
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[11px] text-muted">ເກນມາດຕະຖານ:</span>
+                              <span className="text-[11px] text-muted-foreground">ເກນມາດຕະຖານ:</span>
                               {(
                                 (goldKindFor((oldLines.find(isOldLineReady) ?? oldLines[0])?.goldTypeId ?? '') === 'BAR'
                                   ? BAR_TIER_PRESETS
@@ -1815,10 +1875,10 @@ export default function ExchangePage() {
                                   key={preset}
                                   type="button"
                                   onClick={() => setRemaining(i, { weightG: preset })}
-                                  className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] num transition-colors duration-150 ${
+                                  className={`num cursor-pointer rounded-md border px-2 py-0.5 text-[11px] transition-colors duration-150 ${
                                     line.weightG === preset
-                                      ? 'border-[var(--border-active)] bg-[var(--gold-tint)] font-semibold text-gold'
-                                      : 'border-line bg-transparent text-muted hover:border-[var(--border-hover)] hover:text-fg'
+                                      ? 'border-primary bg-primary/10 font-semibold text-primary'
+                                      : 'border-border bg-card text-muted-foreground hover:border-[var(--border-hover)] hover:text-foreground'
                                   }`}
                                 >
                                   {preset}g
@@ -1831,7 +1891,7 @@ export default function ExchangePage() {
                     })()}
                   </div>
                 )}
-                <p className="text-xs text-muted">
+                <p className="text-xs text-muted-foreground">
                   ລະບົບດຶງນ້ຳໜັກຄົງເຫຼືອ (ເກນເກົ່າ − ຄຳໃໝ່) ແລະ ລາຄາຊື້ຄືນອັດຕະໂນມັດ — ສາມາດແກ້ໄຂ ຫຼື ແຍກເກນໄດ້ຕາມຕ້ອງການ
                 </p>
               </section>
@@ -1842,12 +1902,12 @@ export default function ExchangePage() {
               <div className="space-y-5">
                 <section aria-label="ການຈ່າຍເງິນ">
                   {isZeroPayable ? (
-                    <div className="notice status-success flex items-center gap-2 text-xs">
-                      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M20 6L9 17l-5-5" />
-                      </svg>
-                      <span>ມູນຄ່າສຸດທິເທົ່າກັບ 0 LAK — ບໍ່ຕ້ອງຈ່າຍ ຫຼື ຮັບເງິນເພີ່ມ</span>
-                    </div>
+                    <Alert variant="success">
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      <AlertDescription className="text-xs">
+                        ມູນຄ່າສຸດທິເທົ່າກັບ 0 LAK — ບໍ່ຕ້ອງຈ່າຍ ຫຼື ຮັບເງິນເພີ່ມ
+                      </AlertDescription>
+                    </Alert>
                   ) : (
                     <>
                       <MultiPayment
@@ -1867,88 +1927,91 @@ export default function ExchangePage() {
                         }
                       />
                       {preview !== null && hasPaymentShortfall && paymentLines.length > 0 && (
-                        <div role="alert" className="notice status-warning mt-3 text-xs">
-                          ຍອດຍັງຂາດ <strong className="num">{formatLak(String(paymentRemaining))} LAK</strong> — ກະລຸນາປ້ອນຈຳນວນເງິນໃຫ້ຄົບກ່ອນບັນທຶກ
-                        </div>
+                        <Alert variant="warning" className="mt-3">
+                          <AlertDescription className="text-xs">
+                            ຍອດຍັງຂາດ <strong className="num">{formatLak(String(paymentRemaining))} LAK</strong> — ກະລຸນາປ້ອນຈຳນວນເງິນໃຫ້ຄົບກ່ອນບັນທຶກ
+                          </AlertDescription>
+                        </Alert>
                       )}
                     </>
                   )}
                 </section>
 
-                <section aria-label="ສະຫຼຸບການຄຳນວນ" className="summary-card rounded-2xl p-4 sm:p-5">
-                  <div className="flex items-center justify-between border-b border-[var(--row-line)] pb-2.5">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gold">
-                      ສະຫຼຸບການຄຳນວນ (§5.2)
-                    </span>
-                    <span className="live-dot text-[11px]">
-                      {isPreviewing ? 'ກຳລັງຄຳນວນ...' : 'ຄຳນວນສົດ'}
-                    </span>
-                  </div>
+                <Card aria-label="ສະຫຼຸບການຄຳນວນ" className="rounded-xl border border-border bg-card shadow-sm">
+                  <CardContent className="p-4 sm:p-5">
+                    <div className="flex items-center justify-between border-b border-border pb-2.5">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-text)]">
+                        ສະຫຼຸບການຄຳນວນ (§5.2)
+                      </span>
+                      <span className="live-dot text-[11px]">
+                        {isPreviewing ? 'ກຳລັງຄຳນວນ...' : 'ຄຳນວນສົດ'}
+                      </span>
+                    </div>
 
-                  <div className="my-4 flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                      <div className="text-xs text-muted">
-                        {isIncomingPayment
-                          ? 'ລູກຄ້າຕ້ອງຈ່າຍເພີ່ມໃຫ້ຮ້ານ'
-                          : isZeroPayable
-                            ? 'ມູນຄ່າສຸດທິ'
-                            : 'ລວມເງິນຕ້ອງຈ່າຍໃຫ້ລູກຄ້າ'}
-                      </div>
-                      <div className="num mt-0.5 text-3xl font-bold tracking-tight text-gold-gradient">
-                        {preview ? `${formatLak(String(Math.abs(payableNum)))} LAK` : '0 LAK'}
+                    <div className="my-4 flex flex-wrap items-end justify-between gap-4">
+                      <div>
+                        <div className="text-xs text-muted-foreground">
+                          {isIncomingPayment
+                            ? 'ລູກຄ້າຕ້ອງຈ່າຍເພີ່ມໃຫ້ຮ້ານ'
+                            : isZeroPayable
+                              ? 'ມູນຄ່າສຸດທິ'
+                              : 'ລວມເງິນຕ້ອງຈ່າຍໃຫ້ລູກຄ້າ'}
+                        </div>
+                        <div className="num mt-0.5 font-serif text-3xl font-bold tracking-tight text-foreground">
+                          {preview ? `${formatLak(String(Math.abs(payableNum)))} LAK` : '0 LAK'}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="recessed grid grid-cols-2 gap-3 rounded-xl p-3 sm:grid-cols-5">
-                    <div>
-                      <div className="text-[11px] text-muted">ລາຄາຊື້ຄືນໜ້າຮ້ານ</div>
-                      <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                        {preview ? formatLak(preview.shopBuybackPrice) : '0'}
+                    <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-secondary/60 p-3 sm:grid-cols-5">
+                      <div>
+                        <div className="text-[11px] text-muted-foreground">ລາຄາຊື້ຄືນໜ້າຮ້ານ</div>
+                        <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                          {preview ? formatLak(preview.shopBuybackPrice) : '0'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-muted-foreground">ຄ່າອ່ອນ</div>
+                        <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                          {preview ? formatLak(preview.softGoldFee) : '0'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-muted-foreground">ຄ່າຫຍຸບ</div>
+                        <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                          {preview ? formatLak(preview.humpFee) : '0'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-muted-foreground">ຄ່າປ່ຽນຄຳແທ່ງ</div>
+                        <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                          {preview ? formatLak(preview.barConvertFee) : '0'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] text-muted-foreground">ຄ່າລາຍ</div>
+                        <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                          {preview ? formatLak(preview.patternFee) : '0'}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <div className="text-[11px] text-muted">ຄ່າອ່ອນ</div>
-                      <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                        {preview ? formatLak(preview.softGoldFee) : '0'}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-muted">ຄ່າຫຍຸບ</div>
-                      <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                        {preview ? formatLak(preview.humpFee) : '0'}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-muted">ຄ່າປ່ຽນຄຳແທ່ງ</div>
-                      <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                        {preview ? formatLak(preview.barConvertFee) : '0'}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-muted">ຄ່າລາຍ</div>
-                      <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                        {preview ? formatLak(preview.patternFee) : '0'}
-                      </div>
-                    </div>
-                  </div>
-                </section>
+                  </CardContent>
+                </Card>
 
-                <div
+                <Alert
                   role="status"
-                  className={`notice flex flex-wrap items-center justify-between gap-2 text-xs ${
+                  variant={
                     !preview
-                      ? 'recessed border border-line text-muted'
+                      ? 'default'
                       : !newExceedsActualOld && preview.isBalanced
-                        ? 'status-success'
-                        : 'status-danger'
-                  }`}
+                        ? 'success'
+                        : 'destructive'
+                  }
+                  className="flex flex-wrap items-center justify-between gap-2"
                 >
-                  <span className="flex items-center gap-1.5">
+                  <AlertDescription className="flex items-center gap-1.5 text-xs">
                     {!newExceedsActualOld && preview?.isBalanced && (
-                      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M20 6L9 17l-5-5" />
-                      </svg>
+                      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                     )}
                     {!preview
                       ? 'ກະລຸນາປ້ອນລາຍການຄຳເກົ່າໃນຂັ້ນຕອນທີ 1'
@@ -1957,17 +2020,19 @@ export default function ExchangePage() {
                         : preview.isBalanced
                           ? 'ນ້ຳໜັກສົມດຸນ — ບັນທຶກໄດ້'
                           : preview.messageLo}
-                  </span>
+                  </AlertDescription>
                   {!newExceedsActualOld && differenceNum > 0 && (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2.5 text-[11px]"
                       onClick={fillRemainingDifference}
-                      className="btn-secondary !h-7 !min-h-0 cursor-pointer !px-2.5 text-[11px]"
                     >
                       + ຕື່ມຄົງເຫຼືອ {formatWeight(preview!.difference)} g
-                    </button>
+                    </Button>
                   )}
-                </div>
+                </Alert>
               </div>
             )}
           </div>
@@ -1975,15 +2040,15 @@ export default function ExchangePage() {
       </Dialog>
 
       {/* ── History Table ── */}
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">History ປ່ຽນເປັນເງິນ</h2>
-          <span className="num text-xs text-muted">
+      <Card data-fade className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-border px-5 py-4">
+          <CardTitle className="font-serif text-base font-semibold text-foreground">History ປ່ຽນເປັນເງິນ</CardTitle>
+          <span className="num text-xs text-muted-foreground">
             {filteredRows.length === rows.length
               ? `${rows.length} ລາຍການ`
               : `${filteredRows.length} / ${rows.length} ລາຍການ`}
           </span>
-        </div>
+        </CardHeader>
         <OrderFilterBar
           history={history}
           search={searchFilter}
@@ -2013,38 +2078,39 @@ export default function ExchangePage() {
                 <option value="FREE_EXCHANGE">ປ່ຽນຟຣີ</option>
               </select>
               {(statusFilter || txnTypeFilter) && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear text-xs"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setStatusFilter('');
                     setTxnTypeFilter('');
                   }}
                 >
                   ລ້າງຕົວກອງ
-                </button>
+                </Button>
               )}
             </div>
           }
         />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ປ່ຽນເປັນເງິນ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດລາຍການ</th>
-                <th>ວັນທີ</th>
-                <th>ເບີໂທ</th>
-                <th>ທຸລະກຳ</th>
-                <th className="text-right">ນ້ຳໜັກເກົ່າ</th>
-                <th className="text-right">ນ້ຳໜັກໃໝ່</th>
-                <th className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ</th>
-                <th className="text-right">ຍອດຄ້າງຈ່າຍ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="History ປ່ຽນເປັນເງິນ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດລາຍການ</TableHead>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ເບີໂທ</TableHead>
+                <TableHead>ທຸລະກຳ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກເກົ່າ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກໃໝ່</TableHead>
+                <TableHead className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ</TableHead>
+                <TableHead className="text-right">ຍອດຄ້າງຈ່າຍ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={11}
                 isLoading={history.isLoading}
@@ -2066,87 +2132,108 @@ export default function ExchangePage() {
                 const showUpdated = Boolean(row.updatedBy && row.updatedBy !== row.createdBy);
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs font-semibold text-fg-strong">{row.code}</td>
-                    <td>{formatDateTime(row.createdAt)}</td>
-                    <td className="num">{row.customer.phone}</td>
-                    <td>{row.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'}</td>
-                    <td className="num text-right">{formatWeight(String(oldG))}</td>
-                    <td className="num text-right">{formatWeight(String(newG))}</td>
-                    <td className="num text-right font-medium">{formatLak(row.totalPayable)}</td>
-                    <td className="num text-right">{formatLak(row.outstandingAmount)}</td>
-                    <td>
-                      <span className={statusClass(row.status)}>
-                        {STATUS_LABEL[row.status]?.lo ?? row.status}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="text-xs font-medium text-fg">{row.createdBy ?? '—'}</div>
-                      {showUpdated && (
-                        <div className="mt-0.5 text-[11px] text-muted">ແກ້ໄຂ: {row.updatedBy}</div>
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs font-semibold text-foreground">{row.code}</TableCell>
+                    <TableCell className="num whitespace-nowrap text-xs">{formatDateTime(row.createdAt)}</TableCell>
+                    <TableCell className="num">{row.customer.phone}</TableCell>
+                    <TableCell>
+                      <Badge variant={row.txnType === 'FREE_EXCHANGE' ? 'secondary' : 'gold'} className="rounded-md text-[11px]">
+                        {row.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="num text-right">{formatWeight(String(oldG))}</TableCell>
+                    <TableCell className="num text-right">{formatWeight(String(newG))}</TableCell>
+                    <TableCell className="num text-right font-semibold text-foreground">{formatLak(row.totalPayable)}</TableCell>
+                    <TableCell className="num text-right">
+                      {hasOutstanding ? (
+                        <Badge variant="destructive" className="num rounded-md font-semibold">
+                          {formatLak(row.outstandingAmount)}
+                        </Badge>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{formatLak(row.outstandingAmount)}</span>
                       )}
-                    </td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={statusBadgeVariant(row.status)}>
+                        {STATUS_LABEL[row.status]?.lo ?? row.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-xs font-medium text-foreground">{row.createdBy ?? '—'}</div>
+                      {showUpdated && (
+                        <div className="mt-0.5 text-[11px] text-muted-foreground">ແກ້ໄຂ: {row.updatedBy}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
                       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                         {(row.status === 'APPROVED' || row.status === 'COMPLETED') && hasOutstanding && (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-secondary !h-8 !min-h-0 !px-2.5 text-xs"
+                            variant="outline"
+                            size="sm"
                             onClick={() => {
                               setSettlingRow(row);
                               setSettlePayments(newPaymentLines());
                             }}
                           >
                             ຊຳລະຄ້າງ
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
                           type="button"
-                          className="btn-ghost px-2 py-1 text-xs"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2 text-xs"
                           onClick={() => setViewingRow(row)}
                         >
                           ເບິ່ງ
-                        </button>
+                        </Button>
                         {row.status === 'PENDING' && canAct && (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost px-2 py-1 text-xs text-gold"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                             onClick={() => startEdit(row)}
                           >
                             ແກ້ໄຂ
-                          </button>
+                          </Button>
                         )}
                         {row.status === 'PENDING' && canAct && (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost px-2 py-1 text-xs text-danger"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                             onClick={() => {
                               setCancellingRow(row);
                               setCancelReason('');
                             }}
                           >
                             ຍົກເລີກ
-                          </button>
+                          </Button>
                         )}
                         {(row.status === 'PENDING' || row.status === 'REJECTED' || row.status === 'CANCELLED') && canAct && (
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost px-2 py-1 text-xs text-danger"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                             onClick={() => setDeletingRow(row)}
                           >
                             ລຶບ
-                          </button>
+                          </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       {/* ── View Detail Dialog ── */}
       <Dialog
@@ -2162,19 +2249,19 @@ export default function ExchangePage() {
         dismissOnScrim
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-muted">
+            <div className="text-xs text-muted-foreground">
               {viewingDetail && (
                 <>
                   ສ້າງເມື່ອ:{' '}
-                  <span className="num font-medium text-fg">
+                  <span className="num font-medium text-foreground">
                     {formatDateTime(viewingDetail.createdAt)}
                   </span>
                   {' · '}ຜູ້ບັນທຶກ:{' '}
-                  <span className="font-medium text-fg">{viewingDetail.createdBy ?? '—'}</span>
+                  <span className="font-medium text-foreground">{viewingDetail.createdBy ?? '—'}</span>
                   {viewingDetail.updatedBy && viewingDetail.updatedBy !== viewingDetail.createdBy && (
                     <>
                       {' · '}ອະນຸມັດ/ແກ້ໄຂ:{' '}
-                      <span className="font-medium text-fg">{viewingDetail.updatedBy}</span>
+                      <span className="font-medium text-foreground">{viewingDetail.updatedBy}</span>
                     </>
                   )}
                 </>
@@ -2184,9 +2271,9 @@ export default function ExchangePage() {
               {viewingDetail &&
                 (viewingDetail.status === 'APPROVED' || viewingDetail.status === 'COMPLETED') &&
                 Number(viewingDetail.outstandingAmount) > 0 && (
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary cursor-pointer"
+                    variant="outline"
                     onClick={() => {
                       const target = viewingDetail;
                       setViewingRow(null);
@@ -2195,14 +2282,14 @@ export default function ExchangePage() {
                     }}
                   >
                     ຊຳລະຄ້າງ
-                  </button>
+                  </Button>
                 )}
               {viewingDetail &&
                 viewingDetail.status === 'PENDING' &&
                 canManageRow(viewingDetail) && (
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary cursor-pointer"
+                    variant="outline"
                     onClick={() => {
                       const target = viewingDetail;
                       setViewingRow(null);
@@ -2210,15 +2297,14 @@ export default function ExchangePage() {
                     }}
                   >
                     ແກ້ໄຂ
-                  </button>
+                  </Button>
                 )}
-              <button
+              <Button
                 type="button"
-                className="btn-primary cursor-pointer"
                 onClick={() => setViewingRow(null)}
               >
                 ປິດ
-              </button>
+              </Button>
             </div>
           </div>
         }
@@ -2291,64 +2377,66 @@ export default function ExchangePage() {
           return (
             <div className="space-y-4 text-sm">
               {detailLoading && (
-                <p className="text-xs text-muted">ກຳລັງໂຫຼດລາຍລະອຽດ...</p>
+                <p className="text-xs text-muted-foreground">ກຳລັງໂຫຼດລາຍລະອຽດ...</p>
               )}
               {viewingDetail.rejectReason && (
-                <div className="notice status-danger text-xs">
-                  ເຫດຜົນປະຕິເສດ / ຍົກເລີກ: <b>{viewingDetail.rejectReason}</b>
-                </div>
+                <Alert variant="destructive">
+                  <AlertDescription className="text-xs">
+                    ເຫດຜົນປະຕິເສດ / ຍົກເລີກ: <b>{viewingDetail.rejectReason}</b>
+                  </AlertDescription>
+                </Alert>
               )}
 
               {/* 1. ຂໍ້ມູນທົ່ວໄປ */}
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-recessed p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-secondary/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                  <div className="text-[11px] text-muted">ລະຫັດ / ວັນທີສ້າງ</div>
-                  <div className="mt-0.5 font-mono text-sm font-bold text-fg-strong">
+                  <div className="text-[11px] text-muted-foreground">ລະຫັດ / ວັນທີສ້າງ</div>
+                  <div className="mt-0.5 font-mono text-sm font-bold text-foreground">
                     {viewingDetail.code}
                   </div>
-                  <div className="num mt-0.5 text-xs text-muted">
+                  <div className="num mt-0.5 text-xs text-muted-foreground">
                     {formatDateTime(viewingDetail.createdAt)}
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-muted">ລູກຄ້າ &amp; ທຸລະກຳ</div>
-                  <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
+                  <div className="text-[11px] text-muted-foreground">ລູກຄ້າ &amp; ທຸລະກຳ</div>
+                  <div className="num mt-0.5 text-sm font-semibold text-foreground">
                     {viewingDetail.customer.phone}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="rounded border border-line bg-surface px-2 py-0.5 font-medium text-fg">
+                    <Badge variant="outline" className="rounded bg-card px-2 py-0 text-[11px] font-medium">
                       {viewingDetail.txnType === 'FREE_EXCHANGE' ? 'ປ່ຽນຟຣີ' : 'ປ່ຽນເປັນເງິນ'}
-                    </span>
+                    </Badge>
                     {viewingDetail.shapeCondition && (
-                      <span className="rounded border border-line bg-surface px-2 py-0.5 text-muted">
+                      <Badge variant="secondary" className="rounded px-2 py-0 text-[11px]">
                         ຮູບປະພັນ: {viewingDetail.shapeCondition === 'DAMAGED' ? 'ເສຍ' : 'ດີ'}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-muted">ສະຫຼຸບນ້ຳໜັກ</div>
-                  <div className="num mt-0.5 text-xs text-fg">
-                    ເກົ່າຈິງ: <strong className="text-fg-strong">{formatWeight(oldActualTotalDec)} g</strong>
-                    <span className="text-muted"> (std {formatWeight(oldStdTotalDec)} g)</span>
+                  <div className="text-[11px] text-muted-foreground">ສະຫຼຸບນ້ຳໜັກ</div>
+                  <div className="num mt-0.5 text-xs text-foreground">
+                    ເກົ່າຈິງ: <strong>{formatWeight(oldActualTotalDec)} g</strong>
+                    <span className="text-muted-foreground"> (std {formatWeight(oldStdTotalDec)} g)</span>
                   </div>
-                  <div className="num mt-0.5 text-xs text-fg">
-                    ໃໝ່: <strong className="text-fg-strong">{formatWeight(newWeightTotalDec)} g</strong>
-                    {' · '}ຄົງເຫຼືອ: <strong className="text-fg-strong">{formatWeight(remWeightTotalDec)} g</strong>
+                  <div className="num mt-0.5 text-xs text-foreground">
+                    ໃໝ່: <strong>{formatWeight(newWeightTotalDec)} g</strong>
+                    {' · '}ຄົງເຫຼືອ: <strong>{formatWeight(remWeightTotalDec)} g</strong>
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-[11px] text-muted">ສະຖານະ</div>
+                  <div className="text-[11px] text-muted-foreground">ສະຖານະ</div>
                   <div className="mt-1">
-                    <span className={statusClass(viewingDetail.status)}>
+                    <Badge variant={statusBadgeVariant(viewingDetail.status)}>
                       {STATUS_LABEL[viewingDetail.status]?.lo ?? viewingDetail.status}
-                    </span>
+                    </Badge>
                   </div>
                   {viewingDetail.approvedAt && (
-                    <div className="num mt-1 text-[11px] text-muted">
+                    <div className="num mt-1 text-[11px] text-muted-foreground">
                       ອະນຸມັດ: {formatDateTime(viewingDetail.approvedAt)}
                     </div>
                   )}
@@ -2358,27 +2446,27 @@ export default function ExchangePage() {
               {/* 2. ສະຫຼຸບຍອດເງິນ & ຄ່າທຳນຽມ */}
               <div className="space-y-2.5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-line bg-recessed/60 p-3.5">
-                    <div className="text-xs text-muted">
+                  <div className="rounded-xl border border-border bg-secondary/60 p-3.5">
+                    <div className="text-xs text-muted-foreground">
                       {isIncoming ? 'ລູກຄ້າຈ່າຍເພີ່ມໃຫ້ຮ້ານ' : 'ລວມເງິນຕ້ອງຈ່າຍໃຫ້ລູກຄ້າ'}
                     </div>
-                    <div className="num mt-1 text-lg font-bold text-gold">
+                    <div className="num mt-1 font-serif text-lg font-bold text-[var(--gold-text)]">
                       {formatLak(payableDec.abs())} LAK
                     </div>
                   </div>
-                  <div className="rounded-xl border border-line bg-recessed/60 p-3.5">
-                    <div className="text-xs text-muted">
+                  <div className="rounded-xl border border-border bg-secondary/60 p-3.5">
+                    <div className="text-xs text-muted-foreground">
                       {isIncoming ? 'ຮັບແລ້ວ' : 'ຈ່າຍແລ້ວ'}
                     </div>
-                    <div className="num mt-1 text-lg font-bold text-success">
+                    <div className="num mt-1 font-serif text-lg font-bold text-success">
                       {formatLak(paidVal)} LAK
                     </div>
                   </div>
-                  <div className="rounded-xl border border-line bg-recessed/60 p-3.5">
-                    <div className="text-xs text-muted">ຍອດຄ້າງຈ່າຍ</div>
+                  <div className="rounded-xl border border-border bg-secondary/60 p-3.5">
+                    <div className="text-xs text-muted-foreground">ຍອດຄ້າງຈ່າຍ</div>
                     <div
-                      className={`num mt-1 text-lg font-bold ${
-                        hasOutstanding ? 'text-danger' : 'text-fg-strong'
+                      className={`num mt-1 font-serif text-lg font-bold ${
+                        hasOutstanding ? 'text-danger' : 'text-foreground'
                       }`}
                     >
                       {formatLak(viewingDetail.outstandingAmount)} LAK
@@ -2386,34 +2474,34 @@ export default function ExchangePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface p-3 text-xs sm:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-card p-3 text-xs sm:grid-cols-5">
                   <div>
-                    <span className="block text-[11px] text-muted">ລາຄາຊື້ຄືນຄົງເຫຼືອ</span>
-                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                    <span className="block text-[11px] text-muted-foreground">ລາຄາຊື້ຄືນຄົງເຫຼືອ</span>
+                    <strong className="num mt-0.5 block font-semibold text-foreground">
                       {formatLak(remBuybackTotalDec)} LAK
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-muted">ຄ່າອ່ອນ</span>
-                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                    <span className="block text-[11px] text-muted-foreground">ຄ່າອ່ອນ</span>
+                    <strong className="num mt-0.5 block font-semibold text-foreground">
                       {formatLak(viewingDetail.softGoldFee ?? '0')} LAK
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-muted">ຄ່າຫຍຸບ</span>
-                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                    <span className="block text-[11px] text-muted-foreground">ຄ່າຫຍຸບ</span>
+                    <strong className="num mt-0.5 block font-semibold text-foreground">
                       {formatLak(newHumpTotalDec)} LAK
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-muted">ຄ່າປ່ຽນຄຳແທ່ງ</span>
-                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                    <span className="block text-[11px] text-muted-foreground">ຄ່າປ່ຽນຄຳແທ່ງ</span>
+                    <strong className="num mt-0.5 block font-semibold text-foreground">
                       {formatLak(newBarFeeTotalDec)} LAK
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-[11px] text-muted">ຄ່າລາຍ</span>
-                    <strong className="num mt-0.5 block font-semibold text-fg-strong">
+                    <span className="block text-[11px] text-muted-foreground">ຄ່າລາຍ</span>
+                    <strong className="num mt-0.5 block font-semibold text-foreground">
                       {formatLak(newPatternTotalDec)} LAK
                     </strong>
                   </div>
@@ -2421,131 +2509,106 @@ export default function ExchangePage() {
               </div>
 
               {/* 3. ຕາຕະລາງ ລາຍການຄຳເກົ່າ */}
-              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+              <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-                    <svg
-                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M6 3h12l4 6-10 13L2 9z" />
-                      <path d="M2 9h20" />
-                    </svg>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+                    <Gem className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                     ລາຍການຄຳເກົ່າ
                   </div>
-                  <span className="num text-xs text-muted">
+                  <span className="num text-xs text-muted-foreground">
                     {viewingDetail.oldLines.length} ລາຍການ · {formatWeight(oldActualTotalDec)} g
                   </span>
                 </div>
-                <div className="table-wrap rounded-lg border border-line bg-surface">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th className="w-10">#</th>
-                        <th>ປະເພດຄຳ</th>
-                        <th>ລາຍການຄຳ</th>
-                        <th className="text-right">ນ້ຳໜັກຈິງ (g)</th>
-                        <th className="text-right">ເກນ standard (g)</th>
-                        <th className="text-right">ຈຳນວນ</th>
-                        <th className="text-right">ລວມຈິງ (g)</th>
-                        <th className="text-right">ລວມ standard (g)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-10">#</TableHead>
+                        <TableHead>ປະເພດຄຳ</TableHead>
+                        <TableHead>ລາຍການຄຳ</TableHead>
+                        <TableHead className="text-right">ນ້ຳໜັກຈິງ (g)</TableHead>
+                        <TableHead className="text-right">ເກນ standard (g)</TableHead>
+                        <TableHead className="text-right">ຈຳນວນ</TableHead>
+                        <TableHead className="text-right">ລວມຈິງ (g)</TableHead>
+                        <TableHead className="text-right">ລວມ standard (g)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {viewingDetail.oldLines.map((l, idx) => {
                         const stdW = l.standardWeightG ?? l.weightG;
                         const rowActual = dec(l.weightG).mul(l.quantity);
                         const rowStd = dec(stdW).mul(l.quantity);
                         return (
-                          <tr key={l.id}>
-                            <td className="num text-muted">{idx + 1}</td>
-                            <td className="font-medium text-fg-strong">
+                          <TableRow key={l.id}>
+                            <TableCell className="num text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="font-medium text-foreground">
                               {l.goldType?.nameLo ?? 'ຄຳເກົ່າ'}
-                            </td>
-                            <td>{l.goldItem?.nameLo ?? '—'}</td>
-                            <td className="num text-right">{formatWeight(l.weightG)}</td>
-                            <td className="num text-right">{formatWeight(stdW)}</td>
-                            <td className="num text-right">{l.quantity}</td>
-                            <td className="num text-right font-medium text-fg-strong">
+                            </TableCell>
+                            <TableCell>{l.goldItem?.nameLo ?? '—'}</TableCell>
+                            <TableCell className="num text-right">{formatWeight(l.weightG)}</TableCell>
+                            <TableCell className="num text-right">{formatWeight(stdW)}</TableCell>
+                            <TableCell className="num text-right">{l.quantity}</TableCell>
+                            <TableCell className="num text-right font-medium text-foreground">
                               {formatWeight(rowActual)}
-                            </td>
-                            <td className="num text-right font-medium text-fg-strong">
+                            </TableCell>
+                            <TableCell className="num text-right font-medium text-foreground">
                               {formatWeight(rowStd)}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                    <tfoot>
-                      <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                        <td colSpan={5} className="border-b-0">ລວມຄຳເກົ່າທັງໝົດ</td>
-                        <td className="num border-b-0 text-right">{oldQtyTotal}</td>
-                        <td className="num border-b-0 text-right">
+                    </TableBody>
+                    <TableFooter>
+                      <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                        <TableCell colSpan={5}>ລວມຄຳເກົ່າທັງໝົດ</TableCell>
+                        <TableCell className="num text-right">{oldQtyTotal}</TableCell>
+                        <TableCell className="num text-right">
                           {formatWeight(oldActualTotalDec)} g
-                        </td>
-                        <td className="num border-b-0 text-right">
+                        </TableCell>
+                        <TableCell className="num text-right">
                           {formatWeight(oldStdTotalDec)} g
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
+                        </TableCell>
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
                 </div>
               </div>
 
               {/* 4. ຕາຕະລາງ ລາຍການຄຳໃໝ່ */}
-              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+              <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-                    <svg
-                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                      <path d="m3.3 7 8.7 5 8.7-5" />
-                      <path d="M12 22V12" />
-                    </svg>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+                    <Package className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                     ລາຍການຄຳໃໝ່
                   </div>
-                  <span className="num text-xs text-muted">
+                  <span className="num text-xs text-muted-foreground">
                     {viewingDetail.newLines.length} ລາຍການ · {formatWeight(newWeightTotalDec)} g
                   </span>
                 </div>
-                <div className="table-wrap rounded-lg border border-line bg-surface">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th className="w-10">#</th>
-                        <th>ລາຍການ (SKU)</th>
-                        <th>ຕູ້ເຄື່ອງ</th>
-                        <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                        <th className="text-right">ເກນ standard (g)</th>
-                        <th className="text-right">ຈຳນວນ</th>
-                        <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
-                        <th className="text-right">ຄ່າຫຍຸບ</th>
-                        <th className="text-right">ຄ່າປ່ຽນແທ່ງ</th>
-                        <th className="text-right">ຄ່າລາຍ</th>
-                        <th className="text-right">ລວມຄ່າປ່ຽນ (LAK)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-10">#</TableHead>
+                        <TableHead>ລາຍການ (SKU)</TableHead>
+                        <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                        <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                        <TableHead className="text-right">ເກນ standard (g)</TableHead>
+                        <TableHead className="text-right">ຈຳນວນ</TableHead>
+                        <TableHead className="text-right">ນ້ຳໜັກລວມ (g)</TableHead>
+                        <TableHead className="text-right">ຄ່າຫຍຸບ</TableHead>
+                        <TableHead className="text-right">ຄ່າປ່ຽນແທ່ງ</TableHead>
+                        <TableHead className="text-right">ຄ່າລາຍ</TableHead>
+                        <TableHead className="text-right">ລວມຄ່າປ່ຽນ (LAK)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {viewingDetail.newLines.length === 0 ? (
-                        <tr>
-                          <td colSpan={11} className="py-4 text-center text-muted">
+                        <TableRow>
+                          <TableCell colSpan={11} className="py-4 text-center text-muted-foreground">
                             ບໍ່ມີລາຍການຄຳໃໝ່ (ປ່ຽນຄຳເກົ່າເປັນເງິນທັງໝົດ)
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ) : (
                         viewingDetail.newLines.map((l, idx) => {
                           const stdW = l.standardWeightG ?? l.weightG;
@@ -2555,266 +2618,230 @@ export default function ExchangePage() {
                           const rowPattern = dec(l.patternFee ?? 0).mul(l.quantity);
                           const rowFeeTotal = rowHump.plus(rowBar).plus(rowPattern);
                           return (
-                            <tr key={l.id}>
-                              <td className="num text-muted">{idx + 1}</td>
-                              <td className="font-medium text-fg-strong">
+                            <TableRow key={l.id}>
+                              <TableCell className="num text-muted-foreground">{idx + 1}</TableCell>
+                              <TableCell className="font-medium text-foreground">
                                 {l.goldSku?.fullSkuName ?? 'SKU'}
-                              </td>
-                              <td>{l.cabinet?.nameLo ?? '—'}</td>
-                              <td className="num text-right">{formatWeight(truncateWeight2(l.weightG))}</td>
-                              <td className="num text-right">{formatWeight(stdW)}</td>
-                              <td className="num text-right">{l.quantity}</td>
-                              <td className="num text-right font-medium text-fg-strong">
+                              </TableCell>
+                              <TableCell>{l.cabinet?.nameLo ?? '—'}</TableCell>
+                              <TableCell className="num text-right">{formatWeight(truncateWeight2(l.weightG))}</TableCell>
+                              <TableCell className="num text-right">{formatWeight(stdW)}</TableCell>
+                              <TableCell className="num text-right">{l.quantity}</TableCell>
+                              <TableCell className="num text-right font-medium text-foreground">
                                 {formatWeight(rowWeight)}
-                              </td>
-                              <td className="num text-right">{formatLak(rowHump)}</td>
-                              <td className="num text-right">{formatLak(rowBar)}</td>
-                              <td className="num text-right">{formatLak(rowPattern)}</td>
-                              <td className="num text-right font-medium text-fg-strong">
+                              </TableCell>
+                              <TableCell className="num text-right">{formatLak(rowHump)}</TableCell>
+                              <TableCell className="num text-right">{formatLak(rowBar)}</TableCell>
+                              <TableCell className="num text-right">{formatLak(rowPattern)}</TableCell>
+                              <TableCell className="num text-right font-medium text-foreground">
                                 {formatLak(rowFeeTotal)}
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           );
                         })
                       )}
-                    </tbody>
+                    </TableBody>
                     {viewingDetail.newLines.length > 0 && (
-                      <tfoot>
-                        <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                          <td colSpan={5} className="border-b-0">ລວມຄຳໃໝ່ທັງໝົດ</td>
-                          <td className="num border-b-0 text-right">{newQtyTotal}</td>
-                          <td className="num border-b-0 text-right">
+                      <TableFooter>
+                        <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                          <TableCell colSpan={5}>ລວມຄຳໃໝ່ທັງໝົດ</TableCell>
+                          <TableCell className="num text-right">{newQtyTotal}</TableCell>
+                          <TableCell className="num text-right">
                             {formatWeight(newStdTotalDec)} g
-                          </td>
-                          <td className="num border-b-0 text-right">{formatLak(newHumpTotalDec)}</td>
-                          <td className="num border-b-0 text-right">{formatLak(newBarFeeTotalDec)}</td>
-                          <td className="num border-b-0 text-right">{formatLak(newPatternTotalDec)}</td>
-                          <td className="num border-b-0 text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">{formatLak(newHumpTotalDec)}</TableCell>
+                          <TableCell className="num text-right">{formatLak(newBarFeeTotalDec)}</TableCell>
+                          <TableCell className="num text-right">{formatLak(newPatternTotalDec)}</TableCell>
+                          <TableCell className="num text-right">
                             {formatLak(newFeeGrandTotalDec)} LAK
-                          </td>
-                        </tr>
-                      </tfoot>
+                          </TableCell>
+                        </TableRow>
+                      </TableFooter>
                     )}
-                  </table>
+                  </Table>
                 </div>
               </div>
 
               {/* 5. ຕາຕະລາງ ຄຳເກົ່າຄົງເຫຼືອ */}
               {remLines.length > 0 && (
-                <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+                <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-                      <svg
-                        className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 8v8M8 12h8" />
-                      </svg>
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+                      <Coins className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                       ຄຳເກົ່າຄົງເຫຼືອ
                     </div>
-                    <span className="num text-xs text-muted">
+                    <span className="num text-xs text-muted-foreground">
                       {remLines.length} ລາຍການ · {formatWeight(remWeightTotalDec)} g
                     </span>
                   </div>
-                  <div className="table-wrap rounded-lg border border-line bg-surface">
-                    <table className="table text-xs">
-                      <thead>
-                        <tr>
-                          <th className="w-10">#</th>
-                          <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                          <th className="text-right">ຈຳນວນ</th>
-                          <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
-                          <th className="text-right">ລາຄາຊື້ຄືນ (LAK)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                  <div className="overflow-hidden rounded-lg border border-border bg-card">
+                    <Table className="text-xs">
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="w-10">#</TableHead>
+                          <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                          <TableHead className="text-right">ຈຳນວນ</TableHead>
+                          <TableHead className="text-right">ນ້ຳໜັກລວມ (g)</TableHead>
+                          <TableHead className="text-right">ລາຄາຊື້ຄືນ (LAK)</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {remLines.map((l, idx) => (
-                          <tr key={l.id}>
-                            <td className="num text-muted">{idx + 1}</td>
-                            <td className="num text-right">{formatWeight(l.weightG)}</td>
-                            <td className="num text-right">{l.quantity}</td>
-                            <td className="num text-right font-medium text-fg-strong">
+                          <TableRow key={l.id}>
+                            <TableCell className="num text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell className="num text-right">{formatWeight(l.weightG)}</TableCell>
+                            <TableCell className="num text-right">{l.quantity}</TableCell>
+                            <TableCell className="num text-right font-medium text-foreground">
                               {formatWeight(dec(l.weightG).mul(l.quantity))}
-                            </td>
-                            <td className="num text-right font-medium text-fg-strong">
+                            </TableCell>
+                            <TableCell className="num text-right font-medium text-foreground">
                               {formatLak(l.shopBuybackPrice)}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                      <tfoot>
-                        <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                          <td colSpan={2} className="border-b-0">ລວມຄຳເກົ່າຄົງເຫຼືອ</td>
-                          <td className="num border-b-0 text-right">{remQtyTotal}</td>
-                          <td className="num border-b-0 text-right">
+                      </TableBody>
+                      <TableFooter>
+                        <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                          <TableCell colSpan={2}>ລວມຄຳເກົ່າຄົງເຫຼືອ</TableCell>
+                          <TableCell className="num text-right">{remQtyTotal}</TableCell>
+                          <TableCell className="num text-right">
                             {formatWeight(remWeightTotalDec)} g
-                          </td>
-                          <td className="num border-b-0 text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">
                             {formatLak(remBuybackTotalDec)} LAK
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
+                          </TableCell>
+                        </TableRow>
+                      </TableFooter>
+                    </Table>
                   </div>
                 </div>
               )}
 
               {/* 6. ຕາຕະລາງ ລາຍລະອຽດການຈ່າຍເງິນ */}
-              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+              <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-                    <svg
-                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect x="2" y="5" width="20" height="14" rx="2" />
-                      <line x1="2" y1="10" x2="22" y2="10" />
-                    </svg>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+                    <CreditCard className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                     ລາຍລະອຽດການຈ່າຍເງິນ
                   </div>
-                  <span className="num text-xs text-muted">
+                  <span className="num text-xs text-muted-foreground">
                     {detailPayments.length} ຊ່ອງທາງ
                   </span>
                 </div>
-                <div className="table-wrap rounded-lg border border-line bg-surface">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th className="w-10">#</th>
-                        <th>ຮູບແບບຈ່າຍ</th>
-                        <th>ສະກຸນເງິນ</th>
-                        <th className="text-right">ຈຳນວນ</th>
-                        <th className="text-right">= LAK</th>
-                        <th className="text-right">ເງິນທອນ (LAK)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="w-10">#</TableHead>
+                        <TableHead>ຮູບແບບຈ່າຍ</TableHead>
+                        <TableHead>ສະກຸນເງິນ</TableHead>
+                        <TableHead className="text-right">ຈຳນວນ</TableHead>
+                        <TableHead className="text-right">= LAK</TableHead>
+                        <TableHead className="text-right">ເງິນທອນ (LAK)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {detailPayments.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="py-4 text-center text-muted">
+                        <TableRow>
+                          <TableCell colSpan={6} className="py-4 text-center text-muted-foreground">
                             ບໍ່ມີຂໍ້ມູນການຈ່າຍເງິນ
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ) : (
                         detailPayments.map((p, idx) => (
-                          <tr key={p.id}>
-                            <td className="num text-muted">{idx + 1}</td>
-                            <td>
+                          <TableRow key={p.id}>
+                            <TableCell className="num text-muted-foreground">{idx + 1}</TableCell>
+                            <TableCell>
                               {p.method === 'BANK' ? 'ໂອນຜ່ານທະນາຄານ' : 'ເງິນສົດ'}
                               {p.method === 'BANK' && (
-                                <span className="text-muted"> — {p.bankAccount?.nameLo ?? '—'}</span>
+                                <span className="text-muted-foreground"> — {p.bankAccount?.nameLo ?? '—'}</span>
                               )}
-                            </td>
-                            <td>
-                              <span className="rounded border border-line bg-recessed px-2 py-0.5 text-[11px] font-semibold text-fg">
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="secondary" className="rounded px-2 py-0.5 text-[11px] font-semibold">
                                 {p.currency}
-                              </span>
-                            </td>
-                            <td className="num text-right font-medium">
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="num text-right font-medium">
                               {formatByCurrency(p.amount, p.currency)}
-                            </td>
-                            <td className="num text-right font-medium text-fg-strong">
+                            </TableCell>
+                            <TableCell className="num text-right font-medium text-foreground">
                               {formatLak(p.amountLak)}
-                            </td>
-                            <td className="num text-right">{formatLak(p.changeLak)}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="num text-right">{formatLak(p.changeLak)}</TableCell>
+                          </TableRow>
                         ))
                       )}
-                    </tbody>
+                    </TableBody>
                     {detailPayments.length > 0 && (
-                      <tfoot>
-                        <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                          <td colSpan={4} className="border-b-0">ລວມການຊຳລະ</td>
-                          <td className="num border-b-0 text-right">
+                      <TableFooter>
+                        <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                          <TableCell colSpan={4}>ລວມການຊຳລະ</TableCell>
+                          <TableCell className="num text-right">
                             {formatLak(paymentLakTotalDec)} LAK
-                          </td>
-                          <td className="num border-b-0 text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">
                             {formatLak(paymentChangeTotalDec)} LAK
-                          </td>
-                        </tr>
-                      </tfoot>
+                          </TableCell>
+                        </TableRow>
+                      </TableFooter>
                     )}
-                  </table>
+                  </Table>
                 </div>
               </div>
 
               {/* 7. ຕາຕະລາງ ປະຫວັດການດຳເນີນການ */}
-              <div className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+              <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-                    <svg
-                      className="h-4 w-4 shrink-0 text-[var(--gold-icon)]"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <polyline points="12 7 12 12 15 14" />
-                    </svg>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+                    <Clock className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                     ປະຫວັດການດຳເນີນການ
                   </div>
-                  <span className="num text-xs text-muted">
+                  <span className="num text-xs text-muted-foreground">
                     {detailLoading ? 'ກຳລັງໂຫຼດ...' : `${audits.length} ລາຍການ`}
                   </span>
                 </div>
-                <div className="table-wrap rounded-lg border border-line bg-surface">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th>ວັນທີ / ເວລາ</th>
-                        <th>ເຫດການ</th>
-                        <th>ຜູ້ດຳເນີນການ</th>
-                        <th>ລາຍລະອຽດ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>ວັນທີ / ເວລາ</TableHead>
+                        <TableHead>ເຫດການ</TableHead>
+                        <TableHead>ຜູ້ດຳເນີນການ</TableHead>
+                        <TableHead>ລາຍລະອຽດ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {detailLoading && audits.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="py-4 text-center text-muted">
+                        <TableRow>
+                          <TableCell colSpan={4} className="py-4 text-center text-muted-foreground">
                             ກຳລັງໂຫຼດປະຫວັດ...
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ) : audits.length === 0 ? (
-                        <tr>
-                          <td colSpan={4} className="py-4 text-center text-muted">
+                        <TableRow>
+                          <TableCell colSpan={4} className="py-4 text-center text-muted-foreground">
                             ຍັງບໍ່ມີປະຫວັດການດຳເນີນການ
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ) : (
                         audits.map((a) => (
-                          <tr key={a.id}>
-                            <td className="num text-muted">{formatDateTime(a.createdAt)}</td>
-                            <td>
-                              <span className="rounded border border-line bg-recessed px-2 py-0.5 text-[11px] font-medium text-fg">
+                          <TableRow key={a.id}>
+                            <TableCell className="num text-muted-foreground">{formatDateTime(a.createdAt)}</TableCell>
+                            <TableCell>
+                              <Badge variant="secondary" className="rounded px-2 py-0.5 text-[11px] font-medium">
                                 {AUDIT_ACTION_LABEL[a.action] ?? a.action}
-                              </span>
-                            </td>
-                            <td className="font-medium text-fg-strong">
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="font-medium text-foreground">
                               {a.actor?.fullName ?? '—'}
-                            </td>
-                            <td className="whitespace-normal text-fg">{a.summary ?? '—'}</td>
-                          </tr>
+                            </TableCell>
+                            <TableCell className="whitespace-normal text-foreground">{a.summary ?? '—'}</TableCell>
+                          </TableRow>
                         ))
                       )}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -2829,31 +2856,30 @@ export default function ExchangePage() {
         title={`ຍົກເລີກລາຍການ ${cancellingRow?.code ?? ''}`}
         footer={
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setCancellingRow(null)}>
+            <Button type="button" variant="outline" onClick={() => setCancellingRow(null)}>
               ປິດ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-danger"
+              variant="destructive"
               disabled={cancelMutation.isPending}
               onClick={() =>
                 cancellingRow && cancelMutation.mutate({ id: cancellingRow.id, reason: cancelReason })
               }
             >
               {cancelMutation.isPending ? 'ກຳລັງຍົກເລີກ...' : 'ຢືນຢັນຍົກເລີກ'}
-            </button>
+            </Button>
           </div>
         }
       >
         <div className="space-y-3">
-          <p className="text-sm text-muted">
-            ຕ້ອງການຍົກເລີກລາຍການ <b className="font-mono text-fg">{cancellingRow?.code}</b> ແທ້ບໍ່?
+          <p className="text-sm text-muted-foreground">
+            ຕ້ອງການຍົກເລີກລາຍການ <b className="font-mono text-foreground">{cancellingRow?.code}</b> ແທ້ບໍ່?
           </p>
-          <div>
-            <label className="label" htmlFor="exchange-cancel-reason">ເຫດຜົນ (ທາງເລືອກ)</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="exchange-cancel-reason">ເຫດຜົນ (ທາງເລືອກ)</Label>
+            <Input
               id="exchange-cancel-reason"
-              className="input"
               maxLength={300}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
@@ -2869,22 +2895,22 @@ export default function ExchangePage() {
         title={`ລຶບລາຍການ ${deletingRow?.code ?? ''}`}
         footer={
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setDeletingRow(null)}>
+            <Button type="button" variant="outline" onClick={() => setDeletingRow(null)}>
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-danger"
+              variant="destructive"
               disabled={deleteMutation.isPending}
               onClick={() => deletingRow && deleteMutation.mutate(deletingRow.id)}
             >
               {deleteMutation.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-            </button>
+            </Button>
           </div>
         }
       >
-        <p className="text-sm text-muted">
-          ຕ້ອງການລຶບລາຍການ <b className="font-mono text-fg">{deletingRow?.code}</b> ແທ້ບໍ່?
+        <p className="text-sm text-muted-foreground">
+          ຕ້ອງການລຶບລາຍການ <b className="font-mono text-foreground">{deletingRow?.code}</b> ແທ້ບໍ່?
         </p>
       </Dialog>
 
@@ -2896,12 +2922,11 @@ export default function ExchangePage() {
         size="lg"
         footer={
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setSettlingRow(null)}>
+            <Button type="button" variant="outline" onClick={() => setSettlingRow(null)}>
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-primary"
               disabled={
                 settleMutation.isPending ||
                 !hasOpenShift ||
@@ -2912,14 +2937,14 @@ export default function ExchangePage() {
               onClick={() => settlingRow && settleMutation.mutate(settlingRow.id)}
             >
               {settleMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ຢືນຢັນຊຳລະ'}
-            </button>
+            </Button>
           </div>
         }
       >
         {settlingRow && (
           <div className="space-y-4">
-            <div className="recessed rounded-xl p-3 text-sm">
-              ຍອດຄ້າງຊຳລະ: <strong className="num text-fg-strong">{formatLak(settlingRow.outstandingAmount)} LAK</strong>
+            <div className="rounded-xl border border-border bg-secondary/60 p-3 text-sm">
+              ຍອດຄ້າງຊຳລະ: <strong className="num text-foreground">{formatLak(settlingRow.outstandingAmount)} LAK</strong>
             </div>
             <MultiPayment
               lines={settlePayments}
@@ -2958,15 +2983,9 @@ function useScrollOnAdd(
 
 function StatusPill({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-        ok
-          ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-success'
-          : 'border-line bg-recessed text-muted'
-      }`}
-    >
+    <Badge variant={ok ? 'success' : 'secondary'} className="num text-[11px]">
       <span aria-hidden="true">{ok ? '✓' : '•'}</span>
       {label}
-    </span>
+    </Badge>
   );
 }

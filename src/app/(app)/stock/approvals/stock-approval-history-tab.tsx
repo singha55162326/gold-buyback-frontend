@@ -15,6 +15,17 @@ import {
 import { Dialog } from '@/components/dialog';
 import { DEFAULT_PAGE_SIZE, Pagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type StockApprovalModule = 'STOCK_OUT' | 'HANDOVER';
 type TypeFilter = '' | StockApprovalModule;
@@ -188,22 +199,22 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
 
   return (
     <>
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap">
           <div>
             <h2 className="card-title">ປະຫວັດ Approve ສາງຄຳ</h2>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted-foreground">
               {canViewOut
                 ? 'ລາຍການ Stock OUT ແລະ ມອບຄຳເຂົ້າສາງ ທີ່ຜ່ານການ Approve ຫຼື Reject ແລ້ວ'
                 : 'ລາຍການມອບຄຳເຂົ້າສາງ ທີ່ຜ່ານການຢືນຢັນ ຫຼື ປະຕິເສດແລ້ວ'}
             </p>
           </div>
-          <span className="num text-xs text-muted">
+          <Badge variant="secondary" className="num text-xs">
             {historyQuery.isFetching ? 'ກຳລັງໂຫຼດ...' : `${total.toLocaleString('en-US')} ລາຍການ`}
-          </span>
+          </Badge>
         </div>
 
-        <div className="border-b border-line bg-recessed px-4 py-3.5 sm:px-5 space-y-2.5">
+        <div className="space-y-2.5 border-b border-border bg-secondary/50 px-4 py-3.5 sm:px-5">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
               {allowDates ? (
@@ -226,25 +237,27 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
                     onChange={(e) => setDraftTo(e.target.value)}
                     aria-label="ຫາວັນທີ"
                   />
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary h-[38px] px-3.5 py-0 text-xs font-semibold"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 px-3.5 text-xs font-semibold"
                     onClick={applyDates}
                     disabled={!dirty || !isValidRange(draftFrom, draftTo) || historyQuery.isFetching}
                   >
                     ຄົ້ນຫາ
-                  </button>
+                  </Button>
                   {!isToday && (
-                    <button type="button" className="filter-clear text-xs" onClick={resetDates}>
+                    <Button type="button" variant="ghost" size="sm" className="text-xs text-primary hover:text-primary" onClick={resetDates}>
                       ລ້າງວັນທີ
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
                 <span className="filter-select-label">ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້</span>
               )}
 
-              <span className="hidden sm:inline-block h-6 w-px bg-line" aria-hidden="true" />
+              <span className="hidden h-6 w-px bg-border sm:inline-block" aria-hidden="true" />
 
               {canViewOut && (
                 <label className="flex items-center gap-2">
@@ -296,7 +309,7 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 >
                   <circle cx="11" cy="11" r="8" />
@@ -315,13 +328,15 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
                 />
               </div>
               {hasFilters && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear text-xs shrink-0"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-xs text-primary hover:text-primary"
                   onClick={clearFilters}
                 >
                   ລ້າງ
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -333,25 +348,25 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
           )}
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Approve ສາງຄຳ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດລາຍການ</th>
-                <th>ປະເພດ</th>
-                <th>ວັນທີ Approve/Reject</th>
-                <th>ວັນທີສ້າງ</th>
-                <th>ແຫຼ່ງ / ຜູ້ມອບ</th>
-                <th>ລາຍລະອຽດ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th className="text-right">ຕົ້ນທຶນ (LAK)</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th>ຜູ້ Approve/Reject</th>
-                <th>ສະຖານະ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Approve ສາງຄຳ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດລາຍການ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ວັນທີ Approve/Reject</TableHead>
+                <TableHead>ວັນທີສ້າງ</TableHead>
+                <TableHead>ແຫຼ່ງ / ຜູ້ມອບ</TableHead>
+                <TableHead>ລາຍລະອຽດ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead className="text-right">ຕົ້ນທຶນ (LAK)</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead>ຜູ້ Approve/Reject</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={12}
                 isLoading={historyQuery.isLoading}
@@ -366,31 +381,31 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
                 onRetry={() => void historyQuery.refetch()}
               />
               {rows.map((item) => (
-                <tr key={`${item.type}:${item.id}`}>
-                  <td className="font-mono text-xs">
+                <TableRow key={`${item.type}:${item.id}`}>
+                  <TableCell className="font-mono text-xs">
                     {item.code}
                     {item.partnerType === 'FACTORY' && (
-                      <span className="ml-1.5 badge recessed text-[11px] text-gold">FACTORY</span>
+                      <Badge variant="gold" className="ml-1.5 px-1.5 py-0 text-[10px]">FACTORY</Badge>
                     )}
-                  </td>
-                  <td>
-                    <span className="badge recessed text-fg">
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
                       {MODULE_LABEL[item.type] ?? item.type}
-                    </span>
-                  </td>
-                  <td>{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</td>
-                  <td className="text-muted">{formatDateTime(item.createdAt)}</td>
-                  <td>{item.partnerName ?? '—'}</td>
-                  <td className="max-w-[240px] truncate" title={item.detailSummary}>
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="num">{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</TableCell>
+                  <TableCell className="num text-muted-foreground">{formatDateTime(item.createdAt)}</TableCell>
+                  <TableCell>{item.partnerName ?? '—'}</TableCell>
+                  <TableCell className="max-w-[240px] truncate" title={item.detailSummary}>
                     {item.detailSummary}
-                  </td>
-                  <td className="num text-right font-medium">{formatWeight(item.weightG)}</td>
-                  <td className="num text-right">
+                  </TableCell>
+                  <TableCell className="num text-right font-medium text-[var(--gold-text)]">{formatWeight(item.weightG)}</TableCell>
+                  <TableCell className="num text-right">
                     {item.amountLak ? formatLak(item.amountLak) : '—'}
-                  </td>
-                  <td className="text-muted">{item.createdBy}</td>
-                  <td>{item.updatedBy}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{item.createdBy}</TableCell>
+                  <TableCell>{item.updatedBy}</TableCell>
+                  <TableCell>
                     <div className="flex flex-col items-start gap-1">
                       <span className={statusClass(item.status)}>
                         {statusLabelFor(item.type, item.status)}
@@ -404,21 +419,22 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
                         </span>
                       )}
                     </div>
-                  </td>
-                  <td className="text-right">
-                    <button
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
                       type="button"
-                      className="btn-ghost"
+                      variant="ghost"
+                      size="sm"
                       aria-label={`ເບິ່ງ ${item.code}`}
                       onClick={() => setViewing(item)}
                     >
                       ເບິ່ງ
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         <Pagination
@@ -434,7 +450,7 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
             setPage(1);
           }}
         />
-      </div>
+      </Card>
 
       <Dialog
         open={Boolean(viewing)}
@@ -443,9 +459,9 @@ export function StockApprovalHistoryTab({ canViewOut }: { canViewOut: boolean })
         subtitle={viewing ? MODULE_LABEL[viewing.type] : undefined}
         size="lg"
         footer={
-          <button type="button" className="btn-secondary" onClick={() => setViewing(null)}>
+          <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
             ປິດ
-          </button>
+          </Button>
         }
       >
         {viewing && (

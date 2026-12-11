@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 export interface EmployeeOption {
   id: string;
@@ -178,24 +179,26 @@ export function EmployeeSelect({
             setOpen(true);
           }
         }}
-        className={`input flex items-center justify-between gap-2 text-left ${
-          showClearButton ? 'pr-14' : 'pr-9'
-        } ${className}`}
+        className={cn(
+          'input flex items-center justify-between gap-2 text-left',
+          showClearButton ? 'pr-14' : 'pr-9',
+          className,
+        )}
       >
         <span className="min-w-0 flex-1 truncate">
           {selectedEmployee ? (
             <span className="flex items-baseline gap-1.5 truncate">
-              <span className="truncate font-medium text-fg">{selectedEmployee.fullName}</span>
+              <span className="truncate font-medium text-foreground">{selectedEmployee.fullName}</span>
               {selectedEmployee.position && (
-                <span className="truncate text-xs text-muted">
+                <span className="truncate text-xs text-muted-foreground">
                   {selectedEmployee.position}
                 </span>
               )}
             </span>
           ) : hasLegacyValue ? (
-            <span className="truncate text-fg">{value}</span>
+            <span className="truncate text-foreground">{value}</span>
           ) : (
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               {loading && employees.length === 0 ? 'ກຳລັງໂຫຼດ...' : placeholder}
             </span>
           )}
@@ -212,7 +215,7 @@ export function EmployeeSelect({
             onChange('');
             triggerRef.current?.focus();
           }}
-          className="absolute right-8 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted transition-colors hover:bg-[var(--row-hover)] hover:text-fg"
+          className="absolute right-8 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -223,9 +226,10 @@ export function EmployeeSelect({
       {/* Chevron indicator matching select.input */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gold transition-transform ${
-          open ? 'rotate-180' : ''
-        }`}
+        className={cn(
+          'pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-transform',
+          open && 'rotate-180 text-[var(--gold-text)]',
+        )}
       >
         <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
@@ -234,11 +238,11 @@ export function EmployeeSelect({
 
       {open && (
         <div
-          className="menu-panel absolute left-0 right-0 top-full z-40 mt-1.5 p-2 shadow-xl"
+          className="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-md"
         >
           {/* Search box */}
           <div className="relative mb-1.5">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
@@ -266,7 +270,7 @@ export function EmployeeSelect({
                   setActiveIndex(0);
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-fg"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
               >
                 <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -277,7 +281,7 @@ export function EmployeeSelect({
 
           {/* Search summary when filtering */}
           {query.trim() && employees.length > 0 && (
-            <div className="px-2 pb-1 text-[11px] text-muted">
+            <div className="px-2 pb-1 text-[11px] text-muted-foreground tabular-nums">
               ພົບ {filtered.length} / {employees.length} ຄົນ
             </div>
           )}
@@ -288,7 +292,7 @@ export function EmployeeSelect({
             id={listboxId}
             role="listbox"
             aria-label="ລາຍຊື່ພະນັກງານຮັບ"
-            className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"
+            className="max-h-60 space-y-0.5 overflow-y-auto pr-0.5"
           >
             {hasLegacyValue && (!query.trim() || value.toLowerCase().includes(query.trim().toLowerCase())) && (
               <button
@@ -296,19 +300,19 @@ export function EmployeeSelect({
                 role="option"
                 aria-selected={true}
                 onClick={() => selectEmployee(value)}
-                className="flex w-full items-center justify-between gap-2 rounded-lg bg-gold-tint px-2.5 py-2 text-left text-sm"
+                className="flex w-full items-center justify-between gap-2 rounded-lg bg-accent px-2.5 py-2 text-left text-sm text-accent-foreground"
               >
-                <span className="min-w-0 truncate font-medium text-fg">
-                  {value} <span className="text-xs text-muted">(ຂໍ້ມູນເກົ່າ)</span>
+                <span className="min-w-0 truncate font-medium">
+                  {value} <span className="text-xs text-muted-foreground">(ຂໍ້ມູນເກົ່າ)</span>
                 </span>
-                <svg className="h-4 w-4 shrink-0 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <svg className="h-4 w-4 shrink-0 text-[var(--gold-text)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="m5 12 5 5L20 7" />
                 </svg>
               </button>
             )}
 
             {filtered.length === 0 ? (
-              <div className="px-3 py-4 text-center text-xs text-muted">
+              <div className="px-3 py-4 text-center text-xs text-muted-foreground">
                 {employees.length === 0 ? (
                   'ຍັງບໍ່ມີຂໍ້ມູນພະນັກງານ'
                 ) : (
@@ -320,7 +324,7 @@ export function EmployeeSelect({
                         setQuery('');
                         searchInputRef.current?.focus();
                       }}
-                      className="text-gold underline-offset-2 hover:underline"
+                      className="font-medium text-primary underline-offset-2 hover:underline"
                     >
                       ສະແດງທັງໝົດ
                     </button>
@@ -340,24 +344,25 @@ export function EmployeeSelect({
                     data-option-index={idx}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => selectEmployee(emp.fullName)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors',
                       isSelected
-                        ? 'bg-gold-tint text-fg'
+                        ? 'bg-accent text-accent-foreground'
                         : isActive
-                          ? 'bg-[var(--row-hover)] text-fg'
-                          : 'text-fg hover:bg-[var(--row-hover)]'
-                    }`}
+                          ? 'bg-secondary/80 text-foreground'
+                          : 'text-foreground hover:bg-secondary/60',
+                    )}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-fg">{emp.fullName}</div>
+                      <div className="truncate text-sm font-medium">{emp.fullName}</div>
                       {emp.position && (
-                        <div className="mt-0.5 truncate text-[11px] text-muted">
+                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                           {emp.position}
                         </div>
                       )}
                     </div>
                     {isSelected && (
-                      <svg className="h-4 w-4 shrink-0 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <svg className="h-4 w-4 shrink-0 text-[var(--gold-text)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                         <path d="m5 12 5 5L20 7" />
                       </svg>
                     )}

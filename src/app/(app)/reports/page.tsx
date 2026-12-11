@@ -8,6 +8,19 @@ import { api } from '@/lib/api';
 import { formatLak, formatMoney, formatWeight, formatDate, formatDateTime } from '@/lib/format';
 import { TableStateRow } from '@/components/query-state';
 import type { PagedResult } from '@/components/date-range';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type ReportKind = 'BUYBACK' | 'EXCHANGE' | 'CREDIT' | 'ORDER' | 'CASH' | 'STOCK_NEW' | 'STOCK_OLD';
 
@@ -153,70 +166,70 @@ export default function ReportsPage() {
         subtitle="ລາຍງານສະຫຼຸບ — ເລືອກປະເພດ ແລະ ຊ່ວງວັນທີ ແລ້ວ Export ເປັນ CSV (TOR §3.7)"
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="label" htmlFor="kind">ປະເພດລາຍງານ</label>
+          <div className="space-y-1.5">
+            <Label htmlFor="kind">ປະເພດລາຍງານ</Label>
             <select id="kind" className="input" value={kind}
               onChange={(e) => setKind(e.target.value as ReportKind)}>
               {REPORTS.map((r) => <option key={r.kind} value={r.kind}>{r.labelLo}</option>)}
             </select>
           </div>
-          <div>
-            <label className="label" htmlFor="from">ວັນທີເລີ່ມ</label>
-            <input id="from" type="date" className="input" value={from}
+          <div className="space-y-1.5">
+            <Label htmlFor="from">ວັນທີເລີ່ມ</Label>
+            <Input id="from" type="date" value={from}
               onChange={(e) => setFrom(e.target.value)} />
           </div>
-          <div>
-            <label className="label" htmlFor="to">ວັນທີສິ້ນສຸດ</label>
-            <input id="to" type="date" className="input" value={to}
+          <div className="space-y-1.5">
+            <Label htmlFor="to">ວັນທີສິ້ນສຸດ</Label>
+            <Input id="to" type="date" value={to}
               onChange={(e) => setTo(e.target.value)} />
           </div>
           <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <button className="btn-primary" disabled={filtered.length === 0} onClick={exportCsv}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className=""><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>
+            <Button variant="default" disabled={filtered.length === 0} onClick={exportCsv}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>
               Export CSV
-            </button>
-            <button className="btn-secondary" onClick={() => window.print()}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--gold-icon)]"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z" /></svg>
+            </Button>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--gold)]"><path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z" /></svg>
               ພິມ
-            </button>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">{report.labelLo}</h2>
-          <span className="text-xs text-muted">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">{report.labelLo}</h2>
+          <Badge variant="secondary" className="num tabular-nums font-normal">
             {filtered.length} ແຖວ{rows.length !== filtered.length ? ` (ຈາກ ${rows.length})` : ''}
-          </span>
+          </Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={report.labelLo}>
-          <table className="table">
-            <thead>
-              <tr>
+        <div tabIndex={0} role="region" aria-label={report.labelLo}>
+          <Table>
+            <TableHeader>
+              <TableRow>
                 {columns.map((c) => (
-                  <th key={c.labelLo} className={c.right ? 'text-right' : ''}>{c.labelLo}</th>
+                  <TableHead key={c.labelLo} className={c.right ? 'text-right' : ''}>{c.labelLo}</TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow colSpan={columns.length} isLoading={isLoading} isError={isError} error={error} isEmpty={filtered.length === 0} emptyText="ບໍ່ມີຂໍ້ມູນໃນຊ່ວງທີ່ເລືອກ" onRetry={() => void refetch()} />
               {pager.pageItems.map((row) => (
-                <tr key={row.id}>
+                <TableRow key={row.id}>
                   {columns.map((c) => (
-                    <td key={c.labelLo} className={c.right ? 'num text-right' : ''}>
+                    <TableCell key={c.labelLo} className={c.right ? 'num tabular-nums text-right' : ''}>
                       {c.get(row)}
-                    </td>
+                    </TableCell>
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }

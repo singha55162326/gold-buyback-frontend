@@ -17,6 +17,18 @@ import { Dialog } from '@/components/dialog';
 import { EmployeeSelect, type EmployeeOption } from '@/components/employee-select';
 import { GoldItemCombobox } from '@/components/gold-item-combobox';
 import { dec } from '@kpv/domain';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Line {
   nameLo: string;
@@ -279,9 +291,8 @@ export default function ConsignmentsPage() {
         title="ຝາກສິນຄ້າ"
         subtitle="ຄຳທີ່ລູກຄ້າຝາກໄວ້ກັບຮ້ານ — ບໍ່ນັບເຂົ້າ Stock ຫຼື COH Gold (TOR §3.7)"
         actions={
-          <button
+          <Button
             type="button"
-            className="btn-primary cursor-pointer transition-colors duration-150 inline-flex items-center gap-1.5"
             onClick={handleOpenCreate}
           >
             <svg
@@ -299,7 +310,7 @@ export default function ConsignmentsPage() {
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
             ສ້າງລາຍການຝາກ
-          </button>
+          </Button>
         }
       />
 
@@ -315,14 +326,14 @@ export default function ConsignmentsPage() {
       </div>
 
       {/* Main History Table */}
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header">
           <h2 className="card-title">History ຝາກສິນຄ້າ</h2>
-          <span className="num text-xs text-muted">
+          <Badge variant="secondary" className="num text-xs">
             {filteredRows.length === rows.length
               ? `${rows.length} ລາຍການ`
               : `${filteredRows.length} / ${rows.length} ລາຍການ`}
-          </span>
+          </Badge>
         </div>
         <OrderFilterBar
           history={history}
@@ -353,25 +364,25 @@ export default function ConsignmentsPage() {
             </div>
           }
         />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ຝາກສິນຄ້າ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດລາຍການ</th>
-                <th>ລະຫັດບິນ</th>
-                <th>ວັນທີຝາກ</th>
-                <th>ເບີໂທ</th>
-                <th>ຊື່ ລູກຄ້າ</th>
-                <th className="text-right">ນໍ້າໜັກລວມ (g)</th>
-                <th className="text-right">ຈຳນວນລວມ</th>
-                <th>ຊື່ພະນັກງານ</th>
-                <th>ວັນທີຢືນຢັນສົ່ງມອບ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="History ຝາກສິນຄ້າ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດລາຍການ</TableHead>
+                <TableHead>ລະຫັດບິນ</TableHead>
+                <TableHead>ວັນທີຝາກ</TableHead>
+                <TableHead>ເບີໂທ</TableHead>
+                <TableHead>ຊື່ ລູກຄ້າ</TableHead>
+                <TableHead className="text-right">ນໍ້າໜັກລວມ (g)</TableHead>
+                <TableHead className="text-right">ຈຳນວນລວມ</TableHead>
+                <TableHead>ຊື່ພະນັກງານ</TableHead>
+                <TableHead>ວັນທີຢືນຢັນສົ່ງມອບ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={12}
                 isLoading={history.isLoading}
@@ -386,29 +397,31 @@ export default function ConsignmentsPage() {
                 onRetry={history.refetch}
               />
               {filteredRows.map((row) => (
-                <tr key={row.id}>
-                  <td className="font-mono text-xs font-semibold">{row.code}</td>
-                  <td className="font-mono text-xs">{row.billId}</td>
-                  <td className="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
-                  <td className="num">{row.customer.phone}</td>
-                  <td className="font-medium">{row.customerName}</td>
-                  <td className="num text-right font-medium">{formatWeight(row.totalWeightG)}</td>
-                  <td className="num text-right">{row.totalQuantity}</td>
-                  <td>{row.staffName}</td>
-                  <td className={row.returnedAt ? 'whitespace-nowrap' : 'text-muted'}>
+                <TableRow key={row.id}>
+                  <TableCell className="font-mono text-xs font-semibold">{row.code}</TableCell>
+                  <TableCell className="font-mono text-xs">{row.billId}</TableCell>
+                  <TableCell className="num whitespace-nowrap">{formatDateTime(row.createdAt)}</TableCell>
+                  <TableCell className="num">{row.customer.phone}</TableCell>
+                  <TableCell className="font-medium">{row.customerName}</TableCell>
+                  <TableCell className="num text-right font-medium text-[var(--gold-text)]">{formatWeight(row.totalWeightG)}</TableCell>
+                  <TableCell className="num text-right">{row.totalQuantity}</TableCell>
+                  <TableCell>{row.staffName}</TableCell>
+                  <TableCell className={row.returnedAt ? 'num whitespace-nowrap' : 'text-muted-foreground'}>
                     {row.returnedAt ? formatDateTime(row.returnedAt) : '—'}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <span className={statusClass(row.status, { HELD: 'status-warning' })}>
                       {row.status === 'HELD' ? 'ຝາກຢູ່' : 'ສົ່ງຄືນແລ້ວ'}
                     </span>
-                  </td>
-                  <td className="text-muted">{row.createdBy}</td>
-                  <td className="text-right">
-                    <div className="flex flex-nowrap justify-end gap-1.5 whitespace-nowrap">
-                      <button
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex flex-nowrap justify-end gap-1 whitespace-nowrap">
+                      <Button
                         type="button"
-                        className="btn-ghost cursor-pointer transition-colors duration-150 inline-flex items-center gap-1 text-xs"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2 text-xs"
                         aria-label={`View ${row.code}`}
                         onClick={() => setViewingId(row.id)}
                       >
@@ -427,11 +440,13 @@ export default function ConsignmentsPage() {
                           <circle cx="12" cy="12" r="3" />
                         </svg>
                         View
-                      </button>
+                      </Button>
                       {row.status === 'HELD' && (
-                        <button
+                        <Button
                           type="button"
-                          className="btn-ghost text-success cursor-pointer transition-colors duration-150 inline-flex items-center gap-1 text-xs"
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2 text-xs text-success hover:text-success"
                           aria-label={`ຢືນຢັນສົ່ງຄືນ ${row.code}`}
                           onClick={() => setReturnTarget(row)}
                         >
@@ -449,16 +464,16 @@ export default function ConsignmentsPage() {
                             <polyline points="20 6 9 17 4 12" />
                           </svg>
                           ສົ່ງຄືນ
-                        </button>
+                        </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* ========================================================================= */}
       {/* 1. Modal Form: ສ້າງລາຍການຝາກສິນຄ້າ (Create Consignment Deposit) */}
@@ -869,10 +884,10 @@ export default function ConsignmentsPage() {
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">ນໍ້າໜັກລວມ (g)</div>
-                <div className="text-sm font-bold num text-accent">
+                <div className="text-[11px] text-muted-foreground">ນໍ້າໜັກລວມ (g)</div>
+                <div className="num text-sm font-bold text-[var(--gold-text)]">
                   {formatWeight(formCalculations.totalWeightG)}{' '}
-                  <span className="text-xs font-normal text-muted">g</span>
+                  <span className="text-xs font-normal text-muted-foreground">g</span>
                 </div>
               </div>
               <div>
@@ -949,9 +964,9 @@ export default function ConsignmentsPage() {
 
           {/* Server Error Notice */}
           {formError && (
-            <div role="alert" className="notice status-danger text-xs">
+            <Alert variant="destructive" className="text-xs">
               {formError}
-            </div>
+            </Alert>
           )}
         </div>
       </Dialog>
@@ -1056,11 +1071,11 @@ export default function ConsignmentsPage() {
 
             {/* Quick KPI Strip */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-line bg-surface/40 p-3">
-                <div className="text-[11px] text-muted">ນໍ້າໜັກລວມ</div>
-                <div className="text-base font-bold num text-accent">
+              <div className="rounded-lg border border-border bg-secondary/40 p-3">
+                <div className="text-[11px] text-muted-foreground">ນໍ້າໜັກລວມ</div>
+                <div className="num text-base font-bold text-[var(--gold-text)]">
                   {formatWeight(viewingRow.totalWeightG)}{' '}
-                  <span className="text-xs font-normal text-muted">g</span>
+                  <span className="text-xs font-normal text-muted-foreground">g</span>
                 </div>
               </div>
               <div className="rounded-lg border border-line bg-surface/40 p-3">
@@ -1102,7 +1117,7 @@ export default function ConsignmentsPage() {
                   <div className="flex items-center gap-1.5">
                     <a
                       href={`tel:${viewingRow.customer.phone}`}
-                      className="font-mono text-accent hover:underline"
+                      className="font-mono font-medium text-primary hover:underline"
                     >
                       {viewingRow.customer.phone}
                     </a>
@@ -1210,7 +1225,7 @@ export default function ConsignmentsPage() {
                       </td>
                       <td className="py-2 px-3 text-right text-muted">—</td>
                       <td className="py-2 px-3 text-center num">{viewingRow.totalQuantity}</td>
-                      <td className="py-2 px-3 text-right font-mono text-accent">
+                      <td className="num px-3 py-2 text-right font-mono text-[var(--gold-text)]">
                         {formatWeight(viewingRow.totalWeightG)} g
                       </td>
                     </tr>
@@ -1302,8 +1317,8 @@ export default function ConsignmentsPage() {
                 </span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-muted">ນໍ້າໜັກລວມ:</span>
-                <span className="font-bold text-accent num text-sm">
+                <span className="text-muted-foreground">ນໍ້າໜັກລວມ:</span>
+                <span className="num text-sm font-bold text-[var(--gold-text)]">
                   {formatWeight(returnTarget.totalWeightG)} g
                 </span>
               </div>

@@ -3,7 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
 import { api } from '@/lib/api';
+import { Card } from '@/components/ui/card';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 type CheckLevel = 'ok' | 'warn' | 'blocked';
 
@@ -22,10 +26,13 @@ interface Readiness {
   checkedAt: string;
 }
 
-const TONE: Record<CheckLevel, { dot: string; badge: string; lo: string }> = {
-  ok: { dot: 'bg-success-dot', badge: 'status-success', lo: 'ພ້ອມ' },
-  warn: { dot: 'bg-warning-dot', badge: 'status-warning', lo: 'ຄວນຕັ້ງເພີ່ມ' },
-  blocked: { dot: 'bg-danger-dot', badge: 'status-danger', lo: 'ຍັງໃຊ້ງານບໍ່ໄດ້' },
+const TONE: Record<
+  CheckLevel,
+  { dot: string; variant: BadgeProps['variant']; lo: string }
+> = {
+  ok: { dot: 'bg-[var(--success-dot)]', variant: 'success', lo: 'ພ້ອມ' },
+  warn: { dot: 'bg-[var(--warning-dot)]', variant: 'warning', lo: 'ຄວນຕັ້ງເພີ່ມ' },
+  blocked: { dot: 'bg-[var(--danger-dot)]', variant: 'destructive', lo: 'ຍັງໃຊ້ງານບໍ່ໄດ້' },
 };
 
 /**
@@ -58,53 +65,54 @@ export function ReadinessPanel() {
   const tone = TONE[data.level];
 
   return (
-    <section className="card" data-fade>
+    <Card className="overflow-hidden rounded-xl" data-fade>
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left"
+        className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-secondary/50"
         aria-expanded={open}
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
-          <span className="truncate text-base font-semibold text-fg-strong">ຄວາມພ້ອມຂອງລະບົບ</span>
-          <span className={`${tone.badge} shrink-0`}>
+          <span className="truncate text-base font-semibold text-foreground">ຄວາມພ້ອມຂອງລະບົບ</span>
+          <Badge variant={tone.variant} className="shrink-0">
             {allGood ? 'ພ້ອມໃຊ້ງານຄົບ' : `${problems.length} ລາຍການຕ້ອງເບິ່ງ`}
-          </span>
+          </Badge>
         </span>
-        <svg viewBox="0 0 20 20" aria-hidden="true"
-          className={`h-4 w-4 shrink-0 text-[var(--gold-icon)] transition-transform ${open ? 'rotate-180' : ''}`}>
-          <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.75"
-            strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 text-[var(--gold-text)] transition-transform ${open ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {open && (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="divide-y divide-border border-t border-border">
           {data.checks.map((check) => {
             const t = TONE[check.level];
             return (
-              <li key={check.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+              <li key={check.key} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${t.dot}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium text-fg">{check.labelLo}</span>
-                  <span className="block text-xs text-muted">{check.detailLo}</span>
+                  <span className="block text-sm font-medium text-foreground">{check.labelLo}</span>
+                  <span className="block text-xs text-muted-foreground">{check.detailLo}</span>
                 </span>
 
                 {check.actionLo && check.href ? (
-                  <Link href={check.href} className="btn-secondary shrink-0 text-xs">
-                    {check.actionLo}
-                  </Link>
+                  <Button asChild variant="outline" size="sm" className="shrink-0">
+                    <Link href={check.href}>{check.actionLo}</Link>
+                  </Button>
                 ) : check.actionLo ? (
-                  <span className="shrink-0 text-xs text-muted">{check.actionLo}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{check.actionLo}</span>
                 ) : (
-                  <span className={`${t.badge} shrink-0`}>{t.lo}</span>
+                  <Badge variant={t.variant} className="shrink-0">
+                    {t.lo}
+                  </Badge>
                 )}
               </li>
             );
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

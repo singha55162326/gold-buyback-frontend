@@ -8,6 +8,8 @@ import { formatLak, formatWeight, gramsToBaht } from '@/lib/format';
 import { ApiError } from '@/lib/api';
 import { useToast } from '@/components/toast';
 import { useUpdateOpeningBalance } from '@/lib/stock-old-api';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type { TypeBalance } from '../types';
 
 interface TypeBalanceEditModalProps {
@@ -74,28 +76,29 @@ export function TypeBalanceEditModal({ balance, onClose }: TypeBalanceEditModalP
       title={`ແກ້ໄຂຍອດຕັ້ງຕົ້ນ — ${balance.goldType.nameLo}`}
       footer={
         <>
-          <button
-            className="btn-secondary"
+          <Button
+            type="button"
+            variant="secondary"
             onClick={onClose}
             disabled={updateMutation.isPending}
           >
             ຍົກເລີກ
-          </button>
-          <button
-            className="btn-primary"
+          </Button>
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={updateMutation.isPending}
           >
             {updateMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="space-y-4">
         {errorMsg && (
-          <div className="notice status-danger">
-            <div>{errorMsg}</div>
-          </div>
+          <Alert variant="destructive">
+            {errorMsg}
+          </Alert>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -103,7 +106,7 @@ export function TypeBalanceEditModal({ balance, onClose }: TypeBalanceEditModalP
             <label className="label">ນໍ້າໜັກ (g) ຕັ້ງຕົ້ນ *</label>
             <NumberInput
               decimals={2}
-              className="input num font-semibold text-base"
+              className="input num text-base font-semibold"
               value={openingWeightG}
               onValueChange={setOpeningWeightG}
               required
@@ -113,7 +116,7 @@ export function TypeBalanceEditModal({ balance, onClose }: TypeBalanceEditModalP
             <label className="label">ຕົ້ນທຶນຕັ້ງຕົ້ນ (LAK) *</label>
             <NumberInput
               decimals={2}
-              className="input num font-semibold text-base"
+              className="input num text-base font-semibold"
               value={openingCost}
               onValueChange={setOpeningCost}
               required
@@ -121,24 +124,24 @@ export function TypeBalanceEditModal({ balance, onClose }: TypeBalanceEditModalP
           </div>
         </div>
 
-        <div className="p-3 bg-recessed rounded-xl border border-line text-sm space-y-1.5">
+        <div className="space-y-1.5 rounded-xl border border-border bg-secondary/50 p-3.5 text-sm">
           <div className="flex justify-between">
-            <span className="text-muted">ຍອດເຂົ້າ (IN):</span>
+            <span className="text-muted-foreground">ຍອດເຂົ້າ (IN):</span>
             <span className="num text-success">+{formatWeight(balance.inG)} g</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-muted">ຍອດອອກ (OUT):</span>
+            <span className="text-muted-foreground">ຍອດອອກ (OUT):</span>
             <span className="num text-danger">-{formatWeight(balance.outG)} g</span>
           </div>
-          <div className="flex justify-between font-semibold border-t border-line/60 pt-1.5">
+          <div className="flex justify-between border-t border-border pt-1.5 font-semibold">
             <span>ຍອດນ້ຳໜັກຄົງເຫຼືອໃໝ່:</span>
-            <span className="num text-[var(--gold)]">
+            <span className="num text-[var(--gold-text)]">
               {formatWeight(nextWeight.toFixed())} g ({gramsToBaht(nextWeight.toFixed())} ບາດ)
             </span>
           </div>
           <div className="flex justify-between font-semibold">
             <span>ຍອດຕົ້ນທຶນຄົງເຫຼືອໃໝ່:</span>
-            <span className="num text-[var(--gold)]">{formatLak(nextCost.toFixed())} LAK</span>
+            <span className="num text-[var(--gold-text)]">{formatLak(nextCost.toFixed())} LAK</span>
           </div>
         </div>
       </div>

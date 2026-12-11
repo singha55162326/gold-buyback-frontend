@@ -8,6 +8,8 @@ import { formatByCurrency } from '@/lib/format';
 import { clean } from '@/lib/validate';
 import { Dialog } from '@/components/dialog';
 import { QueryErrorNotice } from '@/components/query-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { ArrowUpOutflowIcon } from './icons';
 import { IncomeExpenseEntryFields } from './income-expense-create-fields';
 import { useIncomeExpenseCreate } from './use-income-expense-create';
@@ -108,17 +110,17 @@ export function RecordExpenseModal({ open, onClose }: RecordExpenseModalProps) {
       size="lg"
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="btn-secondary cursor-pointer transition-colors duration-200"
+            variant="secondary"
             disabled={form.mutation.isPending}
             onClick={form.handleClose}
           >
             ຍົກເລີກ
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn-expense cursor-pointer"
+            variant="expense"
             disabled={!canSubmit}
             onClick={() => {
               if (insufficientExpenseError) {
@@ -130,7 +132,7 @@ export function RecordExpenseModal({ open, onClose }: RecordExpenseModalProps) {
           >
             <ArrowUpOutflowIcon className="h-4 w-4" />
             <span>{form.mutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກລາຍຈ່າຍ'}</span>
-          </button>
+          </Button>
         </>
       }
     >
@@ -142,17 +144,17 @@ export function RecordExpenseModal({ open, onClose }: RecordExpenseModalProps) {
           kind="EXPENSE"
           idPrefix="expense"
           banner={
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line border-l-4 border-l-rose-500 bg-recessed px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border border-l-[3px] border-l-[var(--danger-dot)] bg-secondary/50 px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-danger">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger">
                   <ArrowUpOutflowIcon className="h-4 w-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-semibold text-fg-strong">ລາຍການຈ່າຍເງິນອອກ (Expense)</div>
-                  <div className="text-xs text-muted">ກວດສອບຍອດເງິນຄົງເຫຼືອໃນ Cash ແລະ Bank ອັດຕະໂນມັດ</div>
+                  <div className="text-sm font-semibold text-foreground">ລາຍການຈ່າຍເງິນອອກ (Expense)</div>
+                  <div className="text-xs text-muted-foreground">ກວດສອບຍອດເງິນຄົງເຫຼືອໃນ Cash ແລະ Bank ອັດຕະໂນມັດ</div>
                 </div>
               </div>
-              <span className="status-danger">− ຫັກຍອດເງິນ</span>
+              <Badge variant="destructive">− ຫັກຍອດເງິນ</Badge>
             </div>
           }
           categoryId={form.categoryId}

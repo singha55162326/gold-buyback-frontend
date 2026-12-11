@@ -8,6 +8,8 @@ import { formatGrams, formatLak, formatWeight } from '@/lib/format';
 import { ApiError } from '@/lib/api';
 import { useToast } from '@/components/toast';
 import { useUpdateStockOldRecord, useMovementDetails } from '@/lib/stock-old-api';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import type {
   LedgerRow,
   TypeBalance,
@@ -327,15 +329,16 @@ export function MovementEditModal({
       onClose={onClose}
       footer={
         <>
-          <button
-            className="btn-secondary"
+          <Button
+            type="button"
+            variant="secondary"
             onClick={onClose}
             disabled={updateMutation.isPending}
           >
             ຍົກເລີກ
-          </button>
-          <button
-            className="btn-primary"
+          </Button>
+          <Button
+            type="button"
             onClick={handleSubmit}
             disabled={
               updateMutation.isPending ||
@@ -344,15 +347,15 @@ export function MovementEditModal({
             }
           >
             {updateMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກການແກ້ໄຂ'}
-          </button>
+          </Button>
         </>
       }
     >
       <div className="space-y-4">
         {editError && (
-          <div className="notice status-danger">
-            <div>{editError}</div>
-          </div>
+          <Alert variant="destructive">
+            {editError}
+          </Alert>
         )}
         {activeMovement ? (
           <>
@@ -772,35 +775,35 @@ export function MovementEditModal({
         )}
 
         {/* Live Calculation Summary */}
-        <div className="grid grid-cols-2 gap-3 rounded-xl border border-gold/40 bg-gold/5 p-3.5 text-sm">
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--gold)]/40 bg-accent/50 p-3.5 text-sm">
           <div>
-            <div className="text-xs text-muted">ລວມນ້ຳໜັກຄຳ</div>
-            <div className="num text-base font-bold text-ink">
+            <div className="text-xs text-muted-foreground">ລວມນ້ຳໜັກຄຳ</div>
+            <div className="num text-base font-bold text-foreground">
               {formatWeight(editCalculations.totalGoldG.toFixed())} g
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted">ລວມຈຳນວນ</div>
-            <div className="num text-base font-bold text-ink">
+            <div className="text-xs text-muted-foreground">ລວມຈຳນວນ</div>
+            <div className="num text-base font-bold text-foreground">
               {editCalculations.totalQty} ຊິ້ນ
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted">ຕົ້ນທຶນຄຳລວມ</div>
-            <div className="num text-base font-bold text-gold">
+            <div className="text-xs text-muted-foreground">ຕົ້ນທຶນຄຳລວມ</div>
+            <div className="num text-base font-bold text-[var(--gold-text)]">
               {formatLak(editCalculations.cost.toFixed())} LAK
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted">ລາຄາສະເລ່ຍ / g</div>
-            <div className="num text-base font-bold text-ink">
+            <div className="text-xs text-muted-foreground">ລາຄາສະເລ່ຍ / g</div>
+            <div className="num text-base font-bold text-foreground">
               {formatLak(editCalculations.perG.toFixed())} LAK
             </div>
           </div>
           {editExpectedReturnG && (
-            <div className="col-span-2 border-t border-gold/25 pt-2 flex items-center justify-between">
-              <span className="text-xs text-muted">ນ້ຳໜັກ(g) ຕັດຍອດ AP (GOLD) (ທົດສະນິຍົມ 2 ຕຳແໜ່ງ):</span>
-              <span className="num font-bold text-gold">
+            <div className="col-span-2 flex items-center justify-between border-t border-[var(--gold)]/30 pt-2">
+              <span className="text-xs text-muted-foreground">ນ້ຳໜັກ(g) ຕັດຍອດ AP (GOLD) (ທົດສະນິຍົມ 2 ຕຳແໜ່ງ):</span>
+              <span className="num font-bold text-[var(--gold-text)]">
                 {formatGrams(editExpectedReturnG.toFixed(), 2)} g
               </span>
             </div>
@@ -808,13 +811,13 @@ export function MovementEditModal({
         </div>
 
         {editOverweightMessage && (
-          <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
+          <Alert variant="destructive">
             {editOverweightMessage}
-          </p>
+          </Alert>
         )}
 
         {editError && (
-          <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{editError}</p>
+          <Alert variant="destructive">{editError}</Alert>
         )}
       </div>
     </Dialog>

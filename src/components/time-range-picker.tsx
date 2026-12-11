@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, Clock, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Dialog } from './dialog';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
@@ -45,7 +49,6 @@ function splitTime(value: string): { hour: string; minute: string } {
   return { hour: match[1], minute: match[2] };
 }
 
-/** ແປງການພິມຕົວເລກລ້ວນ (ເຊັ່ນ `0830` -> `08:30`) ໃຫ້ພິມໄວ. */
 function normalizeTimeTyping(raw: string): string {
   const cleaned = raw.replace(/[^\d:]/g, '');
   if (!cleaned.includes(':') && cleaned.length >= 3) {
@@ -137,15 +140,15 @@ function TimeColumn({
   const isTypingInvalid = Boolean(textValue && !TIME_EXACT_RE.test(textValue));
 
   return (
-    <div className="rounded-xl border border-line bg-recessed p-2.5 space-y-2">
+    <div className="space-y-2 rounded-lg border border-border bg-secondary/50 p-3">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="text-xs font-semibold text-gold">
+        <label htmlFor={inputId} className="text-xs font-semibold text-foreground">
           {labelLo}
         </label>
         {value && (
           <button
             type="button"
-            className="text-[11px] font-medium text-muted hover:text-fg cursor-pointer transition-colors"
+            className="cursor-pointer text-[11px] font-medium text-muted-foreground transition-colors hover:text-primary"
             onClick={() => onChange('')}
           >
             ລ້າງ
@@ -153,7 +156,7 @@ function TimeColumn({
         )}
       </div>
 
-      <input
+      <Input
         id={inputId}
         type="text"
         inputMode="numeric"
@@ -168,9 +171,7 @@ function TimeColumn({
             onSubmitEnter();
           }
         }}
-        className={`input h-9 text-sm num font-medium ${
-          isTypingInvalid ? 'border-warning' : ''
-        }`}
+        className={cn('num h-9 text-sm font-medium', isTypingInvalid && 'border-warning')}
       />
 
       <div className="flex items-center gap-1">
@@ -181,11 +182,12 @@ function TimeColumn({
               key={qm}
               type="button"
               onClick={() => pickMinute(qm)}
-              className={`flex-1 min-h-[26px] rounded-md border text-[11px] num cursor-pointer transition-colors duration-150 ${
+              className={cn(
+                'num min-h-[26px] flex-1 cursor-pointer rounded-md border text-[11px] transition-colors',
                 active
-                  ? 'border-[var(--gold)] bg-[var(--gold-tint)] font-semibold text-[var(--gold)]'
-                  : 'border-line bg-surface text-muted hover:text-fg hover:bg-[var(--row-hover)]'
-              }`}
+                  ? 'border-[var(--gold)] bg-accent font-semibold text-accent-foreground'
+                  : 'border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground',
+              )}
             >
               :{qm}
             </button>
@@ -195,12 +197,12 @@ function TimeColumn({
 
       <div className="grid grid-cols-2 gap-1.5">
         <div>
-          <div className="px-1.5 pb-1 text-[11px] font-medium text-muted">ຊົ່ວໂມງ</div>
+          <div className="px-1.5 pb-1 text-[11px] font-medium text-muted-foreground">ຊົ່ວໂມງ</div>
           <div
             ref={hourListRef}
             role="listbox"
             aria-label={`${labelLo} — ຊົ່ວໂມງ`}
-            className="h-40 overflow-y-auto rounded-lg border border-line bg-surface p-1 space-y-0.5 relative"
+            className="relative h-40 space-y-0.5 overflow-y-auto rounded-md border border-border bg-card p-1"
           >
             {HOURS.map((h) => {
               const active = hour === h;
@@ -212,11 +214,12 @@ function TimeColumn({
                   aria-selected={active}
                   data-hour={h}
                   onClick={() => pickHour(h)}
-                  className={`w-full min-h-[30px] rounded-md px-2 text-center text-xs num cursor-pointer transition-colors duration-150 ${
+                  className={cn(
+                    'num min-h-[30px] w-full cursor-pointer rounded-md px-2 text-center text-xs transition-colors',
                     active
-                      ? 'bg-[var(--gold-tint)] font-semibold text-[var(--gold)]'
-                      : 'text-fg hover:bg-[var(--row-hover)]'
-                  }`}
+                      ? 'bg-primary font-semibold text-primary-foreground'
+                      : 'text-foreground hover:bg-secondary',
+                  )}
                 >
                   {h}
                 </button>
@@ -226,12 +229,12 @@ function TimeColumn({
         </div>
 
         <div>
-          <div className="px-1.5 pb-1 text-[11px] font-medium text-muted">ນາທີ</div>
+          <div className="px-1.5 pb-1 text-[11px] font-medium text-muted-foreground">ນາທີ</div>
           <div
             ref={minuteListRef}
             role="listbox"
             aria-label={`${labelLo} — ນາທີ`}
-            className="h-40 overflow-y-auto rounded-lg border border-line bg-surface p-1 space-y-0.5 relative"
+            className="relative h-40 space-y-0.5 overflow-y-auto rounded-md border border-border bg-card p-1"
           >
             {MINUTES.map((m) => {
               const active = minute === m;
@@ -244,13 +247,14 @@ function TimeColumn({
                   aria-selected={active}
                   data-minute={m}
                   onClick={() => pickMinute(m)}
-                  className={`w-full min-h-[30px] rounded-md px-2 text-center text-xs num cursor-pointer transition-colors duration-150 ${
+                  className={cn(
+                    'num min-h-[30px] w-full cursor-pointer rounded-md px-2 text-center text-xs transition-colors',
                     active
-                      ? 'bg-[var(--gold-tint)] font-semibold text-[var(--gold)]'
+                      ? 'bg-primary font-semibold text-primary-foreground'
                       : isQuarter
-                        ? 'font-medium text-fg hover:bg-[var(--row-hover)]'
-                        : 'text-muted hover:text-fg hover:bg-[var(--row-hover)]'
-                  }`}
+                      ? 'font-medium text-foreground hover:bg-secondary'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                  )}
                 >
                   :{m}
                 </button>
@@ -319,10 +323,10 @@ export function TimeRangePicker({
     startTime && endTime
       ? `${startTime} – ${endTime}`
       : startTime
-        ? `ຕັ້ງແຕ່ ${startTime}`
-        : endTime
-          ? `ເຖິງ ${endTime}`
-          : 'ທຸກເວລາ (Start – End)';
+      ? `ຕັ້ງແຕ່ ${startTime}`
+      : endTime
+      ? `ເຖິງ ${endTime}`
+      : 'ທຸກເວລາ (Start – End)';
 
   const handlePresetClick = (preset: TimePreset) => {
     const { start, end } = preset.resolve();
@@ -348,27 +352,16 @@ export function TimeRangePicker({
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => (open ? cancelAndClose() : openPanel())}
-          className={`filter-date group inline-flex min-h-[40px] sm:min-h-[38px] min-w-[210px] items-center justify-between gap-2.5 text-left cursor-pointer ${
-            hasValue ? 'pr-14 border-[var(--gold)] bg-[var(--gold-tint)]' : 'pr-9'
-          }`}
+          className={cn(
+            'filter-date group inline-flex min-h-[38px] min-w-[210px] cursor-pointer items-center justify-between gap-2.5 text-left',
+            hasValue
+              ? 'border-[var(--gold)] bg-accent pr-14 text-accent-foreground'
+              : 'pr-9',
+          )}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="shrink-0 text-[var(--gold-icon)]"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-            <span className={`truncate ${hasValue ? 'num font-semibold text-fg' : 'text-muted'}`}>
+            <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" aria-hidden="true" />
+            <span className={cn('truncate', hasValue ? 'num font-semibold text-foreground' : 'text-muted-foreground')}>
               {displayLabel}
             </span>
           </span>
@@ -383,40 +376,19 @@ export function TimeRangePicker({
             }}
             aria-label="ລ້າງຊ່ວງເວລາ"
             title="ລ້າງຊ່ວງເວລາ"
-            className="absolute right-7 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted hover:text-fg hover:bg-[var(--row-hover)] cursor-pointer transition-colors"
+            className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
 
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={`pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--gold-icon)] transition-transform duration-150 ${
-            open ? 'rotate-180' : ''
-          }`}
+        <ChevronDown
+          className={cn(
+            'pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground transition-transform duration-150',
+            open && 'rotate-180',
+          )}
           aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </div>
 
       <Dialog
@@ -427,44 +399,30 @@ export function TimeRangePicker({
         title={
           <span className="flex flex-wrap items-baseline gap-2.5">
             <span>ເລືອກຊ່ວງເວລາ</span>
-            <span className="num text-sm font-medium text-muted">
+            <span className="num text-sm font-medium text-muted-foreground">
               ({draftStart || '--:--'} – {draftEnd || '--:--'})
             </span>
           </span>
         }
         footer={
           <div className="flex w-full items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handleClearAll}
-              className="filter-clear cursor-pointer"
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={handleClearAll}>
               ລ້າງຊ່ວງເວລາ
-            </button>
+            </Button>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={cancelAndClose}
-                className="btn-secondary h-9 py-0 px-4 text-sm cursor-pointer"
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={cancelAndClose}>
                 ຍົກເລີກ
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(draftWarning)}
-                onClick={commitAndClose}
-                className="btn-primary h-9 py-0 px-5 text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+              </Button>
+              <Button type="button" size="sm" disabled={Boolean(draftWarning)} onClick={commitAndClose}>
                 ນຳໃຊ້
-              </button>
+              </Button>
             </div>
           </div>
         }
       >
         <div className="space-y-4">
-          {/* Quick Presets */}
           <div className="space-y-2">
-            <span className="text-xs font-medium text-muted block">ຊ່ວງເວລາດ່ວນ</span>
+            <span className="block text-xs font-medium text-muted-foreground">ຊ່ວງເວລາດ່ວນ</span>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((p) => {
                 const resolved = p.resolve();
@@ -477,11 +435,12 @@ export function TimeRangePicker({
                     key={p.id}
                     type="button"
                     onClick={() => handlePresetClick(p)}
-                    className={`min-h-[34px] rounded-lg border px-3 text-xs font-medium cursor-pointer transition-colors duration-150 ${
+                    className={cn(
+                      'min-h-[34px] cursor-pointer rounded-md border px-3 text-xs font-medium transition-colors',
                       isStaticMatch
-                        ? 'border-[var(--gold)] bg-[var(--gold-tint)] text-[var(--gold)] font-semibold'
-                        : 'border-line bg-recessed text-fg hover:border-[var(--gold)] hover:bg-[var(--gold-tint)]'
-                    }`}
+                        ? 'border-[var(--gold)] bg-accent font-semibold text-accent-foreground'
+                        : 'border-border bg-secondary/60 text-foreground hover:border-[var(--gold)] hover:bg-accent/60',
+                    )}
                   >
                     {p.labelLo}
                   </button>
@@ -490,8 +449,7 @@ export function TimeRangePicker({
             </div>
           </div>
 
-          {/* Side-by-side Start & End columns */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TimeColumn
               labelLo="ເວລາເລີ່ມຕົ້ນ (Start)"
               value={draftStart}
@@ -513,7 +471,7 @@ export function TimeRangePicker({
           {draftWarning && (
             <div
               role="alert"
-              className="rounded-lg border border-warning bg-recessed px-3 py-2 text-xs font-medium text-warning"
+              className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-2 text-xs font-medium text-[var(--warning)]"
             >
               {draftWarning}
             </div>

@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as Collapsible from '@radix-ui/react-collapsible';
-import clsx from 'clsx';
+import { ChevronRight, Search } from 'lucide-react';
 import { navForRole, type NavGroup, type Role } from '@/lib/nav';
+import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 import { LogoLockup } from './logo';
 
 const OPEN_GROUPS_KEY = 'kpv.nav.openGroups';
@@ -28,38 +30,25 @@ function writeOpenGroups(groups: string[]): void {
   }
 }
 
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden="true"
-      className={clsx('h-4 w-4 shrink-0 transition-transform duration-[180ms]', open && 'rotate-90')}
-    >
-      <path d="M7.5 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.75"
-        strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /**
- * The navigation rail.
- *
- * This role sees up to 41 destinations, which is too many to scan as one flat
- * list — so groups collapse, the group holding the current page opens itself,
- * and a filter cuts straight to a screen by name or TOR section. Open/closed
- * state is remembered per person.
- *
- * Radix Collapsible handles the keyboard and ARIA wiring; this file only
- * decides what opens and when.
+ * Searchable accordion navigation list used inside the mobile navigation Sheet
+ * (and preserved as `Sidebar` export for backward compatibility).
  */
-export function Sidebar({ role }: { role: Role }) {
+export function Sidebar({
+  role,
+  onNavigate,
+  showBrand = true,
+}: {
+  role: Role;
+  onNavigate?: () => void;
+  showBrand?: boolean;
+}) {
   const pathname = usePathname();
   const groups = useMemo(() => navForRole(role), [role]);
   const [query, setQuery] = useState('');
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
-  /** The group containing the current page, so it can open itself. */
   const activeGroup = useMemo(
     () =>
       groups.find((g) =>
@@ -70,15 +59,11 @@ export function Sidebar({ role }: { role: Role }) {
 
   useEffect(() => {
     const stored = readOpenGroups();
-    // First visit: open only the group you are standing in, so the rail opens
-    // short rather than as a 41-item wall.
     setOpenGroups(stored ?? (activeGroup ? [activeGroup] : [groups[0]?.labelLo ?? '']));
     setHydrated(true);
-    // Deliberately first-mount only; later navigation is handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Navigating into a collapsed group reveals it. */
   useEffect(() => {
     if (!hydrated || !activeGroup) return;
     setOpenGroups((prev) => (prev.includes(activeGroup) ? prev : [...prev, activeGroup]));
@@ -92,7 +77,6 @@ export function Sidebar({ role }: { role: Role }) {
     });
   };
 
-  /** Filter by Lao label or TOR section (typing "§7" finds the Order screens). */
   const filtered: NavGroup[] = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return groups;
@@ -112,45 +96,32 @@ export function Sidebar({ role }: { role: Role }) {
   const searching = query.trim().length > 0;
 
   return (
-    <nav
-      data-surface="dark"
-      data-fade
-      className="shell-sidebar"
-      aria-label="ເມນູຫຼັກ"
-    >
-      <div className="px-5 pb-4 pt-5">
-        <LogoLockup className="h-[46px] w-[46px]" />
-
-        <div className="divider-diamond my-4" aria-hidden="true" />
+    <nav className="flex h-full flex-col" aria-label="ເມນູຫຼັກ">
+      <div className="space-y-3 border-b border-border pb-3">
+        {showBrand && <LogoLockup className="h-9 w-9" />}
 
         <div className="relative">
-          <input
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ຄົ້ນຫາເມນູ ຫຼື §ຂໍ້"
             aria-label="ຄົ້ນຫາເມນູ"
-            className="input pl-10"
+            className="pl-9"
           />
-          <svg
-            viewBox="0 0 20 20"
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--gold-icon)]"
-          >
-            <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
-            <path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-          </svg>
         </div>
       </div>
 
-      <div className="nav-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-5">
+      <div className="min-h-0 flex-1 overflow-y-auto py-3 pr-1">
         {filtered.length === 0 && (
-          <p className="px-3 py-6 text-center text-sm text-muted">ບໍ່ພົບເມນູ</p>
+          <p className="px-3 py-6 text-center text-sm text-muted-foreground">ບໍ່ພົບເມນູ</p>
         )}
 
         {filtered.map((group) => {
-          // While filtering, every matching group is open — hiding results
-          // behind a collapsed header would defeat the search.
           const open = searching || openGroups.includes(group.labelLo);
 
           return (
@@ -158,18 +129,31 @@ export function Sidebar({ role }: { role: Role }) {
               key={group.labelLo}
               open={open}
               onOpenChange={() => !searching && toggleGroup(group.labelLo)}
-              className="mb-1"
+              className="mb-1.5"
             >
-              <Collapsible.Trigger className="nav-group-trigger" disabled={searching}>
+              <Collapsible.Trigger
+                disabled={searching}
+                className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-secondary disabled:cursor-default"
+              >
                 <span className="truncate">{group.labelLo}</span>
                 <span className="flex items-center gap-1.5">
-                  <span className="nav-count">{group.items.length}</span>
-                  {!searching && <ChevronIcon open={open} />}
+                  <span className="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 text-[11px] font-medium text-muted-foreground">
+                    {group.items.length}
+                  </span>
+                  {!searching && (
+                    <ChevronRight
+                      className={cn(
+                        'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150',
+                        open && 'rotate-90',
+                      )}
+                      aria-hidden="true"
+                    />
+                  )}
                 </span>
               </Collapsible.Trigger>
 
               <Collapsible.Content className="overflow-hidden">
-                <ul className="nav-children space-y-0.5">
+                <ul className="ml-2.5 mt-1 space-y-0.5 border-l border-border pl-2.5">
                   {group.items.map((item) => {
                     const active =
                       pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -177,11 +161,26 @@ export function Sidebar({ role }: { role: Role }) {
                       <li key={item.href}>
                         <Link
                           href={item.href}
+                          onClick={onNavigate}
                           aria-current={active ? 'page' : undefined}
-                          className={clsx('nav-link', active && 'nav-link-active')}
+                          className={cn(
+                            'flex min-h-[38px] items-center justify-between gap-2 rounded-md px-2.5 text-[13.5px] transition-colors',
+                            active
+                              ? 'border-l-2 border-[var(--gold)] bg-primary/10 font-semibold text-primary'
+                              : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                          )}
                         >
                           <span className="truncate">{item.labelLo}</span>
-                          <span className="nav-link-ref">{item.section}</span>
+                          {item.section && (
+                            <span
+                              className={cn(
+                                'num shrink-0 text-[10px]',
+                                active ? 'text-[var(--gold-text)]' : 'text-muted-foreground',
+                              )}
+                            >
+                              {item.section}
+                            </span>
+                          )}
                         </Link>
                       </li>
                     );

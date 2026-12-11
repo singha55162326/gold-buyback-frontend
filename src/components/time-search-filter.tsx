@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Search } from 'lucide-react';
 import { TimeRangePicker } from './time-range-picker';
 
 export const ORDER_SEARCH_PLACEHOLDER =
@@ -62,9 +63,6 @@ export function useTimeSearchFilter(initialSearch = '') {
 
 export type TimeSearchFilterState = ReturnType<typeof useTimeSearchFilter>;
 
-/**
- * ກວດວ່າຊ່ວງເວລາ start - end ສອດຄ່ອງກັບວັນທີທີ່ເລືອກຢູ່ (ຄືນຄຳເຕືອນຖ້າ start > end ພາຍໃນມື້ດຽວ).
- */
 export function getTimeRangeProblem(
   fromDate: string | undefined,
   toDate: string | undefined,
@@ -78,7 +76,6 @@ export function getTimeRangeProblem(
   return null;
 }
 
-/** ກອງ client-side ທັນທີລະຫວ່າງ debounce ໃຫ້ກົງກັບ backend search filter. */
 export function matchesOrderSearch(
   target: {
     code?: string | null;
@@ -108,10 +105,6 @@ interface TimeSearchFilterBarProps {
   searchPlaceholder?: string;
 }
 
-/**
- * ແຖບກອງ Start time - End time ແລະ ຊ່ອງຄົ້ນຫາ (ເບີໂທລູກຄ້າ / ເລກບິນ / ຊື່ພະນັກງານຮັບ)
- * ສຳລັບໜ້າ ລາຍການ Order ແລະ ປະຫວັດ Module Advance.
- */
 export function TimeSearchFilterBar({
   filter,
   fromDate,
@@ -147,21 +140,10 @@ export function TimeSearchFilterBar({
 
       <div className="filter-tail w-full lg:w-auto">
         <div className="relative flex-1 sm:w-80">
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          />
           <input
             type="search"
             className="filter-date w-full pl-9"
@@ -180,4 +162,3 @@ export function TimeSearchFilterBar({
     </div>
   );
 }
-

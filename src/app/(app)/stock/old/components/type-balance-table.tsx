@@ -9,6 +9,17 @@ import {
   safeDec,
   type TypeBalance,
 } from '../types';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type OldBalanceSortKey =
   | 'WEIGHT_DESC'
@@ -96,15 +107,15 @@ export function TypeBalanceTable({
   }, [filteredBalances]);
 
   return (
-    <div data-fade className="card">
+    <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
       <div className="card-header flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <h2 className="card-title">ຍອດແຍກຕາມປະເພດຄຳ</h2>
-          <span className="badge recessed num text-[11px]">
+          <Badge variant="secondary" className="num text-[11px]">
             {hasFilter
               ? `${formatInt(filteredBalances.length)} / ${formatInt(balances.length)}`
               : `${formatInt(balances.length)} ປະເພດ`}
-          </span>
+          </Badge>
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -118,7 +129,7 @@ export function TypeBalanceTable({
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             >
               <circle cx="11" cy="11" r="8" />
@@ -134,16 +145,18 @@ export function TypeBalanceTable({
             />
           </div>
           {hasFilter && (
-            <button
+            <Button
               type="button"
-              className="filter-clear cursor-pointer"
+              variant="ghost"
+              size="sm"
+              className="text-xs text-primary hover:text-primary"
               onClick={() => {
                 setSearch('');
                 setOnlyInStock(false);
               }}
             >
               ລ້າງ
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -192,14 +205,14 @@ export function TypeBalanceTable({
         </div>
       </div>
 
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="ຍອດແຍກຕາມປະເພດຄຳ">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>
+      <div tabIndex={0} role="region" aria-label="ຍອດແຍກຕາມປະເພດຄຳ">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>
                 <button
                   type="button"
-                  className="inline-flex cursor-pointer items-center gap-1 text-left transition-colors hover:text-fg-strong"
+                  className="inline-flex cursor-pointer items-center gap-1 text-left transition-colors hover:text-foreground"
                   onClick={() =>
                     setSortBy((prev) =>
                       prev === 'NAME_ASC' ? 'NAME_DESC' : prev === 'NAME_DESC' ? 'WEIGHT_DESC' : 'NAME_ASC',
@@ -213,17 +226,17 @@ export function TypeBalanceTable({
                     desc={sortBy === 'NAME_DESC'}
                   />
                 </button>
-              </th>
-              <th className="text-right">ຕົ້ນທຶນຕັ້ງຕົ້ນ</th>
-              <th className="text-right">ນໍ້າໜັກ (g) ຕັ້ງຕົ້ນ</th>
-              <th className="text-right">ຄຳເຂົ້າ (g)</th>
-              <th className="text-right">ຄຳອອກ (g)</th>
-              <th className="text-right">ຕົ້ນທຶນເຂົ້າ</th>
-              <th className="text-right">ຕົ້ນທຶນອອກ</th>
-              <th className="text-right">
+              </TableHead>
+              <TableHead className="text-right">ຕົ້ນທຶນຕັ້ງຕົ້ນ</TableHead>
+              <TableHead className="text-right">ນໍ້າໜັກ (g) ຕັ້ງຕົ້ນ</TableHead>
+              <TableHead className="text-right">ຄຳເຂົ້າ (g)</TableHead>
+              <TableHead className="text-right">ຄຳອອກ (g)</TableHead>
+              <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າ</TableHead>
+              <TableHead className="text-right">ຕົ້ນທຶນອອກ</TableHead>
+              <TableHead className="text-right">
                 <button
                   type="button"
-                  className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-fg-strong"
+                  className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-foreground"
                   onClick={() =>
                     setSortBy((prev) => (prev === 'WEIGHT_DESC' ? 'WEIGHT_ASC' : 'WEIGHT_DESC'))
                   }
@@ -235,11 +248,11 @@ export function TypeBalanceTable({
                     desc={sortBy === 'WEIGHT_DESC'}
                   />
                 </button>
-              </th>
-              <th className="text-right">
+              </TableHead>
+              <TableHead className="text-right">
                 <button
                   type="button"
-                  className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-fg-strong"
+                  className="inline-flex cursor-pointer items-center justify-end gap-1 transition-colors hover:text-foreground"
                   onClick={() =>
                     setSortBy((prev) => (prev === 'COST_DESC' ? 'COST_ASC' : 'COST_DESC'))
                   }
@@ -251,11 +264,11 @@ export function TypeBalanceTable({
                     desc={sortBy === 'COST_DESC'}
                   />
                 </button>
-              </th>
-              <th className="text-right">ຈັດການ</th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+              <TableHead className="text-right">ຈັດການ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={10}
               isError={isError}
@@ -265,8 +278,8 @@ export function TypeBalanceTable({
               onRetry={onRetry}
             />
             {!isError && balances.length > 0 && filteredBalances.length === 0 && (
-              <tr>
-                <td colSpan={10} className="py-8 text-center text-sm text-muted">
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">
                   <span>
                     {search.trim()
                       ? `ບໍ່ພົບປະເພດຄຳທີ່ກົງກັບ “${search.trim()}”`
@@ -274,7 +287,7 @@ export function TypeBalanceTable({
                   </span>
                   <button
                     type="button"
-                    className="ml-3 cursor-pointer text-xs font-medium text-gold underline underline-offset-2"
+                    className="ml-3 cursor-pointer text-xs font-medium text-primary underline underline-offset-2"
                     onClick={() => {
                       setSearch('');
                       setOnlyInStock(false);
@@ -282,8 +295,8 @@ export function TypeBalanceTable({
                   >
                     ລ້າງການຄົ້ນຫາ
                   </button>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {filteredBalances.map((row) => {
               const hasStock = safeDec(row.closingWeightG).gt(0);
@@ -292,44 +305,46 @@ export function TypeBalanceTable({
               const hasOut = safeDec(row.outG).gt(0);
 
               return (
-                <tr key={row.id}>
-                  <td className={`font-medium ${hasStock ? 'text-fg-strong' : 'text-muted'}`}>
+                <TableRow key={row.id}>
+                  <TableCell className={`font-medium ${hasStock ? 'text-foreground' : 'text-muted-foreground'}`}>
                     {row.goldType.nameLo}
-                  </td>
-                  <td className={`num text-right ${hasOpening ? '' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${hasOpening ? '' : 'text-muted-foreground'}`}>
                     {formatLak(row.openingCost)}
-                  </td>
-                  <td className={`num text-right ${hasOpening ? '' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${hasOpening ? '' : 'text-muted-foreground'}`}>
                     {formatWeight(row.openingWeightG)}
-                  </td>
-                  <td className={`num text-right ${hasIn ? 'font-medium text-success' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${hasIn ? 'font-medium text-success' : 'text-muted-foreground'}`}>
                     {hasIn ? `+${formatWeight(row.inG)}` : formatWeight(row.inG)}
-                  </td>
-                  <td className={`num text-right ${hasOut ? 'font-medium text-danger' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${hasOut ? 'font-medium text-danger' : 'text-muted-foreground'}`}>
                     {hasOut ? `-${formatWeight(row.outG)}` : formatWeight(row.outG)}
-                  </td>
-                  <td className={`num text-right ${safeDec(row.priceIn).gt(0) ? '' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${safeDec(row.priceIn).gt(0) ? '' : 'text-muted-foreground'}`}>
                     {formatLak(row.priceIn)}
-                  </td>
-                  <td className={`num text-right ${safeDec(row.priceOut).gt(0) ? '' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${safeDec(row.priceOut).gt(0) ? '' : 'text-muted-foreground'}`}>
                     {formatLak(row.priceOut)}
-                  </td>
-                  <td
+                  </TableCell>
+                  <TableCell
                     className={`num text-right ${
-                      hasStock ? 'font-semibold text-[var(--gold)]' : 'text-muted'
+                      hasStock ? 'font-semibold text-[var(--gold-text)]' : 'text-muted-foreground'
                     }`}
                   >
                     {formatWeight(row.closingWeightG)}
-                  </td>
-                  <td className={`num text-right ${hasStock ? 'font-semibold' : 'text-muted'}`}>
+                  </TableCell>
+                  <TableCell className={`num text-right ${hasStock ? 'font-semibold' : 'text-muted-foreground'}`}>
                     {formatLak(row.closingCost)}
-                  </td>
-                  <td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                       {/* View Button */}
-                      <button
+                      <Button
                         type="button"
-                        className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-line/40 hover:text-fg"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
                         title="ເບິ່ງລາຍລະອຽດຍອດປະເພດຄຳ"
                         aria-label={`View ${row.goldType.nameLo}`}
                         onClick={() => onView(row)}
@@ -347,13 +362,15 @@ export function TypeBalanceTable({
                           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                           <circle cx="12" cy="12" r="3" />
                         </svg>
-                      </button>
+                      </Button>
 
                       {/* Edit Button */}
                       {isAdmin && (
-                        <button
+                        <Button
                           type="button"
-                          className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-[var(--gold)] transition-colors hover:bg-[var(--gold)]/10"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                           title="ແກ້ໄຂຍອດຕັ້ງຕົ້ນ (Opening Weight & Cost)"
                           aria-label={`Edit ${row.goldType.nameLo}`}
                           onClick={() => onEdit(row)}
@@ -371,30 +388,30 @@ export function TypeBalanceTable({
                             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                           </svg>
-                        </button>
+                        </Button>
                       )}
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3 text-xs text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-secondary/30 px-5 py-3 text-xs text-muted-foreground">
         <p>
           ນໍ້າໜັກ(g) ຄົງເຫຼືອ = ຕັ້ງຕົ້ນ + GOLD(g) IN − GOLD(g) OUT · ຕົ້ນທຶນຄົງເຫຼືອ =
           ຕົ້ນທຶນຕັ້ງຕົ້ນ + PRICE (IN) − PRICE (OUT) · ມື້ໃໝ່ຄົງເຫຼືອຈະກາຍເປັນຕັ້ງຕົ້ນ
         </p>
         {filteredBalances.length > 0 && (
-          <p className="num font-medium text-fg">
+          <p className="num font-medium text-foreground">
             ສະແດງ {formatInt(filteredBalances.length)} ປະເພດ ·{' '}
-            <span className="text-[var(--gold)]">{formatGrams(summary.totalWeight, 2)} g</span> (
+            <span className="text-[var(--gold-text)]">{formatGrams(summary.totalWeight, 2)} g</span> (
             {gramsToBaht(summary.totalWeight)} ບາດ) · {formatLak(summary.totalCost)} LAK
           </p>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

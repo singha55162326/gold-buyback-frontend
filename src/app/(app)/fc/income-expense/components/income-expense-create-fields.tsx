@@ -4,6 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { MultiPayment, paymentPayload, type PaymentLine } from '@/components/multi-payment';
 import { QueryErrorNotice } from '@/components/query-state';
 import { formatByCurrency } from '@/lib/format';
+import { Alert } from '@/components/ui/alert';
 import type { Category, IncomeExpenseKind } from '../types';
 
 export function IncomeExpenseEntryFields({
@@ -92,7 +93,7 @@ export function IncomeExpenseEntryFields({
         </div>
       </div>
 
-      <div className="border-t border-line pt-4">
+      <div className="border-t border-border pt-4">
         <MultiPayment
           lines={payments}
           onChange={onPaymentsChange}
@@ -105,11 +106,11 @@ export function IncomeExpenseEntryFields({
 
         {totalsByCurrency.length > 0 && (
           <div
-            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-recessed px-3.5 py-2.5 text-xs border-l-4 ${
-              isIncome ? 'border-l-emerald-500' : 'border-l-rose-500'
+            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border border-l-[3px] bg-secondary/50 px-3.5 py-2.5 text-xs ${
+              isIncome ? 'border-l-[var(--success-dot)]' : 'border-l-[var(--danger-dot)]'
             }`}
           >
-            <span className="text-muted">
+            <span className="text-muted-foreground">
               ຍອດລວມທີ່ຈະບັນທຶກ ({paymentPayload(payments).length} ລາຍການ):
             </span>
             <div className="flex flex-wrap items-center gap-3">
@@ -128,19 +129,19 @@ export function IncomeExpenseEntryFields({
       </div>
 
       {insufficientError && (
-        <div role="alert" className="notice status-danger">
+        <Alert variant="destructive">
           {insufficientError}
-        </div>
+        </Alert>
       )}
 
       {!insufficientError && missingHints.length > 0 && (
-        <div className="text-xs text-muted">ຂໍ້ມູນທີ່ຕ້ອງການ: {missingHints.join(' · ')}</div>
+        <div className="text-xs text-muted-foreground">ຂໍ້ມູນທີ່ຕ້ອງການ: {missingHints.join(' · ')}</div>
       )}
 
       {error && (
-        <div id={`${idPrefix}-error`} role="alert" className="notice status-danger">
+        <Alert id={`${idPrefix}-error`} variant="destructive">
           {error}
-        </div>
+        </Alert>
       )}
     </div>
   );

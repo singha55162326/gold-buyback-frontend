@@ -2,6 +2,11 @@
 
 import { useState } from 'react';
 import { formatByCurrency } from '@/lib/format';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 export interface CurrencySummary {
   currency: 'LAK' | 'THB' | 'USD';
@@ -59,14 +64,14 @@ export function IncomeExpenseSummaryCards({
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="card p-5 animate-pulse space-y-3">
+          <Card key={i} className="space-y-3 rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <div className="h-4 w-28 rounded bg-line" />
-              <div className="h-4 w-12 rounded bg-line" />
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-12" />
             </div>
-            <div className="h-8 w-44 rounded bg-line" />
-            <div className="h-4 w-full rounded bg-line" />
-          </div>
+            <Skeleton className="h-8 w-44" />
+            <Skeleton className="h-4 w-full" />
+          </Card>
         ))}
       </div>
     );
@@ -108,18 +113,20 @@ export function IncomeExpenseSummaryCards({
       {/* Top control bar: Label & Currency Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             ພາບລວມລາຍຮັບ-ລາຍຈ່າຍ ({displayDate})
           </span>
           {onRefresh && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onRefresh}
               title="ໂຫຼດຂໍ້ມູນໃໝ່"
-              className="rounded-md p-1 text-muted hover:text-fg cursor-pointer transition-colors duration-200"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
             >
               <svg
-                className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`}
+                className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -131,21 +138,22 @@ export function IncomeExpenseSummaryCards({
                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                 />
               </svg>
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Currency Switcher Tabs */}
-        <div className="flex items-center rounded-lg border border-line bg-body p-0.5 text-xs font-medium">
+        <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-secondary p-0.5 text-xs font-medium">
           {(['LAK', 'THB', 'USD'] as const).map((curr) => (
             <button
               key={curr}
               type="button"
-              className={`rounded-md px-2.5 py-1 transition-colors duration-200 cursor-pointer ${
+              className={cn(
+                'cursor-pointer rounded-md px-2.5 py-1 transition-colors duration-150',
                 activeCurrency === curr
-                  ? 'bg-card text-gold shadow-sm font-semibold'
-                  : 'text-muted hover:text-fg'
-              }`}
+                  ? 'bg-card font-semibold text-primary shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
               onClick={() => setActiveCurrency(curr)}
             >
               {curr}
@@ -157,17 +165,13 @@ export function IncomeExpenseSummaryCards({
       {/* 3 Summary Cards Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {/* Card 1: Total Income */}
-        <div data-fade className="card relative overflow-hidden p-5 border-l-4 border-l-emerald-500">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-          >
-            <span className="stat-glow bg-emerald-500/10" />
-          </span>
-
-          <div className="relative flex items-center justify-between">
+        <Card
+          data-fade
+          className="rounded-xl border-l-[3px] border-l-[var(--success-dot)] p-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-recessed text-success">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--success-border)] bg-[var(--success-bg)] text-success">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
@@ -179,13 +183,13 @@ export function IncomeExpenseSummaryCards({
               </span>
               <span className="section-label">ຍອດລວມລາຍຮັບ</span>
             </div>
-            <span className="status-success text-[11px]">
+            <Badge variant="success" className="num text-[11px]">
               {summary?.totalIncomeCount ?? 0} ລາຍການ
-            </span>
+            </Badge>
           </div>
 
-          <div className="relative mt-3">
-            <div className="text-[11px] text-muted">
+          <div className="mt-3">
+            <div className="text-[11px] text-muted-foreground">
               ສະກຸນເງິນ {activeCurrency}
             </div>
             <div className="num mt-0.5 text-2xl font-bold tracking-tight text-success">
@@ -194,27 +198,27 @@ export function IncomeExpenseSummaryCards({
           </div>
 
           {/* Sub currencies breakdown */}
-          <div className="relative mt-3 grid grid-cols-2 gap-2 border-t border-line/60 pt-2.5 text-xs">
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs">
             {activeCurrency !== 'LAK' ? (
               <div>
-                <span className="text-muted">LAK: </span>
-                <span className="num font-semibold text-fg-strong">
+                <span className="text-muted-foreground">LAK: </span>
+                <span className="num font-semibold text-foreground">
                   {formatByCurrency(lakData.income, 'LAK')}
                 </span>
               </div>
             ) : (
               <div>
-                <span className="text-muted">THB: </span>
-                <span className="num font-semibold text-fg-strong">
+                <span className="text-muted-foreground">THB: </span>
+                <span className="num font-semibold text-foreground">
                   {formatByCurrency(thbData.income, 'THB')}
                 </span>
               </div>
             )}
             <div>
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 {activeCurrency === 'USD' ? 'THB: ' : 'USD: '}
               </span>
-              <span className="num font-semibold text-fg-strong">
+              <span className="num font-semibold text-foreground">
                 {formatByCurrency(
                   activeCurrency === 'USD' ? thbData.income : usdData.income,
                   activeCurrency === 'USD' ? 'THB' : 'USD',
@@ -224,34 +228,30 @@ export function IncomeExpenseSummaryCards({
           </div>
 
           {/* Method breakdown */}
-          <div className="relative mt-2 flex items-center justify-between border-t border-line/30 pt-2 text-[11px] text-muted">
+          <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
             <span>
               ເງິນສົດ:{' '}
-              <span className="num font-medium text-fg">
+              <span className="num font-medium text-foreground">
                 {formatByCurrency(cashData?.income ?? '0', activeCurrency)}
               </span>
             </span>
             <span>
               ເງິນໂອນ:{' '}
-              <span className="num font-medium text-fg">
+              <span className="num font-medium text-foreground">
                 {formatByCurrency(bankData?.income ?? '0', activeCurrency)}
               </span>
             </span>
           </div>
-        </div>
+        </Card>
 
         {/* Card 2: Total Expense */}
-        <div data-fade className="card relative overflow-hidden p-5 border-l-4 border-l-rose-500">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-          >
-            <span className="stat-glow bg-rose-500/10" />
-          </span>
-
-          <div className="relative flex items-center justify-between">
+        <Card
+          data-fade
+          className="rounded-xl border-l-[3px] border-l-[var(--danger-dot)] p-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-recessed text-danger">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
@@ -263,13 +263,13 @@ export function IncomeExpenseSummaryCards({
               </span>
               <span className="section-label">ຍອດລວມລາຍຈ່າຍ</span>
             </div>
-            <span className="status-danger text-[11px]">
+            <Badge variant="destructive" className="num text-[11px]">
               {summary?.totalExpenseCount ?? 0} ລາຍການ
-            </span>
+            </Badge>
           </div>
 
-          <div className="relative mt-3">
-            <div className="text-[11px] text-muted">
+          <div className="mt-3">
+            <div className="text-[11px] text-muted-foreground">
               ສະກຸນເງິນ {activeCurrency}
             </div>
             <div className="num mt-0.5 text-2xl font-bold tracking-tight text-danger">
@@ -278,27 +278,27 @@ export function IncomeExpenseSummaryCards({
           </div>
 
           {/* Sub currencies breakdown */}
-          <div className="relative mt-3 grid grid-cols-2 gap-2 border-t border-line/60 pt-2.5 text-xs">
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs">
             {activeCurrency !== 'LAK' ? (
               <div>
-                <span className="text-muted">LAK: </span>
-                <span className="num font-semibold text-fg-strong">
+                <span className="text-muted-foreground">LAK: </span>
+                <span className="num font-semibold text-foreground">
                   {formatByCurrency(lakData.expense, 'LAK')}
                 </span>
               </div>
             ) : (
               <div>
-                <span className="text-muted">THB: </span>
-                <span className="num font-semibold text-fg-strong">
+                <span className="text-muted-foreground">THB: </span>
+                <span className="num font-semibold text-foreground">
                   {formatByCurrency(thbData.expense, 'THB')}
                 </span>
               </div>
             )}
             <div>
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 {activeCurrency === 'USD' ? 'THB: ' : 'USD: '}
               </span>
-              <span className="num font-semibold text-fg-strong">
+              <span className="num font-semibold text-foreground">
                 {formatByCurrency(
                   activeCurrency === 'USD' ? thbData.expense : usdData.expense,
                   activeCurrency === 'USD' ? 'THB' : 'USD',
@@ -308,34 +308,30 @@ export function IncomeExpenseSummaryCards({
           </div>
 
           {/* Method breakdown */}
-          <div className="relative mt-2 flex items-center justify-between border-t border-line/30 pt-2 text-[11px] text-muted">
+          <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
             <span>
               ເງິນສົດ:{' '}
-              <span className="num font-medium text-fg">
+              <span className="num font-medium text-foreground">
                 {formatByCurrency(cashData?.expense ?? '0', activeCurrency)}
               </span>
             </span>
             <span>
               ເງິນໂອນ:{' '}
-              <span className="num font-medium text-fg">
+              <span className="num font-medium text-foreground">
                 {formatByCurrency(bankData?.expense ?? '0', activeCurrency)}
               </span>
             </span>
           </div>
-        </div>
+        </Card>
 
         {/* Card 3: Net Balance */}
-        <div data-fade className="card relative overflow-hidden p-5 border-l-4 border-l-gold">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-          >
-            <span className="stat-glow" />
-          </span>
-
-          <div className="relative flex items-center justify-between">
+        <Card
+          data-fade
+          className="rounded-xl border-l-[3px] border-l-[var(--gold)] p-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-gold-tint text-gold">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-accent text-[var(--gold-text)]">
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
@@ -347,31 +343,27 @@ export function IncomeExpenseSummaryCards({
               </span>
               <span className="section-label">ຍອດເງິນສຸດທິ (Net)</span>
             </div>
-            <span
-              className={`text-[11px] ${
-                netNumber > 0
-                  ? 'status-success'
-                  : netNumber < 0
-                    ? 'status-danger'
-                    : 'badge text-fg'
-              }`}
+            <Badge
+              variant={netNumber > 0 ? 'success' : netNumber < 0 ? 'destructive' : 'secondary'}
+              className="text-[11px]"
             >
               {netNumber > 0 ? '+ ເງິນເຂົ້າຫຼາຍກວ່າ' : netNumber < 0 ? '− ລາຍຈ່າຍຫຼາຍກວ່າ' : 'ສົມດຸນ'}
-            </span>
+            </Badge>
           </div>
 
-          <div className="relative mt-3">
-            <div className="text-[11px] text-muted">
+          <div className="mt-3">
+            <div className="text-[11px] text-muted-foreground">
               ສະກຸນເງິນ {activeCurrency} (ຮັບ − ຈ່າຍ)
             </div>
             <div
-              className={`num mt-0.5 text-2xl font-bold tracking-tight ${
+              className={cn(
+                'num mt-0.5 text-2xl font-bold tracking-tight',
                 netNumber > 0
                   ? 'text-success'
                   : netNumber < 0
                     ? 'text-danger'
-                    : 'text-fg-strong'
-              }`}
+                    : 'text-foreground',
+              )}
             >
               {netNumber > 0 ? '+' : ''}
               {formatByCurrency(currentSummary.net, activeCurrency)}
@@ -379,18 +371,19 @@ export function IncomeExpenseSummaryCards({
           </div>
 
           {/* Sub currencies breakdown */}
-          <div className="relative mt-3 grid grid-cols-2 gap-2 border-t border-line/60 pt-2.5 text-xs">
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs">
             {activeCurrency !== 'LAK' ? (
               <div>
-                <span className="text-muted">LAK: </span>
+                <span className="text-muted-foreground">LAK: </span>
                 <span
-                  className={`num font-semibold ${
+                  className={cn(
+                    'num font-semibold',
                     Number(lakData.net) > 0
                       ? 'text-success'
                       : Number(lakData.net) < 0
                         ? 'text-danger'
-                        : 'text-fg-strong'
-                  }`}
+                        : 'text-foreground',
+                  )}
                 >
                   {Number(lakData.net) > 0 ? '+' : ''}
                   {formatByCurrency(lakData.net, 'LAK')}
@@ -398,15 +391,16 @@ export function IncomeExpenseSummaryCards({
               </div>
             ) : (
               <div>
-                <span className="text-muted">THB: </span>
+                <span className="text-muted-foreground">THB: </span>
                 <span
-                  className={`num font-semibold ${
+                  className={cn(
+                    'num font-semibold',
                     Number(thbData.net) > 0
                       ? 'text-success'
                       : Number(thbData.net) < 0
                         ? 'text-danger'
-                        : 'text-fg-strong'
-                  }`}
+                        : 'text-foreground',
+                  )}
                 >
                   {Number(thbData.net) > 0 ? '+' : ''}
                   {formatByCurrency(thbData.net, 'THB')}
@@ -414,17 +408,18 @@ export function IncomeExpenseSummaryCards({
               </div>
             )}
             <div>
-              <span className="text-muted">
+              <span className="text-muted-foreground">
                 {activeCurrency === 'USD' ? 'THB: ' : 'USD: '}
               </span>
               <span
-                className={`num font-semibold ${
+                className={cn(
+                  'num font-semibold',
                   Number(activeCurrency === 'USD' ? thbData.net : usdData.net) > 0
                     ? 'text-success'
                     : Number(activeCurrency === 'USD' ? thbData.net : usdData.net) < 0
                       ? 'text-danger'
-                      : 'text-fg-strong'
-                }`}
+                      : 'text-foreground',
+                )}
               >
                 {Number(activeCurrency === 'USD' ? thbData.net : usdData.net) > 0 ? '+' : ''}
                 {formatByCurrency(
@@ -436,18 +431,18 @@ export function IncomeExpenseSummaryCards({
           </div>
 
           {/* Overall summary footer */}
-          <div className="relative mt-2 flex items-center justify-between border-t border-line/30 pt-2 text-[11px] text-muted">
+          <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
             <span>
               ທຸລະກຳລວມ:{' '}
-              <span className="num font-medium text-fg">
+              <span className="num font-medium text-foreground">
                 {summary?.totalTransactions ?? 0} ລາຍການ
               </span>
             </span>
-            <span>
+            <span className="num">
               ຮັບ: {summary?.totalIncomeCount ?? 0} | ຈ່າຍ: {summary?.totalExpenseCount ?? 0}
             </span>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

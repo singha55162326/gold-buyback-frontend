@@ -11,6 +11,19 @@ import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { formatLak, formatDateTime } from '@/lib/format';
 import { AuditView } from '@/components/audit-view';
 import { isDecimal } from '@/lib/validate';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface SoftGoldFee {
   id: string;
@@ -67,12 +80,12 @@ export default function SoftGoldFeePage() {
         subtitle="ຄ່າຫັກຕໍ່ຫົວໜ່ວຍສຳລັບຄຳທີ່ນ້ຳໜັກຫຼຸດຈາກເກນ standard (TOR §3.4)"
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="mb-4">
-          <div className="label">
+          <div className="text-xs font-medium text-muted-foreground">
             ຄ່າຄຳອ່ອນປັດຈຸບັນ
           </div>
-          <div className="num mt-1 text-2xl font-bold text-gold">
+          <div className="num tabular-nums mt-1 text-2xl font-bold text-[var(--gold-text)]">
             {current ? `${formatLak(current.value)} LAK` : '—'}
           </div>
           {currentFailed && (
@@ -83,13 +96,13 @@ export default function SoftGoldFeePage() {
         </div>
 
         <div className="flex flex-wrap items-end gap-4">
-          <div className="min-w-56 flex-1">
-            <label className="label" htmlFor="value">
+          <div className="min-w-56 flex-1 space-y-1.5">
+            <Label htmlFor="value">
               ຄ່າຄຳອ່ອນໃໝ່ (LAK)
-            </label>
+            </Label>
             <NumberInput
               id="value"
-              className="input num"
+              className="input num tabular-nums"
               decimals={0}
               placeholder="400,000"
               value={value}
@@ -97,37 +110,37 @@ export default function SoftGoldFeePage() {
               onValueChange={setValue}
             />
           </div>
-          <button
-            className="btn-primary"
+          <Button
+            variant="default"
             disabled={!isDecimal(value) || save.isPending}
             onClick={() => save.mutate()}
           >
             {save.isPending ? 'ກຳລັງບັນທຶກ...' : 'ອັບເດດຄ່າອ່ອນ'}
-          </button>
+          </Button>
         </div>
 
         {error && (
-          <div id="soft-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="soft-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ປະຫວັດ</h2>
-          <span className="text-xs text-muted">30 ແຖວລ່າສຸດ</span>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ປະຫວັດ</h2>
+          <Badge variant="secondary" className="text-xs font-normal">30 ແຖວລ່າສຸດ</Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ ແລະ ເວລາ</th>
-                <th className="text-right">ຄ່າຄຳອ່ອນ</th>
-                <th>ຜູ້ແກ້ໄຂ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ ແລະ ເວລາ</TableHead>
+                <TableHead className="text-right">ຄ່າຄຳອ່ອນ</TableHead>
+                <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={3}
                 isLoading={historyLoading}
@@ -139,17 +152,17 @@ export default function SoftGoldFeePage() {
                 dense
               />
               {pager.pageItems.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDateTime(row.effectiveAt)}</td>
-                  <td className="num text-right">{formatLak(row.value)}</td>
-                  <td>{row.updatedBy}</td>
-                </tr>
+                <TableRow key={row.id}>
+                  <TableCell className="num tabular-nums text-muted-foreground">{formatDateTime(row.effectiveAt)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatLak(row.value)}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.updatedBy}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       <AuditView entity="SoftGoldFeeSnapshot" titleLo="ການປ່ຽນແປງລ່າສຸດ ແລະ Audit Log" />
     </div>

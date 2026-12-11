@@ -29,10 +29,10 @@ export function Tooltip({
         <TooltipPrimitive.Content
           side={side}
           sideOffset={6}
-          className="z-50 rounded-lg border border-[var(--border)] bg-[var(--surface-solid)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg)] shadow-[var(--card-shadow)]"
+          className="z-50 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
         >
           {content}
-          <TooltipPrimitive.Arrow className="fill-[var(--surface-solid)]" />
+          <TooltipPrimitive.Arrow className="fill-popover" />
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

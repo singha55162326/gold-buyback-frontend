@@ -12,6 +12,19 @@ import { PageHead } from '@/components/page-head';
 import { NumberInput } from '@/components/number-input';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
 import { isDecimal } from '@/lib/validate';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Tier {
   labelLo: string;
@@ -160,7 +173,7 @@ export default function ConversionFeesPage() {
       <AuditView entity="JewelryConversionFee" titleLo="Audit Log — ຄ່າປ່ຽນຮູບປະພັນ" />
       <AuditView entity="BarConversionFee" titleLo="Audit Log — ຄ່າປ່ຽນຄຳແທ່ງ" />
 
-      <p data-fade className="text-sm text-muted">
+      <p data-fade className="text-sm text-muted-foreground">
         ສອງຕາຕະລາງນີ້ເປັນແບບ append-only — ການແກ້ໄຂ ຫຼື ລຶບ ຈະສ້າງແຖວໃໝ່ ແລະ
         ຮັກສາແຖວເກົ່າໄວ້ ເພື່ອໃຫ້ລາຍການປ່ຽນທີ່ຜ່ານມາຍັງກວດສອບຄືນໄດ້.
       </p>
@@ -237,27 +250,27 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
   const busy = save.isPending || remove.isPending;
 
   return (
-    <div data-fade className="card">
-      <div className="card-header">
-        <h2 className="card-title">ຄ່າປ່ຽນຮູບປະພັນ</h2>
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+        <h2 className="text-sm font-semibold text-foreground">ຄ່າປ່ຽນຮູບປະພັນ</h2>
         {available.length > 0 && !adding && (
-          <button className="btn-secondary inline-flex items-center gap-2" onClick={() => setAdding(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
             ເພີ່ມນ້ຳໜັກ
-          </button>
+          </Button>
         )}
       </div>
 
       {adding && (
-        <div className="border-b border-line bg-recessed px-5 py-4">
+        <div className="border-b border-border bg-secondary/50 px-5 py-4">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-44">
-              <label className="label" htmlFor="jw-tier">SKU / ຫົວໜ່ວຍ</label>
+            <div className="min-w-44 space-y-1.5">
+              <Label htmlFor="jw-tier">SKU / ຫົວໜ່ວຍ</Label>
               <select
                 id="jw-tier"
-                className="input input-lg"
+                className="input"
                 value={newTier}
                 onChange={(e) => setNewTier(e.target.value)}
               >
@@ -269,30 +282,30 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
                 ))}
               </select>
             </div>
-            <div className="min-w-40">
-              <label className="label" htmlFor="jw-good">ຄ່າປ່ຽນຮູບປະພັນດີ (LAK)</label>
+            <div className="min-w-40 space-y-1.5">
+              <Label htmlFor="jw-good">ຄ່າປ່ຽນຮູບປະພັນດີ (LAK)</Label>
               <NumberInput
                 id="jw-good"
-                className="input input-lg num"
+                className="input num tabular-nums"
                 decimals={0}
                 placeholder="269,000"
                 value={good}
                 onValueChange={setGood}
               />
             </div>
-            <div className="min-w-40">
-              <label className="label" htmlFor="jw-dmg">ຄ່າປ່ຽນເສຍຮູບ (LAK)</label>
+            <div className="min-w-40 space-y-1.5">
+              <Label htmlFor="jw-dmg">ຄ່າປ່ຽນເສຍຮູບ (LAK)</Label>
               <NumberInput
                 id="jw-dmg"
-                className="input input-lg num"
+                className="input num tabular-nums"
                 decimals={0}
                 placeholder="1,029,000"
                 value={damaged}
                 onValueChange={setDamaged}
               />
             </div>
-            <button
-              className="btn-primary"
+            <Button
+              variant="default"
               disabled={!newTier || !isDecimal(good) || !isDecimal(damaged) || busy}
               onClick={() => {
                 const tier = available.find((t) => t.tierCode === newTier);
@@ -300,26 +313,26 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
               }}
             >
               {save.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-            </button>
-            <button className="btn-secondary" onClick={reset} disabled={busy}>
+            </Button>
+            <Button variant="secondary" onClick={reset} disabled={busy}>
               ຍົກເລີກ
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="ຄ່າປ່ຽນຮູບປະພັນ">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>SKU / ຫົວໜ່ວຍ</th>
-              <th className="text-right">ນ້ຳໜັກ / g</th>
-              <th className="text-right">ຄ່າປ່ຽນຮູບປະພັນດີ (LAK)</th>
-              <th className="text-right">ຄ່າປ່ຽນເສຍຮູບ (LAK)</th>
-              <th className="text-right">ຈັດການ</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div tabIndex={0} role="region" aria-label="ຄ່າປ່ຽນຮູບປະພັນ">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>SKU / ຫົວໜ່ວຍ</TableHead>
+              <TableHead className="text-right">ນ້ຳໜັກ / g</TableHead>
+              <TableHead className="text-right">ຄ່າປ່ຽນຮູບປະພັນດີ (LAK)</TableHead>
+              <TableHead className="text-right">ຄ່າປ່ຽນເສຍຮູບ (LAK)</TableHead>
+              <TableHead className="text-right">ຈັດການ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={5}
               dense
@@ -330,13 +343,13 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
               onRetry={() => void query.refetch()}
             />
             {pager.pageItems.map((row) => (
-              <tr key={row.id}>
-                <td className="font-medium">{row.tier.labelLo}</td>
-                <td className="num text-right">{formatWeight(row.weightG)}</td>
-                <td className="num text-right">
+              <TableRow key={row.id}>
+                <TableCell className="font-medium">{row.tier.labelLo}</TableCell>
+                <TableCell className="num tabular-nums text-right text-muted-foreground">{formatWeight(row.weightG)}</TableCell>
+                <TableCell className="num tabular-nums text-right font-medium">
                   {editing === row.id ? (
                     <NumberInput
-                      className="input num w-32 text-right"
+                      className="input num tabular-nums w-32 text-right"
                       decimals={0}
                       aria-label={`${row.tier.labelLo} — ຄ່າປ່ຽນຮູບປະພັນດີ (LAK)`}
                       value={good}
@@ -346,11 +359,11 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
                   ) : (
                     formatLak(row.feeGoodShape)
                   )}
-                </td>
-                <td className="num text-right">
+                </TableCell>
+                <TableCell className="num tabular-nums text-right font-medium text-[var(--gold-text)]">
                   {editing === row.id ? (
                     <NumberInput
-                      className="input num w-32 text-right"
+                      className="input num tabular-nums w-32 text-right"
                       decimals={0}
                       aria-label={`${row.tier.labelLo} — ຄ່າປ່ຽນເສຍຮູບ (LAK)`}
                       value={damaged}
@@ -359,12 +372,13 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
                   ) : (
                     formatLak(row.feeDamagedShape)
                   )}
-                </td>
-                <td className="text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   {editing === row.id ? (
                     <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                      <button
-                        className="btn-primary"
+                      <Button
+                        variant="default"
+                        size="sm"
                         aria-label={`ບັນທຶກ ${row.tier.labelLo}`}
                         disabled={!isDecimal(good) || !isDecimal(damaged) || busy}
                         onClick={() =>
@@ -372,37 +386,41 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
                         }
                       >
                         ບັນທຶກ
-                      </button>
-                      <button
-                        className="btn-secondary"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         aria-label={`ຍົກເລີກ ${row.tier.labelLo}`}
                         onClick={reset}
                       >
                         ຍົກເລີກ
-                      </button>
+                      </Button>
                     </div>
                   ) : confirming === row.id ? (
                     <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                      <button
-                        className="btn-danger"
+                      <Button
+                        variant="destructive"
+                        size="sm"
                         aria-label={`ຢືນຢັນລຶບ ${row.tier.labelLo}`}
                         disabled={busy}
                         onClick={() => remove.mutate(row.tierCode)}
                       >
                         ຢືນຢັນລຶບ
-                      </button>
-                      <button
-                        className="btn-secondary"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         aria-label={`ຍົກເລີກ ${row.tier.labelLo}`}
                         onClick={() => setConfirming(null)}
                       >
                         ຍົກເລີກ
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                      <button
-                        className="btn-ghost"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         aria-label={`ແກ້ໄຂ ${row.tier.labelLo}`}
                         onClick={() => {
                           reset();
@@ -412,9 +430,11 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
                         }}
                       >
                         ແກ້ໄຂ
-                      </button>
-                      <button
-                        className="btn-danger"
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-[var(--danger-border)] text-[var(--danger)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)]"
                         aria-label={`ລຶບ ${row.tier.labelLo}`}
                         onClick={() => {
                           reset();
@@ -422,24 +442,24 @@ function JewelryPanel({ rows, tiers, loading, query, onSaved, onError }: Jewelry
                         }}
                       >
                         ລຶບ
-                      </button>
+                      </Button>
                     </div>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <Pagination {...pager} />
 
       {confirming && (
-        <p role="status" className="notice status-warning m-4">
+        <Alert variant="warning" role="status" className="m-4 w-auto">
           ເມື່ອລຶບແລ້ວ ການປ່ຽນຂອງນ້ຳໜັກນີ້ຈະຄິດຄ່າຫຍຸບເປັນ 0 — ບໍ່ແມ່ນຫ້າມການປ່ຽນ.
           ຖ້າຕ້ອງການພຽງແກ້ຕົວເລກ ໃຫ້ກົດ ແກ້ໄຂ ແທນ.
-        </p>
+        </Alert>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -501,87 +521,87 @@ function BarPanel({ rows, loading, query, onSaved, onError }: BarPanelProps) {
   const busy = save.isPending || remove.isPending;
 
   return (
-    <div data-fade className="card">
-      <div className="card-header">
-        <h2 className="card-title">ຄ່າປ່ຽນຄຳແທ່ງ</h2>
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+        <h2 className="text-sm font-semibold text-foreground">ຄ່າປ່ຽນຄຳແທ່ງ</h2>
         {!adding && (
-          <button className="btn-secondary inline-flex items-center gap-2" onClick={() => setAdding(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
             ເພີ່ມນ້ຳໜັກ
-          </button>
+          </Button>
         )}
       </div>
 
       {adding && (
-        <div className="border-b border-line bg-recessed px-5 py-4">
+        <div className="border-b border-border bg-secondary/50 px-5 py-4">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-32">
-              <label className="label" htmlFor="bar-w">ນ້ຳໜັກ / g</label>
+            <div className="min-w-32 space-y-1.5">
+              <Label htmlFor="bar-w">ນ້ຳໜັກ / g</Label>
               <NumberInput
                 id="bar-w"
-                className="input input-lg num"
+                className="input num tabular-nums"
                 decimals={4}
                 placeholder="15"
                 value={weight}
                 onValueChange={setWeight}
               />
             </div>
-            <div className="min-w-40">
-              <label className="label" htmlFor="bar-j">ຄຳແທ່ງ-ຮູບປະພັນ (LAK)</label>
+            <div className="min-w-40 space-y-1.5">
+              <Label htmlFor="bar-j">ຄຳແທ່ງ-ຮູບປະພັນ (LAK)</Label>
               <NumberInput
                 id="bar-j"
-                className="input input-lg num"
+                className="input num tabular-nums"
                 decimals={0}
                 placeholder="329,000"
                 value={toJewelry}
                 onValueChange={setToJewelry}
               />
             </div>
-            <div className="min-w-40">
-              <label className="label" htmlFor="bar-b">ຄຳແທ່ງ-ຄຳແທ່ງ (LAK)</label>
+            <div className="min-w-40 space-y-1.5">
+              <Label htmlFor="bar-b">ຄຳແທ່ງ-ຄຳແທ່ງ (LAK)</Label>
               <NumberInput
                 id="bar-b"
-                className="input input-lg num"
+                className="input num tabular-nums"
                 decimals={0}
                 placeholder="169,000"
                 value={toBar}
                 onValueChange={setToBar}
               />
             </div>
-            <button
-              className="btn-primary"
+            <Button
+              variant="default"
               disabled={
                 !weight.trim() || !toJewelry.trim() || !toBar.trim() || duplicate || busy
               }
               onClick={() => save.mutate(weight)}
             >
               {save.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-            </button>
-            <button className="btn-secondary" onClick={reset} disabled={busy}>
+            </Button>
+            <Button variant="secondary" onClick={reset} disabled={busy}>
               ຍົກເລີກ
-            </button>
+            </Button>
           </div>
           {duplicate && (
-            <p className="mt-2 text-sm text-warning">
+            <p className="mt-2 text-sm text-[var(--warning)]">
               ນ້ຳໜັກນີ້ມີຢູ່ແລ້ວ — ໃຫ້ກົດ ແກ້ໄຂ ຢູ່ແຖວນັ້ນແທນ.
             </p>
           )}
         </div>
       )}
 
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="ຄ່າປ່ຽນຄຳແທ່ງ">
-        <table className="table">
-          <thead>
-            <tr>
-              <th className="text-right">ນ້ຳໜັກ / g</th>
-              <th className="text-right">ຄຳແທ່ງ-ຮູບປະພັນ (LAK)</th>
-              <th className="text-right">ຄຳແທ່ງ-ຄຳແທ່ງ (LAK)</th>
-              <th className="text-right">ຈັດການ</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div tabIndex={0} role="region" aria-label="ຄ່າປ່ຽນຄຳແທ່ງ">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-right">ນ້ຳໜັກ / g</TableHead>
+              <TableHead className="text-right">ຄຳແທ່ງ-ຮູບປະພັນ (LAK)</TableHead>
+              <TableHead className="text-right">ຄຳແທ່ງ-ຄຳແທ່ງ (LAK)</TableHead>
+              <TableHead className="text-right">ຈັດການ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={4}
               dense
@@ -592,12 +612,12 @@ function BarPanel({ rows, loading, query, onSaved, onError }: BarPanelProps) {
               onRetry={() => void query.refetch()}
             />
             {pager.pageItems.map((row) => (
-              <tr key={row.id}>
-                <td className="num text-right font-medium">{formatWeight(row.weightG)}</td>
-                <td className="num text-right">
+              <TableRow key={row.id}>
+                <TableCell className="num tabular-nums text-right font-medium">{formatWeight(row.weightG)}</TableCell>
+                <TableCell className="num tabular-nums text-right font-medium">
                   {editing === row.id ? (
                     <NumberInput
-                      className="input num w-32 text-right"
+                      className="input num tabular-nums w-32 text-right"
                       decimals={0}
                       aria-label={`${formatWeight(row.weightG)} g — ຄຳແທ່ງ-ຮູບປະພັນ (LAK)`}
                       value={toJewelry}
@@ -607,11 +627,11 @@ function BarPanel({ rows, loading, query, onSaved, onError }: BarPanelProps) {
                   ) : (
                     formatLak(row.barToJewelry)
                   )}
-                </td>
-                <td className="num text-right">
+                </TableCell>
+                <TableCell className="num tabular-nums text-right font-medium text-[var(--gold-text)]">
                   {editing === row.id ? (
                     <NumberInput
-                      className="input num w-32 text-right"
+                      className="input num tabular-nums w-32 text-right"
                       decimals={0}
                       aria-label={`${formatWeight(row.weightG)} g — ຄຳແທ່ງ-ຄຳແທ່ງ (LAK)`}
                       value={toBar}
@@ -620,48 +640,53 @@ function BarPanel({ rows, loading, query, onSaved, onError }: BarPanelProps) {
                   ) : (
                     formatLak(row.barToBar)
                   )}
-                </td>
-                <td className="text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   {editing === row.id ? (
                     <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                      <button
-                        className="btn-primary"
+                      <Button
+                        variant="default"
+                        size="sm"
                         aria-label={`ບັນທຶກ ${formatWeight(row.weightG)}`}
                         disabled={!toJewelry.trim() || !toBar.trim() || busy}
                         onClick={() => save.mutate(row.weightG)}
                       >
                         ບັນທຶກ
-                      </button>
-                      <button
-                        className="btn-secondary"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         aria-label={`ຍົກເລີກ ${formatWeight(row.weightG)}`}
                         onClick={reset}
                       >
                         ຍົກເລີກ
-                      </button>
+                      </Button>
                     </div>
                   ) : confirming === row.id ? (
                     <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                      <button
-                        className="btn-danger"
+                      <Button
+                        variant="destructive"
+                        size="sm"
                         aria-label={`ຢືນຢັນລຶບ ${formatWeight(row.weightG)}`}
                         disabled={busy}
                         onClick={() => remove.mutate(row.weightG)}
                       >
                         ຢືນຢັນລຶບ
-                      </button>
-                      <button
-                        className="btn-secondary"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         aria-label={`ຍົກເລີກ ${formatWeight(row.weightG)}`}
                         onClick={() => setConfirming(null)}
                       >
                         ຍົກເລີກ
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <div className="flex flex-nowrap justify-end gap-2 whitespace-nowrap">
-                      <button
-                        className="btn-ghost"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         aria-label={`ແກ້ໄຂ ${formatWeight(row.weightG)}`}
                         onClick={() => {
                           reset();
@@ -671,9 +696,11 @@ function BarPanel({ rows, loading, query, onSaved, onError }: BarPanelProps) {
                         }}
                       >
                         ແກ້ໄຂ
-                      </button>
-                      <button
-                        className="btn-danger"
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-[var(--danger-border)] text-[var(--danger)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)]"
                         aria-label={`ລຶບ ${formatWeight(row.weightG)}`}
                         onClick={() => {
                           reset();
@@ -681,23 +708,23 @@ function BarPanel({ rows, loading, query, onSaved, onError }: BarPanelProps) {
                         }}
                       >
                         ລຶບ
-                      </button>
+                      </Button>
                     </div>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <Pagination {...pager} />
 
       {confirming && (
-        <p role="status" className="notice status-warning m-4">
+        <Alert variant="warning" role="status" className="m-4 w-auto">
           ເມື່ອລຶບແລ້ວ ການປ່ຽນຄຳແທ່ງຂອງນ້ຳໜັກນີ້ຈະຄິດຄ່າປ່ຽນເປັນ 0.
-        </p>
+        </Alert>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -733,27 +760,27 @@ function HistoryPanel<T extends { id: string; effectiveAt: string; deletedAt: st
   const pager = usePagination(rows, 10);
 
   return (
-    <div data-fade className="card">
-      <div className="card-header">
-        <h2 className="card-title">{titleLo}</h2>
-        <span className="text-xs text-muted">ທຸກລຸ້ນ ລ່າສຸດກ່ອນ</span>
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+        <h2 className="text-sm font-semibold text-foreground">{titleLo}</h2>
+        <span className="text-xs text-muted-foreground">ທຸກລຸ້ນ ລ່າສຸດກ່ອນ</span>
       </div>
       {filter}
-      <div className="table-wrap" tabIndex={0} role="region" aria-label={titleLo}>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ວັນທີ ແລະ ເວລາ</th>
+      <div tabIndex={0} role="region" aria-label={titleLo}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ວັນທີ ແລະ ເວລາ</TableHead>
               {columns.map((c, i) => (
-                <th key={c} className={i === 0 && !numericFirst ? undefined : 'text-right'}>
+                <TableHead key={c} className={i === 0 && !numericFirst ? undefined : 'text-right'}>
                   {c}
-                </th>
+                </TableHead>
               ))}
-              <th>ສະຖານະ</th>
-              <th>ຜູ້ແກ້ໄຂ</th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead>ສະຖານະ</TableHead>
+              <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={columns.length + 3}
               dense
@@ -767,28 +794,28 @@ function HistoryPanel<T extends { id: string; effectiveAt: string; deletedAt: st
             {pager.pageItems.map((row) => {
               const cells = render(row);
               return (
-                <tr key={row.id}>
-                  <td>{formatDateTime(row.effectiveAt)}</td>
+                <TableRow key={row.id}>
+                  <TableCell className="num tabular-nums text-muted-foreground">{formatDateTime(row.effectiveAt)}</TableCell>
                   {cells.map((v, i) => (
-                    <td key={i} className={i === 0 && !numericFirst ? 'font-medium' : 'num text-right'}>
+                    <TableCell key={i} className={i === 0 && !numericFirst ? 'font-medium' : 'num tabular-nums text-right'}>
                       {v}
-                    </td>
+                    </TableCell>
                   ))}
-                  <td>
+                  <TableCell>
                     {row.deletedAt ? (
-                      <span className="badge status-danger">ລຶບແລ້ວ</span>
+                      <Badge variant="destructive">ລຶບແລ້ວ</Badge>
                     ) : (
-                      <span className="badge status-success">ໃຊ້ງານ</span>
+                      <Badge variant="success">ໃຊ້ງານ</Badge>
                     )}
-                  </td>
-                  <td>{row.updatedBy}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.updatedBy}</TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <Pagination {...pager} />
-    </div>
+    </Card>
   );
 }

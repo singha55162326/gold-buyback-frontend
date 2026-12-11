@@ -17,6 +17,18 @@ import {
 } from './multi-payment';
 import { QueryErrorNotice } from './query-state';
 import { useToast } from './toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   calcCreditReceiptSummary,
   CREDIT_CHANGE_LIMITS,
@@ -239,23 +251,24 @@ export function ReceiveCreditModal({
             )}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2.5">
-            <button
+            <Button
               type="button"
-              className="btn-secondary cursor-pointer"
+              variant="secondary"
               disabled={receiveMutation.isPending}
               onClick={onClose}
             >
               ປິດ
-            </button>
+            </Button>
             {canReceive && hasOutstanding && (
-              <button
+              <Button
                 type="button"
-                className="btn-primary min-w-[190px] cursor-pointer"
+                variant="default"
+                className="min-w-[190px]"
                 disabled={!canSubmit}
                 onClick={() => receiveMutation.mutate()}
               >
                 {receiveMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ຢືນຢັນຮັບຄ່າງວດ'}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -264,25 +277,25 @@ export function ReceiveCreditModal({
       {detail && (
         <div className="grid grid-cols-1 lg:min-h-0 lg:flex-1 lg:grid-cols-12">
           {/* ── Left Column: ລາຍລະອຽດບິນສິນເຊື່ອ ── */}
-          <div className="flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-line">
+          <div className="flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-border">
             {detailFailed && (
               <QueryErrorNotice error={detailError} onRetry={() => void refetchDetail()} />
             )}
 
             {/* 4-Card Summary Strip */}
-            <div className="recessed grid grid-cols-2 gap-3 rounded-xl p-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-secondary/60 p-4 sm:grid-cols-4">
               <div>
-                <div className="text-xs text-muted">ລາຄາຂາຍລວມ</div>
-                <div className="num mt-0.5 font-semibold text-fg-strong">
+                <div className="text-xs text-muted-foreground">ລາຄາຂາຍລວມ</div>
+                <div className="num tabular-nums mt-0.5 font-semibold text-foreground">
                   {formatLak(detail.sellPrice)} LAK
                 </div>
-                <div className="num text-[11px] text-muted">
+                <div className="num tabular-nums text-[11px] text-muted-foreground">
                   {formatWeight(detail.weightG)} g · {detail.quantity} ຊິ້ນ
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ເງິນວາງດາວ</div>
-                <div className="num mt-0.5 font-semibold text-fg">
+                <div className="text-xs text-muted-foreground">ເງິນວາງດາວ</div>
+                <div className="num tabular-nums mt-0.5 font-semibold text-foreground">
                   {formatLak(detail.downPayment)} LAK
                 </div>
                 <div className="mt-1">
@@ -292,19 +305,19 @@ export function ReceiveCreditModal({
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ຊຳຣະແລ້ວທັງໝົດ</div>
-                <div className="num mt-0.5 font-semibold text-success">
+                <div className="text-xs text-muted-foreground">ຊຳຣະແລ້ວທັງໝົດ</div>
+                <div className="num tabular-nums mt-0.5 font-semibold text-[var(--success)]">
                   {formatLak(detail.paidAmount ?? detail.downPayment)} LAK
                 </div>
                 {detail.settledAt && (
-                  <div className="num text-[11px] text-muted">
+                  <div className="num tabular-nums text-[11px] text-muted-foreground">
                     ປິດຍອດ: {formatDateTime(detail.settledAt)}
                   </div>
                 )}
               </div>
               <div>
-                <div className="text-xs text-muted">ຍອດຄ້າງຮັບ (AR)</div>
-                <div className="num mt-0.5 text-base font-bold text-gold">
+                <div className="text-xs text-muted-foreground">ຍອດຄ້າງຮັບ (AR)</div>
+                <div className="num tabular-nums mt-0.5 text-base font-bold text-[var(--gold-text)]">
                   {formatLak(detail.outstanding)} LAK
                 </div>
               </div>
@@ -312,84 +325,86 @@ export function ReceiveCreditModal({
 
             {/* Gold Items */}
             <div>
-              <h3 className="label mb-2">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 ລາຍການຄຳໃນບິນ ({detailLines.length} ລາຍການ)
               </h3>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>ລາຍການຄຳ</th>
-                      <th>ຕູ້ເຄື່ອງ</th>
-                      <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                      <th className="text-right">ຈຳນວນ</th>
-                      <th className="text-right">ລາຄາຂາຍ (LAK)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div className="overflow-hidden rounded-xl border border-border bg-card">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>#</TableHead>
+                      <TableHead>ລາຍການຄຳ</TableHead>
+                      <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                      <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                      <TableHead className="text-right">ຈຳນວນ</TableHead>
+                      <TableHead className="text-right">ລາຄາຂາຍ (LAK)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {detailLines.map((l, idx) => (
-                      <tr key={l.id}>
-                        <td className="num text-xs text-muted">{idx + 1}</td>
-                        <td className="font-medium text-fg">{l.goldItem.nameLo}</td>
-                        <td className="text-muted">{l.cabinet?.nameLo ?? '—'}</td>
-                        <td className="num text-right">{formatWeight(l.weightG)}</td>
-                        <td className="num text-right">{l.quantity}</td>
-                        <td className="num sell-price text-right">{formatLak(l.sellPrice)}</td>
-                      </tr>
+                      <TableRow key={l.id}>
+                        <TableCell className="num tabular-nums text-xs text-muted-foreground">{idx + 1}</TableCell>
+                        <TableCell className="font-medium text-foreground">{l.goldItem.nameLo}</TableCell>
+                        <TableCell className="text-muted-foreground">{l.cabinet?.nameLo ?? '—'}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{formatWeight(l.weightG)}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{l.quantity}</TableCell>
+                        <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatLak(l.sellPrice)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
 
             {/* Payment / Receipt History */}
             <div>
-              <h3 className="label mb-2">ປະຫວັດການຮັບເງິນ (ວາງດາວ ແລະ ຄ່າງວດ)</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                ປະຫວັດການຮັບເງິນ (ວາງດາວ ແລະ ຄ່າງວດ)
+              </h3>
               {detailLoading && receipts.length === 0 ? (
-                <div className="text-xs text-muted">ກຳລັງໂຫຼດ...</div>
+                <div className="text-xs text-muted-foreground">ກຳລັງໂຫຼດ...</div>
               ) : receipts.length === 0 ? (
-                <div className="recessed rounded-xl px-3.5 py-2.5 text-xs text-muted">
+                <div className="rounded-xl border border-border bg-secondary/60 px-3.5 py-2.5 text-xs text-muted-foreground">
                   ຍັງບໍ່ມີລາຍການຮັບເງິນ
                 </div>
               ) : (
-                <div className="table-wrap">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>ປະເພດ</th>
-                        <th>ຊ່ອງທາງ</th>
-                        <th className="text-right">ຈຳນວນ</th>
-                        <th className="text-right">ທຽບເທົ່າ LAK</th>
-                        <th className="text-right">ເງິນທອນ LAK</th>
-                        <th>ວັນທີ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-xl border border-border bg-card">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>ປະເພດ</TableHead>
+                        <TableHead>ຊ່ອງທາງ</TableHead>
+                        <TableHead className="text-right">ຈຳນວນ</TableHead>
+                        <TableHead className="text-right">ທຽບເທົ່າ LAK</TableHead>
+                        <TableHead className="text-right">ເງິນທອນ LAK</TableHead>
+                        <TableHead>ວັນທີ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {receipts.map((r) => (
-                        <tr key={r.id}>
-                          <td>
-                            <span className={r.isDownPayment ? 'badge recessed text-[11px]' : 'status-success text-[11px]'}>
+                        <TableRow key={r.id}>
+                          <TableCell>
+                            <Badge variant={r.isDownPayment ? 'secondary' : 'success'} className="text-[11px]">
                               {r.isDownPayment ? 'ເງິນວາງດາວ' : 'ຄ່າງວດ'}
-                            </span>
-                          </td>
-                          <td>
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
                             {r.method === 'CASH'
                               ? 'ເງິນສົດ'
                               : `ໂອນ${r.bankAccount?.nameLo ? ` · ${r.bankAccount.nameLo}` : ''}`}
-                          </td>
-                          <td className="num text-right">
+                          </TableCell>
+                          <TableCell className="num tabular-nums text-right">
                             {formatByCurrency(r.amount, r.currency)} {r.currency}
-                          </td>
-                          <td className="num text-right">{formatLak(r.amountLak)}</td>
-                          <td className="num text-right">
+                          </TableCell>
+                          <TableCell className="num tabular-nums text-right">{formatLak(r.amountLak)}</TableCell>
+                          <TableCell className="num tabular-nums text-right">
                             {Number(r.changeLak) > 0 ? formatLak(r.changeLak) : '0'}
-                          </td>
-                          <td className="text-xs text-muted num">{formatDateTime(r.createdAt)}</td>
-                        </tr>
+                          </TableCell>
+                          <TableCell className="num tabular-nums text-xs text-muted-foreground">{formatDateTime(r.createdAt)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </div>
@@ -397,20 +412,22 @@ export function ReceiveCreditModal({
             {/* Audit History */}
             {audits.length > 0 && (
               <div>
-                <h3 className="label mb-2">ປະຫວັດການດຳເນີນງານ</h3>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  ປະຫວັດການດຳເນີນງານ
+                </h3>
                 <div className="space-y-1.5 text-xs">
                   {audits.map((a) => (
                     <div
                       key={a.id}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-recessed px-3 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2"
                     >
                       <div>
-                        <span className="font-medium text-fg">{a.summary ?? a.action}</span>
+                        <span className="font-medium text-foreground">{a.summary ?? a.action}</span>
                         {a.actor?.fullName && (
-                          <span className="text-muted"> · {a.actor.fullName}</span>
+                          <span className="text-muted-foreground"> · {a.actor.fullName}</span>
                         )}
                       </div>
-                      <span className="num text-muted">{formatDateTime(a.createdAt)}</span>
+                      <span className="num tabular-nums text-muted-foreground">{formatDateTime(a.createdAt)}</span>
                     </div>
                   ))}
                 </div>
@@ -419,74 +436,78 @@ export function ReceiveCreditModal({
           </div>
 
           {/* ── Right Column: ຮັບຊຳຣະຄ່າງວດ ── */}
-          <div className="nav-scroll flex flex-col justify-between bg-[var(--gold-tint)]/30 p-5 sm:p-6 lg:col-span-5 lg:min-h-0 lg:overflow-y-auto">
+          <div className="flex flex-col justify-between bg-secondary/35 p-5 sm:p-6 lg:col-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="space-y-4">
-              <section className="summary-card rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between border-b border-[var(--row-line)] pb-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gold">
+              <Card className="rounded-xl p-4 sm:p-5">
+                <div className="flex items-center justify-between border-b border-border pb-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                     ຍອດໜີ້ຄ້າງຮັບ (AR Cash)
                   </span>
                   {hasOutstanding && canReceive && (
-                    <button
+                    <Button
                       type="button"
-                      className="text-xs font-semibold text-gold hover:underline cursor-pointer"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs font-semibold"
                       onClick={fillFullOutstanding}
                       disabled={receiveMutation.isPending}
                     >
                       ຊຳຣະຄົບຍອດ ({formatLak(detail.outstanding)})
-                    </button>
+                    </Button>
                   )}
                 </div>
 
                 <div className="mt-3">
-                  <div className="num text-3xl font-bold tracking-tight text-gold-gradient">
+                  <div className="num tabular-nums text-3xl font-bold tracking-tight text-[var(--gold-text)]">
                     {formatLak(detail.outstanding)} LAK
                   </div>
-                  <div className="mt-1 text-xs text-muted">
+                  <div className="mt-1 text-xs text-muted-foreground">
                     ສາມາດຮັບບາງສ່ວນ ຫຼື ຄົບທັງໝົດໄດ້ · ຮອງຮັບເງິນສົດ / ໂອນ ຫຼາຍສະກຸນ
                   </div>
                 </div>
-              </section>
+              </Card>
 
               {!hasOutstanding ? (
-                <div className="notice status-success text-sm">
+                <Alert variant="success" className="text-sm">
                   ບິນສິນເຊື່ອນີ້ຊຳຣະຄົບແລ້ວ (ບໍ່ມີຍອດຄ້າງຮັບ)
-                </div>
+                </Alert>
               ) : !canReceive ? (
-                <div className="notice status-info text-xs">
+                <Alert variant="info" className="text-xs">
                   ບັນຊີຂອງທ່ານມີສິດເບິ່ງລາຍລະອຽດເທົ່ານັ້ນ — ບໍ່ມີສິດບັນທຶກຮັບຄ່າງວດ
-                </div>
+                </Alert>
               ) : (
                 <section className="space-y-3" aria-label="ຟອມຮັບຄ່າງວດ">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-fg-strong">
+                    <h3 className="text-sm font-semibold text-foreground">
                       ຊ່ອງທາງຮັບຄ່າງວດ (Module Cash / Bank)
                     </h3>
                     {rates && (
-                      <div className="num flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
-                        <span className="badge recessed">1 THB = {formatRate(rates.thbSellRate)}</span>
-                        <span className="badge recessed">1 USD = {formatRate(rates.usdSellRate)}</span>
+                      <div className="num tabular-nums flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <Badge variant="secondary" className="font-normal">1 THB = {formatRate(rates.thbSellRate)}</Badge>
+                        <Badge variant="secondary" className="font-normal">1 USD = {formatRate(rates.usdSellRate)}</Badge>
                       </div>
                     )}
                   </div>
 
                   {ratesFailed && (
-                    <div role="alert" className="notice status-warning flex items-center justify-between gap-2 text-xs">
+                    <Alert variant="warning" className="flex items-center justify-between gap-2 text-xs">
                       <span>ໂຫຼດອັດຕາແລກປ່ຽນບໍ່ສຳເລັດ — ຮັບ LAK ໄດ້ ແຕ່ຕ້ອງໂຫຼດອັດຕາໃໝ່ຫາກຮັບ THB/USD</span>
-                      <button
+                      <Button
                         type="button"
-                        className="btn-secondary h-7 min-h-0 shrink-0 cursor-pointer px-2.5 text-[11px]"
+                        variant="secondary"
+                        size="sm"
+                        className="h-7 shrink-0 px-2.5 text-[11px]"
                         onClick={() => void refetchRates()}
                       >
                         ໂຫຼດຄືນ
-                      </button>
-                    </div>
+                      </Button>
+                    </Alert>
                   )}
 
                   {submitError && (
-                    <div role="alert" className="notice status-danger text-xs">
+                    <Alert variant="destructive" className="text-xs">
                       {submitError}
-                    </div>
+                    </Alert>
                   )}
 
                   <MultiPayment
@@ -506,26 +527,26 @@ export function ReceiveCreditModal({
                   />
 
                   {receiptSummary && Number(receiptSummary.totalLak) > 0 && (
-                    <div className="recessed grid grid-cols-3 gap-2 rounded-xl px-3.5 py-2.5 text-xs">
+                    <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-xs">
                       <div>
-                        <span className="block text-[11px] text-muted">ຮັບລວມ (LAK)</span>
-                        <span className="num font-semibold text-fg-strong">
+                        <span className="block text-[11px] text-muted-foreground">ຮັບລວມ (LAK)</span>
+                        <span className="num tabular-nums font-semibold text-foreground">
                           {formatLak(receiptSummary.totalLak)}
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[11px] text-muted">ຕັດຍອດໜີ້</span>
-                        <span className="num font-semibold text-success">
+                        <span className="block text-[11px] text-muted-foreground">ຕັດຍອດໜີ້</span>
+                        <span className="num tabular-nums font-semibold text-[var(--success)]">
                           {formatLak(receiptSummary.appliedLak)}
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[11px] text-muted-foreground">
                           {Number(receiptSummary.changeLak) > 0 ? 'ເງິນທອນ (LAK)' : 'ຄ້າງຫຼັງງວດນີ້'}
                         </span>
                         <span
-                          className={`num font-semibold ${
-                            Number(receiptSummary.remainingLak) === 0 ? 'text-success' : 'text-gold'
+                          className={`num tabular-nums font-semibold ${
+                            Number(receiptSummary.remainingLak) === 0 ? 'text-[var(--success)]' : 'text-[var(--gold-text)]'
                           }`}
                         >
                           {Number(receiptSummary.changeLak) > 0
@@ -539,18 +560,18 @@ export function ReceiveCreditModal({
                   )}
 
                   {receiptCheck.error && (
-                    <div role="alert" className="notice status-danger text-xs">
+                    <Alert variant="destructive" className="text-xs">
                       {receiptCheck.error}
-                    </div>
+                    </Alert>
                   )}
 
                   {cashChangeError && (
-                    <div role="alert" className="notice status-danger text-xs">
+                    <Alert variant="destructive" className="text-xs">
                       {cashChangeError}
-                    </div>
+                    </Alert>
                   )}
 
-                  <p className="text-[11px] leading-relaxed text-muted">
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
                     ຮັບເງິນສົດເຂົ້າ Module Cash ຫຼື ໂອນເຂົ້າ Module Bank · ຫ້າມປ້ອນ LAK ເກີນຍອດຄ້າງ · ເງິນທອນ THB ≤ 1,000 THB, USD ≤ 100 USD
                   </p>
                 </section>

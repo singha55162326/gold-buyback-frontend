@@ -4,187 +4,240 @@
 
 @layer base {
   /* ---------------------------------------------------------------- *
-   * Tokens. Dark is the default. `[data-surface="dark"]` re-declares
-   * them so the red-glass chrome stays dark inside the light theme.
+   * Minimalist & Clean 60 / 30 / 10 Design System Tokens
+   * Default: Warm Minimalist Light
+   * 60% Warm Neutral (Canvas & Surfaces)
+   * 30% Rich Crimson Red (Primary Brand, Navbar, Key Actions)
+   * 10% Refined Burnished Gold (Accents, Focus Rings, Gold Indicators)
    * ---------------------------------------------------------------- */
   :root,
-  :root[data-theme='dark'],
-  [data-surface='dark'] {
-    color-scheme: dark;
-
-    --page-bg: radial-gradient(ellipse 120% 90% at 30% 0%, #6e0f0f 0%, #3a0707 45%, #160404 100%);
-    --page-base: #1a0606;
-    --glow-gold: radial-gradient(circle, rgba(214, 160, 62, 0.45), transparent 65%);
-    --glow-red: radial-gradient(circle, rgba(178, 34, 34, 0.6), transparent 65%);
-    --texture: repeating-linear-gradient(
-      135deg,
-      rgba(232, 196, 106, 0.022) 0 1px,
-      transparent 1px 22px
-    );
-
-    --surface: linear-gradient(150deg, rgba(255, 236, 200, 0.12), rgba(255, 220, 170, 0.04));
-    --surface-chrome: var(--surface);
-    --surface-solid: #3a0d0b; /* menus / popovers that must stay opaque */
-    --surface-elevated: rgba(45, 11, 9, 0.75);
-    --border: rgba(240, 204, 130, 0.26);
-    --border-hover: rgba(240, 204, 130, 0.5);
-    --border-active: rgba(240, 204, 130, 0.7);
-    --highlight: inset 0 1px 0 rgba(255, 240, 210, 0.25);
-    --recessed: rgba(20, 4, 4, 0.32);
-    --recessed-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3); /* style-guard-ignore */
-    --card-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.6); /* style-guard-ignore */
-
-    --fg: #f7ead2;
-    --fg-strong: #fbf0d8;
-    --muted: rgba(247, 234, 210, 0.72);
-    --placeholder: rgba(247, 234, 210, 0.5);
-    --gold: #e8c46a;
-    --gold-icon: #d9b465;
-    --gold-light: #fbe7b0;
-    --gold-mid: #f3d998;
-    --gold-text-gradient: linear-gradient(180deg, #fbe7b0 0%, #e2b553 55%, #b8862c 100%);
-    --gold-fill: linear-gradient(180deg, #f8e2a4 0%, #e3b65a 48%, #c08f32 100%);
-    --on-gold: #3a0a04;
-    --line: rgba(240, 204, 130, 0.26);
-    --row-line: rgba(240, 204, 130, 0.1);
-    --row-hover: rgba(232, 196, 106, 0.06);
-    --gold-tint: rgba(232, 196, 106, 0.14);
-    --stat-glow: rgba(232, 196, 106, 0.18);
-    --scrim: rgba(10, 2, 2, 0.55);
-
-    --success-dot: #5fd38d;
-    --success: #9df0bd;
-    --success-bg: rgba(95, 211, 141, 0.14);
-    --success-border: rgba(95, 211, 141, 0.35);
-    --warning-dot: #f2b544;
-    --warning: #ffd889;
-    --warning-bg: rgba(242, 181, 68, 0.14);
-    --warning-border: rgba(242, 181, 68, 0.38);
-    --danger-dot: #ff7a6b;
-    --danger: #ffb4a8;
-    --danger-bg: rgba(255, 122, 107, 0.14);
-    --danger-border: rgba(255, 122, 107, 0.38);
-    --info-dot: #5cc8ff;
-    --info: #9de0ff;
-    --info-bg: rgba(92, 200, 255, 0.13);
-    --info-border: rgba(92, 200, 255, 0.36);
-
-    --btn-income-fill: linear-gradient(180deg, #1b8a4e 0%, #126136 100%);
-    --btn-income-border: rgba(110, 231, 183, 0.42);
-    --btn-income-fg: #f3fbf6;
-    --btn-income-shadow: 0 8px 20px -10px rgba(27, 138, 78, 0.65);
-    --btn-income-shadow-hover: 0 12px 26px -10px rgba(47, 179, 107, 0.8);
-
-    --btn-expense-fill: linear-gradient(180deg, #cf352e 0%, #9f1f19 100%);
-    --btn-expense-border: rgba(255, 180, 168, 0.45);
-    --btn-expense-fg: #fff7f5;
-    --btn-expense-shadow: 0 8px 20px -10px rgba(207, 53, 46, 0.65);
-    --btn-expense-shadow-hover: 0 12px 26px -10px rgba(235, 79, 71, 0.8);
-
-    /* Native date / select glyphs, redrawn in gold. A data URI cannot read a
-       CSS variable, so the colour is baked in once per theme. */
-    --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b465' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
-    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b465' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  }
-
   :root[data-theme='light'] {
     color-scheme: light;
+    --radius: 0.625rem;
 
-    --page-bg: radial-gradient(ellipse 120% 90% at 30% 0%, #fffaf0 0%, #f6ebd6 50%, #ead8b8 100%);
-    --page-base: #f4ead8;
-    --glow-gold: radial-gradient(circle, rgba(214, 160, 62, 0.42), transparent 65%);
-    --glow-red: radial-gradient(circle, rgba(200, 70, 50, 0.2), transparent 65%);
-    --texture: repeating-linear-gradient(
-      135deg,
-      rgba(168, 118, 36, 0.035) 0 1px,
-      transparent 1px 22px
-    );
+    /* ── 60% Warm Neutral ── */
+    --background: 38 38% 96%;
+    --foreground: 22 22% 13%;
+    --card: 40 60% 99%;
+    --card-foreground: 22 22% 13%;
+    --popover: 40 60% 99%;
+    --popover-foreground: 22 22% 13%;
+    --secondary: 37 32% 92%;
+    --secondary-foreground: 22 22% 13%;
+    --muted: 37 26% 93%;
+    --muted-foreground: 26 12% 41%;
+    --border: 35 26% 86%;
+    --input: 35 26% 86%;
 
-    --surface: linear-gradient(150deg, rgba(255, 255, 255, 0.62), rgba(255, 248, 236, 0.38));
-    --surface-chrome: linear-gradient(170deg, rgba(150, 22, 18, 0.94), rgba(96, 10, 8, 0.96));
-    --surface-solid: #fcf7ef;
-    --surface-elevated: rgba(255, 252, 245, 0.9);
-    --border: rgba(168, 118, 36, 0.26);
-    --border-hover: rgba(168, 118, 36, 0.5);
-    --border-active: rgba(168, 118, 36, 0.7);
-    --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    --recessed: rgba(255, 255, 255, 0.7);
-    --recessed-shadow: inset 0 1px 2px rgba(120, 80, 20, 0.12);
-    --card-shadow: 0 18px 40px -22px rgba(90, 50, 10, 0.35);
+    /* ── 30% Rich Crimson Red ── */
+    --primary: 356 66% 33%;
+    --primary-foreground: 40 50% 98%;
+    --nav-bg: #8B1E24;
+    --nav-fg: #FFFBF4;
+    --nav-muted: rgba(255, 251, 244, 0.78);
+    --nav-hover: rgba(255, 251, 244, 0.1);
+    --nav-active: rgba(255, 251, 244, 0.16);
+    --nav-border: rgba(255, 251, 244, 0.16);
 
-    --fg: #3b1a0c;
-    --fg-strong: #2e1208;
-    --muted: rgba(59, 26, 12, 0.72);
-    --placeholder: rgba(59, 26, 12, 0.5);
-    /* Text gold: #a87424 is only 3.8:1 on light glass, so text gold is the
-       darker #7f5110 (>= 5:1 on gold-tint badges over the cream page; the
-       earlier #8a5a12 measured 4.49:1 there, per the contrast guard).
-       #a87424 stays for icons and borders only. */
-    --gold: #7f5110;
-    --gold-icon: #a87424;
-    --gold-light: #7a4a0e;
-    --gold-mid: #7a4a0e;
-    --gold-text-gradient: linear-gradient(180deg, #c99a3c 0%, #9a6a1c 55%, #6b430c 100%);
-    --line: rgba(168, 118, 36, 0.26);
-    --row-line: rgba(168, 118, 36, 0.14);
-    --row-hover: rgba(168, 118, 36, 0.07);
-    --gold-tint: rgba(168, 118, 36, 0.14);
-    --stat-glow: rgba(168, 118, 36, 0.14);
-    --scrim: rgba(46, 18, 8, 0.45);
+    /* ── 10% Refined Burnished Gold ── */
+    --accent: 42 52% 93%;
+    --accent-foreground: 40 72% 30%;
+    --gold: #B68623;
+    --gold-bright: #C99B35;
+    --gold-text: #8C6414;
+    --ring: 42 63% 47%;
 
-    --success-dot: #2f9a5c;
-    /* #1f7a45 measured 4.1:1 on success-bg over the cream page; #186638 holds >= 5.3:1. */
-    --success: #186638;
-    --success-bg: rgba(31, 122, 69, 0.1);
-    --success-border: rgba(31, 122, 69, 0.3);
-    --warning-dot: #c48014;
-    --warning: #8a5300;
-    --warning-bg: rgba(196, 128, 20, 0.12);
-    --warning-border: rgba(196, 128, 20, 0.35);
-    --danger-dot: #c0392b;
-    --danger: #a3231a;
-    --danger-bg: rgba(163, 35, 26, 0.08);
-    --danger-border: rgba(163, 35, 26, 0.3);
-    --info-dot: #0e7490;
-    --info: #0c5d73;
-    --info-bg: rgba(14, 116, 144, 0.1);
-    --info-border: rgba(14, 116, 144, 0.32);
+    /* ── Destructive ── */
+    --destructive: 4 72% 42%;
+    --destructive-foreground: 40 50% 98%;
 
-    --btn-income-fill: linear-gradient(180deg, #1b854c 0%, #125f35 100%);
-    --btn-income-border: rgba(24, 102, 56, 0.35);
-    --btn-income-fg: #f6fcf8;
-    --btn-income-shadow: 0 8px 18px -10px rgba(18, 95, 53, 0.55);
-    --btn-income-shadow-hover: 0 12px 24px -10px rgba(18, 95, 53, 0.72);
+    /* ── Backward-compatible semantic tokens (flat minimalist light) ── */
+    --page-base: #FAF7F2;
+    --surface: #FFFDF9;
+    --surface-chrome: #8B1E24;
+    --surface-solid: #FFFDF9;
+    --surface-elevated: #FFFDF9;
+    --border-hover: #CFC2AE;
+    --border-active: #B68623;
+    --recessed: #F3EDE3;
+    --recessed-shadow: none;
+    --card-shadow: 0 1px 2px rgba(38, 30, 25, 0.05);
 
-    --btn-expense-fill: linear-gradient(180deg, #cb332b 0%, #9b1d17 100%);
-    --btn-expense-border: rgba(163, 35, 26, 0.35);
-    --btn-expense-fg: #fff7f5;
-    --btn-expense-shadow: 0 8px 18px -10px rgba(155, 29, 23, 0.55);
-    --btn-expense-shadow-hover: 0 12px 24px -10px rgba(155, 29, 23, 0.72);
+    --fg: #261E19;
+    --fg-strong: #1A1410;
+    --placeholder: #9A8E83;
+    --gold-icon: #B68623;
+    --gold-light: #8C6414;
+    --gold-mid: #8C6414;
+    --gold-text-gradient: linear-gradient(180deg, #B68623 0%, #8C6414 100%);
+    --gold-fill: #B68623;
+    --on-gold: #FFFDF9;
+    --line: #E6DDD0;
+    --row-line: #EFE8DD;
+    --row-hover: #F7F2E8;
+    --gold-tint: #F8F1DF;
+    --stat-glow: transparent;
+    --scrim: rgba(26, 20, 16, 0.45);
 
-    --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87424' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
-    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87424' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --success-dot: #1F8A4C;
+    --success: #166534;
+    --success-bg: #ECFDF3;
+    --success-border: #B7E4C7;
+    --warning-dot: #C48014;
+    --warning: #85520A;
+    --warning-bg: #FEF7E6;
+    --warning-border: #F2D399;
+    --danger-dot: #C53030;
+    --danger: #9B1C1C;
+    --danger-bg: #FEF2F2;
+    --danger-border: #F5C2C2;
+    --info-dot: #0E7490;
+    --info: #0C5D73;
+    --info-bg: #ECFEFF;
+    --info-border: #BAE6FD;
+
+    --btn-income-fill: #157347;
+    --btn-income-hover: #115E3A;
+    --btn-income-border: #115E3A;
+    --btn-income-fg: #FFFDF9;
+
+    --btn-expense-fill: #B42318;
+    --btn-expense-hover: #912018;
+    --btn-expense-border: #912018;
+    --btn-expense-fg: #FFFDF9;
+
+    --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C6414' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
+    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2373665C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
 
-  /* Must come after the light block so it wins inside red-glass panels. The
-     token declarations are shared with the first rule above; this one only
-     re-asserts text color for the subtree. */
+  /* ---------------------------------------------------------------- *
+   * Warm Minimalist Dark Theme
+   * ---------------------------------------------------------------- */
+  :root[data-theme='dark'],
+  :root.dark {
+    color-scheme: dark;
+
+    /* ── 60% Warm Neutral Dark ── */
+    --background: 20 18% 9%;
+    --foreground: 38 35% 93%;
+    --card: 20 16% 13%;
+    --card-foreground: 38 35% 93%;
+    --popover: 20 16% 13%;
+    --popover-foreground: 38 35% 93%;
+    --secondary: 20 14% 17%;
+    --secondary-foreground: 38 35% 93%;
+    --muted: 20 14% 17%;
+    --muted-foreground: 32 14% 64%;
+    --border: 25 14% 24%;
+    --input: 25 14% 24%;
+
+    /* ── 30% Rich Crimson Red Dark ── */
+    --primary: 356 62% 42%;
+    --primary-foreground: 40 50% 98%;
+    --nav-bg: #5E1217;
+    --nav-fg: #FFFBF4;
+    --nav-muted: rgba(255, 251, 244, 0.76);
+    --nav-hover: rgba(255, 251, 244, 0.08);
+    --nav-active: rgba(255, 251, 244, 0.15);
+    --nav-border: rgba(255, 251, 244, 0.14);
+
+    /* ── 10% Refined Burnished Gold Dark ── */
+    --accent: 40 30% 19%;
+    --accent-foreground: 43 76% 68%;
+    --gold: #D9B252;
+    --gold-bright: #E8C76E;
+    --gold-text: #E5C163;
+    --ring: 43 68% 55%;
+
+    /* ── Destructive Dark ── */
+    --destructive: 4 68% 52%;
+    --destructive-foreground: 40 50% 98%;
+
+    /* ── Backward-compatible semantic tokens (flat minimalist dark) ── */
+    --page-base: #1A1512;
+    --surface: #241E1A;
+    --surface-chrome: #5E1217;
+    --surface-solid: #241E1A;
+    --surface-elevated: #2B2420;
+    --border-hover: #5E5046;
+    --border-active: #D9B252;
+    --recessed: #2F2722;
+    --recessed-shadow: none;
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); /* style-guard-ignore */
+
+    --fg: #F2ECE2;
+    --fg-strong: #FAF5EC;
+    --placeholder: #8C7E73;
+    --gold-icon: #D9B252;
+    --gold-light: #E8C76E;
+    --gold-mid: #E5C163;
+    --gold-text-gradient: linear-gradient(180deg, #E8C76E 0%, #C99B35 100%);
+    --gold-fill: #D9B252;
+    --on-gold: #1A1512;
+    --line: #463B34;
+    --row-line: #342B26;
+    --row-hover: #2E2621;
+    --gold-tint: rgba(217, 178, 82, 0.14);
+    --stat-glow: transparent;
+    --scrim: rgba(10, 7, 5, 0.65);
+
+    --success-dot: #4ADE80;
+    --success: #86EFAC;
+    --success-bg: rgba(74, 222, 128, 0.12);
+    --success-border: rgba(74, 222, 128, 0.32);
+    --warning-dot: #FBBF24;
+    --warning: #FDE68A;
+    --warning-bg: rgba(251, 191, 36, 0.12);
+    --warning-border: rgba(251, 191, 36, 0.32);
+    --danger-dot: #F87171;
+    --danger: #FCA5A5;
+    --danger-bg: rgba(248, 113, 113, 0.14);
+    --danger-border: rgba(248, 113, 113, 0.34);
+    --info-dot: #38BDF8;
+    --info: #7DD3FC;
+    --info-bg: rgba(56, 189, 248, 0.12);
+    --info-border: rgba(56, 189, 248, 0.32);
+
+    --btn-income-fill: #1A8754;
+    --btn-income-hover: #157347;
+    --btn-income-border: rgba(74, 222, 128, 0.35);
+    --btn-income-fg: #F5FBF7;
+
+    --btn-expense-fill: #C9302C;
+    --btn-expense-hover: #AD2420;
+    --btn-expense-border: rgba(248, 113, 113, 0.38);
+    --btn-expense-fg: #FFF7F5;
+
+    --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9B252' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
+    --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B0A194' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+
+  /* Rich Crimson navigation / chrome surface override for legacy [data-surface="dark"] */
   [data-surface='dark'] {
-    color: var(--fg);
+    color-scheme: dark;
+    --fg: #FFFBF4;
+    --fg-strong: #FFFBF4;
+    --muted-foreground: 38 40% 82%;
+    --gold: #E8C76E;
+    --gold-light: #F5DE9E;
+    --gold-mid: #E8C76E;
+    --gold-icon: #E8C76E;
+    --line: rgba(255, 251, 244, 0.16);
+    --border-hover: rgba(255, 251, 244, 0.34);
+    --recessed: rgba(255, 251, 244, 0.1);
+    --row-hover: rgba(255, 251, 244, 0.1);
+    --surface-solid: var(--nav-bg);
+    color: var(--nav-fg);
   }
 
-  /* The dark token block resets --surface-chrome to glass; inside the light
-     theme the chrome itself (an element carrying data-surface) is red glass. */
-  :root[data-theme='light'] [data-surface='dark'] {
-    --surface-chrome: linear-gradient(170deg, rgba(150, 22, 18, 0.94), rgba(96, 10, 8, 0.96));
+  * {
+    @apply border-border;
   }
 
   html {
-    /* Lao script relies on stacked diacritics; give them room everywhere. */
     -webkit-text-size-adjust: 100%;
-    background-color: var(--page-base);
-    /* Sticky header = top 16px + ~66px; keep focused/anchored targets clear of it. */
-    scroll-padding-top: 96px;
+    background-color: hsl(var(--background));
+    scroll-padding-top: 84px;
   }
 
   button,
@@ -197,52 +250,39 @@
   }
 
   body {
-    background-color: var(--page-base);
-    background-image: var(--page-bg);
-    background-attachment: fixed;
-    color: var(--fg);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     @apply font-sans antialiased;
     min-height: 100vh;
     min-height: 100dvh;
-    /* Stacking context so the Backdrop and texture (negative z) paint above
-       the body background instead of under it. */
     isolation: isolate;
-  }
-
-  /* Static diagonal texture, never animated. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: var(--texture);
   }
 
   ::selection {
     background: var(--gold-tint);
+    color: hsl(var(--foreground));
   }
 
-  /* Tabular numerals keep money columns aligned across rows. */
+  /* Tabular numerals keep money & gold-weight columns aligned across rows. */
   .num {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';
   }
 
-  /* Gold-tinted scrollbars inside the sidebar nav. */
+  /* Subtle thin scrollbars inside navigation drawers / scroll regions. */
   .nav-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(232, 196, 106, 0.35) transparent;
+    scrollbar-color: rgba(255, 251, 244, 0.25) transparent;
   }
   .nav-scroll::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
   }
   .nav-scroll::-webkit-scrollbar-thumb {
-    background-color: rgba(232, 196, 106, 0.35);
+    background-color: rgba(255, 251, 244, 0.25);
     border-radius: 9999px;
   }
   .nav-scroll::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(232, 196, 106, 0.55);
+    background-color: rgba(255, 251, 244, 0.42);
   }
   .nav-scroll::-webkit-scrollbar-track {
     background: transparent;
@@ -251,63 +291,61 @@
 
 @layer components {
   /* ---------------------------------------------------------------- *
-   * Surfaces
+   * Surfaces — Minimalist Warm White Cards + 1px Warm Stone Borders
+   * Zero glassmorphism, zero backdrop blur, subtle crisp elevation
    * ---------------------------------------------------------------- */
 
-  .glass {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
-    box-shadow: var(--card-shadow), var(--highlight);
-    color: var(--fg);
+  .glass,
+  .glass-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    color: hsl(var(--card-foreground));
   }
 
   .glass-lg {
-    border-radius: 24px;
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    backdrop-filter: blur(24px) saturate(140%);
+    border-radius: calc(var(--radius) + 4px);
   }
 
   .card {
-    @apply glass;
-    transition:
-      transform 0.18s ease,
-      border-color 0.18s ease;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    color: hsl(var(--card-foreground));
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .card:hover {
-    transform: translateY(-2px);
     border-color: var(--border-hover);
   }
 
   .card-header {
     @apply flex items-center justify-between gap-3 px-5 py-3.5;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid hsl(var(--border));
   }
 
   .card-title {
-    @apply text-[11.5px] font-medium;
-    color: var(--gold);
-    letter-spacing: 0.02em;
+    @apply text-xs font-semibold;
+    color: hsl(var(--muted-foreground));
   }
 
   .recessed {
-    background: var(--recessed);
-    box-shadow: var(--recessed-shadow);
-    border: 1px solid var(--line);
+    background: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
   }
 
   .summary-card {
-    background: var(--surface-elevated);
-    border: 1px solid var(--border);
-    box-shadow: var(--card-shadow), var(--highlight);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
   }
 
   .divider {
     height: 1px;
     width: 100%;
-    background: linear-gradient(90deg, transparent, rgba(232, 196, 106, 0.5), transparent);
+    background: hsl(var(--border));
   }
   .divider-diamond {
     @apply divider relative;
@@ -317,72 +355,59 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     background: var(--gold);
     transform: translate(-50%, -50%) rotate(45deg);
   }
 
   /* ---------------------------------------------------------------- *
-   * App shell chrome. Always used together with data-surface="dark" so
-   * the light theme gets red glass and dark tokens inside.
+   * App shell chrome — Solid Rich Crimson (#8B1E24)
    * ---------------------------------------------------------------- */
 
   .chrome {
-    background: var(--surface-chrome);
-    border: 1px solid var(--border);
-    -webkit-backdrop-filter: blur(24px) saturate(140%);
-    backdrop-filter: blur(24px) saturate(140%);
-    box-shadow: var(--card-shadow), var(--highlight);
-    color: var(--fg);
+    background: var(--nav-bg);
+    border: 1px solid var(--nav-border);
+    box-shadow: var(--card-shadow);
+    color: var(--nav-fg);
   }
 
   .shell-sidebar {
     @apply chrome flex h-full w-full flex-col;
-    border-radius: 22px;
-  }
-  @media (max-width: 1023.98px) {
-    /* The off-canvas drawer floats over page text: back the glass with a
-       solid colour so nothing shows through. */
-    .shell-sidebar {
-      background: var(--surface-chrome), var(--surface-solid);
-    }
+    border-radius: calc(var(--radius) + 2px);
   }
 
   .shell-header {
     @apply chrome;
-    border-radius: 18px;
-    padding: 12px 14px 12px 24px;
-  }
-  @media (max-width: 1023.98px) {
-    .shell-header {
-      padding: 12px 12px 12px 14px;
-    }
+    border-radius: var(--radius);
+    padding: 12px 16px;
   }
 
   .chrome-btn {
-    @apply recessed inline-flex shrink-0 items-center justify-center text-gold;
-    height: 42px;
-    min-width: 42px;
-    border-radius: 12px;
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
+    @apply inline-flex shrink-0 items-center justify-center;
+    height: 38px;
+    min-width: 38px;
+    border-radius: calc(var(--radius) - 2px);
+    background: rgba(255, 251, 244, 0.1);
+    border: 1px solid rgba(255, 251, 244, 0.18);
+    color: var(--nav-fg);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
   .chrome-btn:hover {
-    border-color: var(--border-hover);
+    background: rgba(255, 251, 244, 0.18);
+    border-color: rgba(255, 251, 244, 0.32);
   }
 
   .nav-group-trigger {
     @apply flex w-full items-center justify-between gap-2 text-xs font-semibold;
-    min-height: 42px;
+    min-height: 38px;
     padding: 0 12px;
-    border-radius: 12px;
-    color: var(--gold);
+    border-radius: calc(var(--radius) - 2px);
+    color: var(--gold-bright);
     transition: background-color 0.15s ease;
   }
   .nav-group-trigger:hover:not(:disabled) {
-    background: var(--row-hover);
+    background: var(--nav-hover);
   }
   .nav-group-trigger:disabled {
     cursor: default;
@@ -394,124 +419,126 @@
     min-width: 18px;
     padding: 0 6px;
     border-radius: 9999px;
-    background: rgba(232, 196, 106, 0.16);
-    color: var(--gold-light);
+    background: rgba(255, 251, 244, 0.16);
+    color: var(--nav-fg);
   }
 
   .nav-children {
-    margin: 2px 0 8px 14px;
+    margin: 2px 0 6px 12px;
     padding-left: 8px;
-    border-left: 1px solid rgba(232, 196, 106, 0.3);
+    border-left: 1px solid rgba(255, 251, 244, 0.2);
   }
 
   .nav-link {
     @apply flex items-center justify-between gap-2 text-[13.5px];
-    min-height: 42px;
+    min-height: 38px;
     padding: 0 12px;
-    border-radius: 12px;
+    border-radius: calc(var(--radius) - 2px);
     border: 1px solid transparent;
-    color: var(--muted);
-    transition:
-      background-color 0.15s ease,
-      color 0.15s ease,
-      border-color 0.15s ease;
+    color: var(--nav-muted);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .nav-link:hover {
-    background: var(--row-hover);
-    color: var(--fg);
+    background: var(--nav-hover);
+    color: var(--nav-fg);
   }
   .nav-link:focus-visible,
   .nav-group-trigger:focus-visible {
-    /* Inset so the scroll container does not clip the ring. */
     outline-offset: -2px;
   }
   .nav-link-ref {
     @apply num shrink-0 text-right text-[10px];
-    color: var(--muted);
+    color: var(--nav-muted);
   }
 
   .nav-link-active,
   .nav-link-active:hover {
     @apply font-semibold;
-    background: linear-gradient(90deg, rgba(232, 196, 106, 0.26), rgba(232, 196, 106, 0.08));
-    border-color: rgba(240, 204, 130, 0.45);
-    box-shadow: 0 6px 18px -8px rgba(226, 170, 70, 0.55);
-    color: #fbe7b0;
+    background: var(--nav-active);
+    border-color: rgba(232, 199, 110, 0.45);
+    color: var(--nav-fg);
   }
   .nav-link-active .nav-link-ref {
-    color: #fbe7b0;
+    color: var(--gold-bright);
   }
 
-  /* Opaque-backed floating panels (user menu, notifications). */
+  /* Opaque floating menus & popovers */
   .menu-panel {
-    @apply glass glass-lg;
-    background-color: var(--surface-solid);
-    background-image: var(--surface);
+    background: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    box-shadow: 0 4px 16px -4px rgba(38, 30, 25, 0.12), 0 1px 3px rgba(38, 30, 25, 0.06);
   }
 
   /* ---------------------------------------------------------------- *
-   * Controls
+   * Controls — Clean Minimalist Buttons & Inputs
    * ---------------------------------------------------------------- */
 
   .btn {
     @apply inline-flex items-center justify-center gap-2 text-sm font-medium;
-    min-height: 42px;
-    padding: 0 18px;
-    border-radius: 12px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: calc(var(--radius) - 2px);
     border: 1px solid transparent;
     transition:
-      transform 0.15s ease,
-      box-shadow 0.15s ease,
+      background-color 0.15s ease,
       border-color 0.15s ease,
-      background-color 0.15s ease;
+      color 0.15s ease,
+      box-shadow 0.15s ease;
   }
   .btn:focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
   .btn:disabled,
   .btn[aria-disabled='true'] {
     cursor: not-allowed;
     opacity: 0.5;
-    transform: none;
   }
 
-  .btn-primary,
+  /* Primary = 30% Rich Crimson Red */
+  .btn-primary {
+    @apply btn;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(140, 28, 35, 0.18);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: hsl(var(--primary) / 0.9);
+  }
+
+  /* Gold = 10% Burnished Gold Accent */
   .btn-gold {
     @apply btn;
-    background: var(--gold-fill);
+    background: var(--gold);
     color: var(--on-gold);
     font-weight: 600;
-    box-shadow: 0 8px 20px -10px rgba(226, 170, 70, 0.6);
+    box-shadow: 0 1px 2px rgba(182, 134, 35, 0.2);
   }
-  .btn-primary:hover:not(:disabled),
   .btn-gold:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 12px 26px -10px rgba(226, 170, 70, 0.85);
-  }
-  .btn-primary:active:not(:disabled),
-  .btn-gold:active:not(:disabled) {
-    transform: translateY(0);
+    background: var(--gold-bright);
   }
 
   .btn-secondary {
     @apply btn;
-    background: var(--recessed);
-    box-shadow: var(--recessed-shadow);
-    border-color: var(--line);
-    color: var(--fg);
+    background: hsl(var(--secondary));
+    border-color: hsl(var(--border));
+    color: hsl(var(--secondary-foreground));
   }
   .btn-secondary:hover:not(:disabled) {
+    background: hsl(var(--accent));
     border-color: var(--border-hover);
   }
 
   .btn-ghost {
     @apply btn;
     background: transparent;
-    color: var(--gold);
+    color: hsl(var(--foreground));
   }
   .btn-ghost:hover:not(:disabled) {
-    background: var(--row-hover);
+    background: hsl(var(--secondary));
   }
 
   .btn-danger {
@@ -524,20 +551,17 @@
     border-color: var(--danger-dot);
   }
 
-  .btn-success {
+  .btn-success,
+  .btn-income {
     @apply btn;
     background: var(--btn-income-fill);
     border-color: var(--btn-income-border);
     color: var(--btn-income-fg);
     font-weight: 600;
-    box-shadow: var(--btn-income-shadow), inset 0 1px 0 rgba(210, 250, 228, 0.22);
   }
-  .btn-success:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: var(--btn-income-shadow-hover), inset 0 1px 0 rgba(210, 250, 228, 0.32);
-  }
-  .btn-success:active:not(:disabled) {
-    transform: translateY(0);
+  .btn-success:hover:not(:disabled),
+  .btn-income:hover:not(:disabled) {
+    background: var(--btn-income-hover);
   }
 
   .btn-expense {
@@ -546,80 +570,83 @@
     border-color: var(--btn-expense-border);
     color: var(--btn-expense-fg);
     font-weight: 600;
-    box-shadow: var(--btn-expense-shadow), inset 0 1px 0 rgba(255, 222, 216, 0.22);
   }
   .btn-expense:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: var(--btn-expense-shadow-hover), inset 0 1px 0 rgba(255, 222, 216, 0.32);
-  }
-  .btn-expense:active:not(:disabled) {
-    transform: translateY(0);
+    background: var(--btn-expense-hover);
   }
 
-  .input {
+  .input,
+  .field {
     @apply w-full text-sm;
-    height: 42px;
-    padding: 0 14px;
-    border-radius: 12px;
-    background: var(--recessed);
-    box-shadow: var(--recessed-shadow);
-    border: 1px solid var(--line);
-    color: var(--fg);
-    transition:
-      border-color 0.15s ease,
-      box-shadow 0.15s ease;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: calc(var(--radius) - 2px);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--input));
+    color: hsl(var(--foreground));
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .input::placeholder {
+  .input::placeholder,
+  .field::placeholder {
     color: var(--placeholder);
   }
-  .input:focus,
-  .input:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 2px;
-    border-color: var(--gold);
-    box-shadow:
-      var(--recessed-shadow),
-      0 0 0 3px var(--gold-tint);
+  .input:hover:not(:disabled),
+  .field:hover:not(:disabled) {
+    border-color: var(--border-hover);
   }
-  .input:disabled {
+  .input:focus,
+  .input:focus-visible,
+  .field:focus,
+  .field:focus-visible {
+    outline: none;
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18);
+  }
+  .input:disabled,
+  .field:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+    background: hsl(var(--muted));
   }
-  select.input {
-    padding-right: 32px;
+  select.input,
+  select.field {
+    padding-right: 34px;
     cursor: pointer;
   }
   select.input option,
+  select.field option,
   select.filter-date option {
-    background: var(--surface-solid);
-    color: var(--fg);
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
   }
-  textarea.input {
+  textarea.input,
+  textarea.field {
     height: auto;
     min-height: 84px;
-    padding: 10px 14px;
+    padding: 10px 12px;
     resize: vertical;
   }
 
   .input-lg {
-    height: 52px;
-    border-radius: 14px;
+    height: 48px;
+    border-radius: var(--radius);
     padding-left: 14px;
   }
   .input-icon .input {
-    padding-left: 42px;
+    padding-left: 40px;
   }
   .input-icon .input-lg {
-    padding-left: 46px;
+    padding-left: 44px;
   }
   textarea.input-lg {
     height: auto;
   }
 
-  /* 16px on phones: anything smaller makes iOS zoom the page on focus. */
+  /* 16px on phones: prevents iOS auto-zoom on focus. */
   @media (max-width: 639.98px) {
     .input,
     .input-lg,
+    .field,
     select,
     textarea,
     input:not([type='checkbox']):not([type='radio']) {
@@ -627,47 +654,38 @@
     }
   }
 
-  /* Wrapper for a leading 18px line icon inside `.input-lg`. */
   .input-icon {
     position: relative;
   }
   .input-icon > svg {
     position: absolute;
-    left: 16px;
+    left: 14px;
     top: 50%;
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     transform: translateY(-50%);
-    color: var(--gold-icon);
+    color: hsl(var(--muted-foreground));
     pointer-events: none;
   }
 
   /* ---------------------------------------------------------------- *
    * Date pickers, selects and the History filter bar
-   *
-   * The popup calendar itself is the browser's, and it follows
-   * `color-scheme` — already set per theme — so it opens dark on the dark
-   * theme and light on the light one. What follows dresses the FIELD to
-   * match the rest of the app: the same recessed glass, the same gold focus
-   * ring, and gold glyphs in place of the browser's grey ones.
    * ---------------------------------------------------------------- */
 
-  /* Chromium draws the picker button from its own background-image; ours
-     replaces it. Firefox has no such pseudo-element and keeps its default. */
   input[type='date']::-webkit-calendar-picker-indicator,
   input[type='time']::-webkit-calendar-picker-indicator,
   input[type='datetime-local']::-webkit-calendar-picker-indicator,
   input[type='month']::-webkit-calendar-picker-indicator {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     padding: 0;
-    margin-left: 8px;
+    margin-left: 6px;
     opacity: 0.85;
     cursor: pointer;
     background-image: var(--icon-calendar);
     background-repeat: no-repeat;
     background-position: center;
-    background-size: 18px 18px;
+    background-size: 17px 17px;
     transition: opacity 0.15s ease;
   }
   input[type='date']:hover::-webkit-calendar-picker-indicator,
@@ -677,7 +695,6 @@
     opacity: 1;
   }
 
-  /* An empty date field shows dd/mm/yyyy; mute it like a placeholder. */
   .input:not(:focus):invalid::-webkit-datetime-edit,
   .filter-date:not(:focus):invalid::-webkit-datetime-edit {
     color: var(--placeholder);
@@ -687,57 +704,52 @@
     padding: 0;
   }
 
-  /* One gold chevron for every select, native arrow off. */
   select.input,
+  select.field,
   select.filter-date {
     appearance: none;
     -webkit-appearance: none;
     background-image: var(--icon-chevron);
     background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 16px 16px;
-    padding-right: 36px;
+    background-position: right 10px center;
+    background-size: 15px 15px;
+    padding-right: 34px;
     cursor: pointer;
   }
 
-  /* The filter row above every History table. */
   .filter-bar {
-    @apply flex flex-wrap items-center justify-between gap-x-5 gap-y-3;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--line);
-    background: var(--recessed);
+    @apply flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5;
+    padding: 12px 18px;
+    border-bottom: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary) / 0.55);
   }
   .filter-dates {
     @apply flex flex-wrap items-center gap-2;
   }
   .filter-select-label {
     @apply text-[13px] font-medium;
-    color: var(--gold);
+    color: hsl(var(--muted-foreground));
   }
   .filter-sep {
-    color: var(--muted);
+    color: hsl(var(--muted-foreground));
   }
   .filter-tail {
     @apply flex flex-wrap items-center gap-3;
   }
   .filter-note {
     @apply num text-xs;
-    color: var(--muted);
+    color: hsl(var(--muted-foreground));
   }
 
-  /* Same shell as `.input`, one size down — the bar sits inside a card. */
   .filter-date {
     @apply text-sm;
-    height: 38px;
-    padding: 0 12px;
-    border-radius: 10px;
-    background: var(--surface-solid);
-    box-shadow: var(--recessed-shadow);
-    border: 1px solid var(--line);
-    color: var(--fg);
-    transition:
-      border-color 0.15s ease,
-      box-shadow 0.15s ease;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: calc(var(--radius) - 2px);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--input));
+    color: hsl(var(--foreground));
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .filter-date::placeholder {
     color: var(--placeholder);
@@ -747,12 +759,9 @@
   }
   .filter-date:focus,
   .filter-date:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 2px;
-    border-color: var(--gold);
-    box-shadow:
-      var(--recessed-shadow),
-      0 0 0 3px var(--gold-tint);
+    outline: none;
+    border-color: hsl(var(--ring));
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.18);
   }
   .filter-date:disabled {
     opacity: 0.6;
@@ -760,7 +769,6 @@
   }
   input.filter-date[type='date'],
   input.filter-date[type='time'] {
-    /* The picker button is part of the field, so the right padding is tighter. */
     padding-right: 8px;
   }
   .filter-date[type='search']::-webkit-search-cancel-button {
@@ -777,55 +785,51 @@
     transform: rotate(45deg);
   }
 
-  /* ລ້າງ — text-weight, so it never competes with ຄົ້ນຫາ beside it. */
   .filter-clear {
     @apply text-sm font-medium;
-    height: 38px;
+    height: 36px;
     padding: 0 10px;
-    border-radius: 10px;
-    color: var(--gold);
+    border-radius: calc(var(--radius) - 2px);
+    color: hsl(var(--primary));
     border: 1px solid transparent;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
   .filter-clear:hover {
-    background: var(--gold-tint);
-    border-color: var(--border);
+    background: hsl(var(--secondary));
+    border-color: hsl(var(--border));
   }
   .filter-clear:focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
 
-  /* ສະຫຼັບມຸມມອງເໜືອຕາຕະລາງ — ຄິວທີ່ຍັງຄ້າງ ຫຼື ປະຫວັດຕາມວັນທີ. */
+  /* Segmented view switcher */
   .seg {
     @apply inline-flex items-center gap-1;
     padding: 3px;
-    border-radius: 12px;
-    background: var(--recessed);
-    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
   }
   .seg-btn {
     @apply flex items-center gap-2 text-[13px] font-medium;
     height: 32px;
     padding: 0 12px;
-    border-radius: 9px;
-    color: var(--muted);
-    transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
+    border-radius: calc(var(--radius) - 3px);
+    color: hsl(var(--muted-foreground));
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   }
   .seg-btn:hover:not([aria-selected='true']) {
-    color: var(--fg);
+    color: hsl(var(--foreground));
   }
   .seg-btn[aria-selected='true'] {
-    color: var(--gold);
-    background: var(--surface-solid);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    color: hsl(var(--primary));
+    background: hsl(var(--card));
+    box-shadow: 0 1px 2px rgba(38, 30, 25, 0.08);
+    font-weight: 600;
   }
   .seg-btn:focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
   .seg-count {
@@ -833,22 +837,22 @@
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    border-radius: 9px;
-    background: var(--gold-tint);
-    color: var(--gold);
+    border-radius: 9999px;
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
   }
 
-  /* ຕົວບອກວ່າໜ້ານີ້ໂຫຼດເອງ — ຈຸດຂຽວເຕັ້ນເບົາໆ. */
+  /* Live status pulse dot */
   .live-dot {
     @apply inline-flex items-center gap-1.5 text-xs font-medium;
-    color: var(--muted);
+    color: hsl(var(--muted-foreground));
   }
   .live-dot::before {
     content: '';
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--success, #16a34a);
+    background: var(--success-dot);
     animation: live-pulse 2s ease-in-out infinite;
   }
   @keyframes live-pulse {
@@ -866,18 +870,17 @@
     }
   }
 
-  /* 16px on phones, same reason as `.input`: iOS zooms anything smaller. */
   @media (max-width: 639.98px) {
     .filter-date {
       font-size: 16px;
     }
     .filter-bar {
-      padding: 12px 16px;
+      padding: 12px 14px;
     }
   }
 
   /* ---------------------------------------------------------------- *
-   * ຕົວຢ່າງໃບພິມ (PrintSheet)
+   * PrintSheet preview
    * ---------------------------------------------------------------- */
 
   .sheet-overlay {
@@ -887,29 +890,27 @@
     display: flex;
     flex-direction: column;
     background: var(--scrim);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
   }
   .sheet-bar {
     @apply flex flex-wrap items-center justify-between gap-3;
     padding: 12px 18px;
-    background: var(--surface-solid);
-    border-bottom: 1px solid var(--line);
-    color: var(--fg);
+    background: hsl(var(--card));
+    border-bottom: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
   }
   .sheet-scroll {
     @apply flex-1 overflow-auto;
     padding: 20px;
   }
-  /* ເຈ້ຍ: ຂາວສະເໝີ ທັງສອງ theme — ສິ່ງທີ່ເຫັນຄືສິ່ງທີ່ພິມອອກ. */
   .sheet {
     margin: 0 auto;
     width: min(1180px, 100%);
-    background: #fdfaf4; /* style-guard-ignore */
-    color: #2e1208; /* style-guard-ignore */
+    background: #FFFDF9; /* style-guard-ignore */
+    color: #261E19; /* style-guard-ignore */
+    border: 1px solid #E6DDD0;
     border-radius: 8px;
     padding: 26px 28px;
-    box-shadow: 0 20px 60px -24px rgba(0, 0, 0, 0.55); /* style-guard-ignore */
+    box-shadow: 0 12px 32px -12px rgba(38, 30, 25, 0.25);
   }
   .sheet h2 {
     @apply font-serif text-xl font-bold;
@@ -919,12 +920,12 @@
   }
   .sheet .table th,
   .sheet .table td {
-    border-color: rgba(120, 80, 20, 0.25); /* style-guard-ignore */
+    border-color: #DED4C5;
     color: inherit;
   }
   .sheet-head {
     @apply flex flex-wrap items-start justify-between gap-4 border-b pb-3;
-    border-color: rgba(120, 80, 20, 0.3); /* style-guard-ignore */
+    border-color: #DED4C5;
   }
   .sheet-sign {
     @apply mt-10 grid gap-10 text-center text-xs;
@@ -932,13 +933,11 @@
   }
   .sheet-sign > div {
     padding-top: 8px;
-    border-top: 1px solid rgba(120, 80, 20, 0.45); /* style-guard-ignore */
+    border-top: 1px solid #B5A898;
   }
 
   .login-card {
-    border-radius: 28px;
-    -webkit-backdrop-filter: blur(26px) saturate(140%);
-    backdrop-filter: blur(26px) saturate(140%);
+    border-radius: calc(var(--radius) + 6px);
   }
 
   .stat-grid {
@@ -949,69 +948,62 @@
 
   .label {
     @apply mb-1.5 block text-[13px] font-medium;
-    color: var(--gold);
+    color: hsl(var(--foreground));
   }
 
   .section-label {
-    @apply text-[11.5px] font-medium;
-    color: var(--gold);
-    letter-spacing: 0.02em;
+    @apply text-xs font-semibold;
+    color: var(--gold-text);
   }
 
   /* ---------------------------------------------------------------- *
-   * Tables
+   * Tables — Clean Linen Headers + Crisp 1px Row Dividers
    * ---------------------------------------------------------------- */
 
   .table-wrap {
-    /* Wide ledgers scroll inside the card, never the page body. */
     @apply w-full overflow-x-auto;
   }
 
-  .table {
+  .table,
+  .data-table {
     @apply w-full min-w-full border-collapse text-sm;
   }
 
-  /* `:where()` keeps these at zero specificity so a utility on the element
-     itself still wins. Written as `.table th`, the selector scores (0,1,1) and
-     silently beat every `<th className="text-right">` in the app, leaving
-     numeric headers left-aligned over right-aligned figures.
-
-     No `uppercase`/wide tracking: Lao has no capital letters, and letter
-     spacing pulls its stacked vowel and tone marks away from their base
-     consonant. */
-  .table :where(th) {
-    @apply whitespace-nowrap px-3 py-2.5 text-left text-[11.5px] font-medium;
-    background: var(--recessed);
-    border-bottom: 1px solid var(--line);
-    color: var(--gold);
-    letter-spacing: 0.02em;
+  .table :where(th),
+  .data-table :where(th) {
+    @apply whitespace-nowrap px-3.5 py-2.5 text-left text-xs font-semibold;
+    background: hsl(var(--secondary));
+    border-bottom: 1px solid hsl(var(--border));
+    color: hsl(var(--muted-foreground));
   }
 
-  .table :where(td) {
-    @apply whitespace-nowrap px-3 py-2.5;
+  .table :where(td),
+  .data-table :where(td) {
+    @apply whitespace-nowrap px-3.5 py-3;
     border-bottom: 1px solid var(--row-line);
+    color: hsl(var(--foreground));
   }
 
-  /* `num` means tabular figures, nothing more. It is also used on phone
-     numbers and ids, which read better left-aligned. Alignment stays a
-     separate decision, made per column with `text-right`. */
-
-  .table tbody tr:hover {
+  .table tbody tr:hover,
+  .data-table tbody tr:hover {
     background: var(--row-hover);
   }
 
   .sell-price {
-    color: var(--gold-mid);
+    color: var(--gold-text);
     font-weight: 600;
   }
 
   /* ---------------------------------------------------------------- *
-   * Badges & status
+   * Badges, Pills & Status
    * ---------------------------------------------------------------- */
 
-  .badge {
+  .badge,
+  .pill {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium;
-    border: 1px solid var(--line);
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--secondary));
+    color: hsl(var(--foreground));
   }
 
   .status-success,
@@ -1053,22 +1045,20 @@
     background: var(--danger-dot);
   }
 
-  /* Block-level inline message (errors, notes) built on a status colour. */
   .notice {
-    @apply flex items-start gap-2 px-3 py-2.5 text-sm font-normal;
-    border-radius: 12px;
+    @apply flex items-start gap-2 px-3.5 py-2.5 text-sm font-normal;
+    border-radius: var(--radius);
     white-space: normal;
   }
   .notice::before {
     margin-top: 0.55em;
   }
 
-  /* APPROVED / ready-for-your-turn: gold, between warning and success. */
   .status-approved {
     @apply badge;
-    background: var(--gold-tint);
+    background: hsl(var(--accent));
     border-color: var(--gold);
-    color: var(--gold);
+    color: hsl(var(--accent-foreground));
   }
   .status-approved::before {
     content: '';
@@ -1079,27 +1069,14 @@
     background: var(--gold);
   }
 
-  /* Decorative corner glow for stat cards (parent: relative overflow-hidden). */
+  /* Disabled in minimalist design — kept as no-op class for compatibility */
   .stat-glow {
-    position: absolute;
-    top: -40px;
-    right: -40px;
-    width: 120px;
-    height: 120px;
-    border-radius: 9999px;
-    background: var(--stat-glow);
-    filter: blur(18px);
-    pointer-events: none;
+    display: none;
   }
 
   .text-gold-gradient {
-    background-image: var(--gold-text-gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
+    color: var(--gold-text);
   }
-
 
   /* ---------------------------------------------------------------- *
    * Dialog
@@ -1107,9 +1084,7 @@
 
   .dialog-scrim {
     @apply fixed inset-0 z-50 flex items-center justify-center p-4;
-    background: rgba(10, 2, 2, 0.55); /* style-guard-ignore */
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
+    background: var(--scrim);
   }
   .dialog-panel {
     @apply flex w-full flex-col;
@@ -1120,14 +1095,14 @@
   }
   .dialog-head {
     @apply flex items-start justify-between gap-3 px-5 pb-3 pt-4;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid hsl(var(--border));
   }
   .dialog-body {
     @apply min-h-0 flex-1 overflow-y-auto px-5 py-4;
   }
   .dialog-foot {
     @apply flex flex-wrap justify-end gap-2 px-5 py-3;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid hsl(var(--border));
   }
 
   /* ---------------------------------------------------------------- *
@@ -1135,18 +1110,19 @@
    * ---------------------------------------------------------------- */
 
   .toast-viewport {
-    /* Bottom-right, above everything, and never wider than a phone. */
     @apply fixed bottom-0 right-0 z-[60] m-0 flex w-full max-w-sm list-none
            flex-col gap-2 p-4 outline-none;
   }
 
   .toast {
-    @apply glass glass-lg flex items-start gap-2.5 p-3.5;
-    background-color: var(--surface-solid);
-    background-image: var(--surface);
+    @apply flex items-start gap-2.5 p-3.5;
+    background: hsl(var(--card));
+    color: hsl(var(--card-foreground));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    box-shadow: 0 8px 24px -8px rgba(38, 30, 25, 0.16);
   }
 
-  /* Toasts appear and leave instantly; the swipe keeps the finger's x offset. */
   .toast[data-swipe='move'] {
     transform: translateX(var(--radix-toast-swipe-move-x));
   }
@@ -1164,26 +1140,25 @@
 
   .pager {
     @apply flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
+    border-top: 1px solid hsl(var(--border));
+    color: hsl(var(--muted-foreground));
   }
 
   .pager-btn {
-    @apply inline-flex min-w-[42px] items-center justify-center px-2 text-sm;
-    min-height: 42px;
-    border-radius: 12px;
-    background: var(--recessed);
-    border: 1px solid var(--line);
-    color: var(--fg);
-    transition:
-      border-color 0.15s ease,
-      background-color 0.15s ease;
+    @apply inline-flex min-w-[38px] items-center justify-center px-2.5 text-sm;
+    min-height: 38px;
+    border-radius: calc(var(--radius) - 2px);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    color: hsl(var(--foreground));
+    transition: border-color 0.15s ease, background-color 0.15s ease;
   }
   .pager-btn:hover:not(:disabled) {
+    background: hsl(var(--secondary));
     border-color: var(--border-hover);
   }
   .pager-btn:focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
   .pager-btn:disabled {
@@ -1193,25 +1168,30 @@
 
   .pager-btn-active,
   .pager-btn-active:hover:not(:disabled) {
-    background: var(--gold-fill);
-    border-color: transparent;
-    color: var(--on-gold);
+    background: hsl(var(--primary));
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
     font-weight: 600;
   }
 }
 
-/* Theme toggle: both icons are in the DOM; <html data-theme> picks one (no first-paint flash). */
-.theme-icon-light {
+/* Theme toggle: default light shows moon (`.theme-icon-light`), dark shows sun (`.theme-icon-dark`). */
+.theme-icon-dark {
   display: none;
 }
-:root[data-theme='light'] .theme-icon-light {
+.theme-icon-light {
   display: inline;
 }
-:root[data-theme='light'] .theme-icon-dark {
+:root[data-theme='dark'] .theme-icon-dark,
+:root.dark .theme-icon-dark {
+  display: inline;
+}
+:root[data-theme='dark'] .theme-icon-light,
+:root.dark .theme-icon-light {
   display: none;
 }
 
-/* Gold focus ring on anything focusable that has no component class. */
+/* Burnished gold focus ring on focusable controls */
 a:focus-visible,
 button:focus-visible,
 [role='button']:focus-visible,
@@ -1220,11 +1200,11 @@ summary:focus-visible,
 input[type='checkbox']:focus-visible,
 input[type='radio']:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
-/* Skip link: sr-only until focused, then a gold button at top-left. */
+/* Skip link: sr-only until focused */
 .skip-link {
   position: absolute;
   width: 1px;
@@ -1249,15 +1229,15 @@ input[type='radio']:focus-visible,
   clip: auto;
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 16px;
-  border-radius: 12px;
-  background: var(--gold-fill);
-  color: var(--on-gold);
+  border-radius: calc(var(--radius) - 2px);
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  outline: 2px solid var(--gold);
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 @media print {
@@ -1267,66 +1247,59 @@ input[type='radio']:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card:hover,
-  .btn-primary:hover,
-  .btn-gold:hover,
-  .btn-success:hover,
-  .btn-expense:hover {
-    transform: none !important;
-  }
   * {
     transition-duration: 0.01ms !important;
   }
 }
 
-/* Print: plain paper so ink and legibility win (TOR 4.2, print tables). */
+/* Print: clean plain paper */
 @media print {
   html,
   body {
-    background: #fdfaf4 !important;
-    color: #2e1208 !important;
+    background: #FFFDF9 !important; /* style-guard-ignore */
+    color: #261E19 !important;
   }
-  body::before {
-    display: none !important;
-  }
-  /* Light text tokens on paper, whatever theme is on screen. */
   :root,
   :root[data-theme='dark'],
+  :root.dark,
   [data-surface='dark'] {
-    --fg: #3b1a0c;
-    --fg-strong: #2e1208;
-    --muted: rgba(59, 26, 12, 0.72);
-    --gold: #8a5a12;
-    --gold-mid: #7a4a0e;
-    --gold-light: #7a4a0e;
     color-scheme: light;
-    --gold-icon: #a87424;
-    --border: rgba(168, 118, 36, 0.26);
-    --border-hover: rgba(168, 118, 36, 0.5);
-    --line: rgba(168, 118, 36, 0.26);
-    --row-line: rgba(168, 118, 36, 0.14);
+    --background: 40 60% 99%;
+    --foreground: 22 22% 13%;
+    --card: 40 60% 99%;
+    --card-foreground: 22 22% 13%;
+    --secondary: 37 32% 94%;
+    --muted-foreground: 26 12% 38%;
+    --border: 35 20% 82%;
+    --fg: #261E19;
+    --fg-strong: #1A1410;
+    --gold: #8C6414;
+    --gold-mid: #8C6414;
+    --gold-light: #8C6414;
+    --gold-text: #8C6414;
+    --gold-icon: #8C6414;
+    --line: #DED4C5;
+    --row-line: #E8E0D4;
     --recessed: transparent;
-    --success: #1f7a45;
-    --success-bg: rgba(31, 122, 69, 0.1);
-    --success-border: rgba(31, 122, 69, 0.3);
-    --warning: #8a5300;
-    --warning-bg: rgba(196, 128, 20, 0.12);
-    --warning-border: rgba(196, 128, 20, 0.35);
-    --danger: #a3231a;
-    --danger-bg: rgba(163, 35, 26, 0.08);
-    --danger-border: rgba(163, 35, 26, 0.3);
+    --success: #166534;
+    --success-bg: #ECFDF3;
+    --success-border: #B7E4C7;
+    --warning: #85520A;
+    --warning-bg: #FEF7E6;
+    --warning-border: #F2D399;
+    --danger: #9B1C1C;
+    --danger-bg: #FEF2F2;
+    --danger-border: #F5C2C2;
   }
   .text-gold-gradient {
     background: none !important;
     -webkit-text-fill-color: currentColor !important;
-    color: #2e1208 !important;
+    color: #261E19 !important;
   }
   .chrome,
   .no-print {
     display: none !important;
   }
-  /* The screen shell is a 2-column grid sized for the (hidden) sidebar; on a
-     wide sheet <main> would land in the 272px column. Stack it as plain flow. */
   .shell-grid {
     display: block !important;
     padding: 0 !important;
@@ -1339,35 +1312,36 @@ input[type='radio']:focus-visible,
     width: 100% !important;
     max-width: none !important;
   }
-  /* Wide ledgers must not be clipped by the scroll wrapper or run off the sheet. */
   .table-wrap {
     overflow: visible !important;
   }
-  .table {
+  .table,
+  .data-table {
     width: 100% !important;
     min-width: 0 !important;
     table-layout: auto;
     font-size: 11px;
   }
   .table :where(th),
-  .table :where(td) {
+  .table :where(td),
+  .data-table :where(th),
+  .data-table :where(td) {
     white-space: normal !important;
     padding: 6px 6px;
   }
-  .table tr {
+  .table tr,
+  .data-table tr {
     break-inside: avoid;
   }
   .glass,
+  .glass-card,
   .card,
   .recessed {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
     box-shadow: none !important;
     background: transparent !important;
-    color: #2e1208 !important;
+    color: #261E19 !important;
   }
 
-  /* ເມື່ອຕົວຢ່າງໃບພິມເປີດຢູ່ ເຈ້ຍເປັນເນື້ອຫາດຽວຂອງໜ້າ. */
   .printing-sheet body > *:not(.sheet-overlay) {
     display: none !important;
   }
@@ -1375,8 +1349,6 @@ input[type='radio']:focus-visible,
     position: static !important;
     display: block !important;
     background: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
   }
   .printing-sheet .sheet-scroll {
     padding: 0 !important;
@@ -1385,6 +1357,7 @@ input[type='radio']:focus-visible,
   .printing-sheet .sheet {
     width: 100% !important;
     padding: 0 !important;
+    border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     background: none !important;

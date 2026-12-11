@@ -12,6 +12,17 @@ import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { DateRangeFilter, useHistoryRange } from '@/components/date-range';
 import { Dialog } from '@/components/dialog';
 import { PrintSheet } from '@/components/print-sheet';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Balance {
   currency: 'LAK' | 'THB' | 'USD';
@@ -307,7 +318,7 @@ export default function FcCashPage() {
       </div>
 
       {/* ── Cash History Card ── */}
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header">
           <div className="flex items-center gap-3">
             <h2 className="card-title">ປະຫວັດ Cash</h2>
@@ -316,26 +327,28 @@ export default function FcCashPage() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-secondary text-xs h-9 py-0 px-3 cursor-pointer"
+              variant="secondary"
+              size="sm"
               onClick={exportCsv}
               disabled={filteredRows.length === 0}
               title="ສົ່ງອອກຂໍ້ມູນຕາຕະລາງເປັນ CSV (UTF-8 Excel)"
             >
-              <DownloadIcon className="h-3.5 w-3.5 text-gold" />
+              <DownloadIcon className="h-3.5 w-3.5 text-[var(--gold-text)]" />
               <span>ສົ່ງອອກ CSV</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-secondary text-xs h-9 py-0 px-3 cursor-pointer"
+              variant="secondary"
+              size="sm"
               onClick={() => setIsPrintOpen(true)}
               disabled={filteredRows.length === 0}
               title="ພິມໃບລາຍງານການເຄື່ອນໄຫວເງິນສົດ"
             >
-              <PrinterIcon className="h-3.5 w-3.5 text-gold" />
+              <PrinterIcon className="h-3.5 w-3.5 text-[var(--gold-text)]" />
               <span>ພິມລາຍງານ</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -343,7 +356,7 @@ export default function FcCashPage() {
         <DateRangeFilter history={history} />
 
         {/* ── Interactive Filter & Search Bar ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[var(--line)] bg-[var(--surface-solid)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-3">
           {/* Direction Filter Segment */}
           <div className="seg" role="tablist" aria-label="ກັ່ນຕອງທິດທາງເງິນສົດ">
             <button
@@ -451,14 +464,14 @@ export default function FcCashPage() {
         </div>
 
         {/* ── Period Summary Strip ── */}
-        <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-4 px-5 py-2.5 bg-[var(--recessed)] border-b border-[var(--line)] text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-secondary/50 px-5 py-2.5 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-muted">ລາຍການທີ່ສະແດງ:</span>
-            <span className="num font-semibold text-fg-strong">
+            <span className="text-muted-foreground">ລາຍການທີ່ສະແດງ:</span>
+            <span className="num font-semibold text-foreground">
               {filteredRows.length.toLocaleString('en-US')}
             </span>
             {isFilterActive && (
-              <span className="text-muted text-[11px]">
+              <span className="text-[11px] text-muted-foreground">
                 (ຈາກທັງໝົດ {rows.length.toLocaleString('en-US')})
               </span>
             )}
@@ -466,7 +479,7 @@ export default function FcCashPage() {
 
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-1.5">
-              <span className="text-muted">ຮັບເຂົ້າລວມ:</span>
+              <span className="text-muted-foreground">ຮັບເຂົ້າລວມ:</span>
               {summary.inflows.length > 0 ? (
                 <span className="flex flex-wrap items-center gap-2">
                   {summary.inflows.map((inf) => (
@@ -477,14 +490,14 @@ export default function FcCashPage() {
                   ))}
                 </span>
               ) : (
-                <span className="num text-muted">0</span>
+                <span className="num text-muted-foreground">0</span>
               )}
             </div>
 
-            <span className="text-muted opacity-40">·</span>
+            <span className="text-muted-foreground opacity-40">·</span>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-muted">ຈ່າຍອອກລວມ:</span>
+              <span className="text-muted-foreground">ຈ່າຍອອກລວມ:</span>
               {summary.outflows.length > 0 ? (
                 <span className="flex flex-wrap items-center gap-2">
                   {summary.outflows.map((out) => (
@@ -495,28 +508,28 @@ export default function FcCashPage() {
                   ))}
                 </span>
               ) : (
-                <span className="num text-muted">0</span>
+                <span className="num text-muted-foreground">0</span>
               )}
             </div>
           </div>
         </div>
 
         {/* ── Main Data Table ── */}
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Cash">
-          <table className="table">
-            <thead>
-              <tr>
-                <th className="w-[140px]">ວັນທີ & ເວລາ</th>
-                <th className="w-[130px]">ປະເພດ</th>
-                <th className="w-[150px]">ທີ່ມາ / ອ້າງອີງ</th>
-                <th className="w-[90px]">ສະກຸນເງິນ</th>
-                <th className="text-right w-[160px]">ຈຳນວນເງິນ</th>
-                <th>ໝາຍເຫດ</th>
-                <th className="w-[120px]">ຜູ້ບັນທຶກ</th>
-                <th className="text-right w-[70px]">ລາຍລະອຽດ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Cash">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-[140px]">ວັນທີ & ເວລາ</TableHead>
+                <TableHead className="w-[130px]">ປະເພດ</TableHead>
+                <TableHead className="w-[150px]">ທີ່ມາ / ອ້າງອີງ</TableHead>
+                <TableHead className="w-[90px]">ສະກຸນເງິນ</TableHead>
+                <TableHead className="w-[160px] text-right">ຈຳນວນເງິນ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead className="w-[120px]">ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="w-[70px] text-right">ລາຍລະອຽດ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={8}
                 isLoading={history.isLoading}
@@ -529,24 +542,26 @@ export default function FcCashPage() {
 
               {/* Zero search results state */}
               {rows.length > 0 && filteredRows.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="py-12 text-center text-muted">
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={8} className="py-12 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <SearchIcon className="h-8 w-8 text-muted opacity-40" />
-                      <span className="text-sm font-medium text-fg">ບໍ່ພົບຂໍ້ມູນທີ່ກົງກັບເງື່ອນໄຂ</span>
-                      <span className="text-xs text-muted">
+                      <SearchIcon className="h-8 w-8 text-muted-foreground opacity-40" />
+                      <span className="text-sm font-medium text-foreground">ບໍ່ພົບຂໍ້ມູນທີ່ກົງກັບເງື່ອນໄຂ</span>
+                      <span className="text-xs text-muted-foreground">
                         ລອງປ່ຽນຄຳຄົ້ນຫາ ຫຼື ປັບປ່ຽນຕົວກັ່ນຕອງ
                       </span>
-                      <button
+                      <Button
                         type="button"
-                        className="btn-secondary text-xs h-8 mt-2 cursor-pointer"
+                        variant="secondary"
+                        size="sm"
+                        className="mt-2"
                         onClick={handleResetFilters}
                       >
                         ລ້າງຕົວກັ່ນຕອງ
-                      </button>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
 
               {pager.pageItems.map((row) => {
@@ -559,66 +574,68 @@ export default function FcCashPage() {
                 const refLabel = REF_CONFIG[row.refType ?? '']?.label ?? row.refType ?? '—';
 
                 return (
-                  <tr
+                  <TableRow
                     key={row.id}
-                    className="cursor-pointer transition-colors duration-150"
+                    className="cursor-pointer"
                     onClick={() => setSelectedRow(row)}
                   >
-                    <td>
-                      <div className="font-medium text-fg-strong">
+                    <TableCell>
+                      <div className="num font-medium text-foreground">
                         {formatDate(row.createdAt)}
                       </div>
-                      <div className="text-xs text-muted flex items-center gap-1 mt-0.5">
+                      <div className="num mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                         <ClockIcon className="h-3 w-3 opacity-60" />
                         <span>{formatTimeOnly(row.createdAt)}</span>
                       </div>
-                    </td>
+                    </TableCell>
 
-                    <td>
-                      <span className={typeInfo.badgeClass}>
+                    <TableCell>
+                      <Badge variant={isInflow ? 'success' : 'destructive'}>
                         {isInflow ? '+' : '−'} {typeInfo.label}
-                      </span>
-                    </td>
+                      </Badge>
+                    </TableCell>
 
-                    <td>
-                      <span className="badge text-xs font-normal">
+                    <TableCell>
+                      <Badge variant="secondary" className="font-normal">
                         {refLabel}
-                      </span>
+                      </Badge>
                       {row.refId && (
                         <span
-                          className="block font-mono text-[10px] text-muted mt-0.5 max-w-[130px] truncate"
+                          className="mt-0.5 block max-w-[130px] truncate font-mono text-[10px] text-muted-foreground"
                           title={row.refId}
                         >
                           #{row.refId.slice(-6)}
                         </span>
                       )}
-                    </td>
+                    </TableCell>
 
-                    <td>
-                      <span className="badge font-mono text-[11px] font-semibold">
+                    <TableCell>
+                      <Badge variant="gold" className="font-mono text-[11px] font-semibold">
                         {row.currency}
-                      </span>
-                    </td>
+                      </Badge>
+                    </TableCell>
 
-                    <td
+                    <TableCell
                       className={`num text-right font-semibold ${
                         isInflow ? 'text-success' : 'text-danger'
                       }`}
                     >
                       {isInflow ? '(+) ' : '(−) '}
                       {formatByCurrency(row.amount, row.currency)}
-                    </td>
+                    </TableCell>
 
-                    <td className="text-muted max-w-xs truncate" title={row.note ?? ''}>
+                    <TableCell className="max-w-xs truncate text-muted-foreground" title={row.note ?? ''}>
                       {row.note ?? '—'}
-                    </td>
+                    </TableCell>
 
-                    <td className="text-muted text-xs">{row.createdBy}</td>
+                    <TableCell className="text-xs text-muted-foreground">{row.createdBy}</TableCell>
 
-                    <td className="text-right">
-                      <button
+                    <TableCell className="text-right">
+                      <Button
                         type="button"
-                        className="btn-ghost text-xs px-2 py-1 h-8 cursor-pointer"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
                         title="ເບິ່ງລາຍລະອຽດ"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -626,18 +643,18 @@ export default function FcCashPage() {
                         }}
                       >
                         <EyeIcon className="h-4 w-4" />
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         {/* ── Pagination ── */}
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       {/* ── Transaction Details Dialog ── */}
       <Dialog
@@ -646,21 +663,21 @@ export default function FcCashPage() {
         title="ລາຍລະອຽດທຸລະກຳເງິນສົດ"
         size="md"
         footer={
-          <button
+          <Button
             type="button"
-            className="btn-secondary cursor-pointer"
+            variant="secondary"
             onClick={() => setSelectedRow(null)}
           >
             ປິດ
-          </button>
+          </Button>
         }
       >
         {selectedRow && (
           <div className="space-y-4">
             {/* Top Summary Banner */}
-            <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--recessed)] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/50 p-4">
               <div>
-                <span className="text-xs text-muted block mb-1">ຍອດເງິນເຄື່ອນໄຫວ</span>
+                <span className="mb-1 block text-xs text-muted-foreground">ຍອດເງິນເຄື່ອນໄຫວ</span>
                 <div
                   className={`num text-2xl font-bold ${
                     isRowInflow(selectedRow) ? 'text-success' : 'text-danger'
@@ -671,42 +688,35 @@ export default function FcCashPage() {
                   <span className="text-sm font-semibold">{selectedRow.currency}</span>
                 </div>
               </div>
-              <div>
-                <span
-                  className={
-                    TYPE_CONFIG[selectedRow.type]?.badgeClass ??
-                    (isRowInflow(selectedRow) ? 'status-success' : 'status-danger')
-                  }
-                >
-                  {TYPE_CONFIG[selectedRow.type]?.label ?? selectedRow.type}
-                </span>
-              </div>
+              <Badge variant={isRowInflow(selectedRow) ? 'success' : 'destructive'}>
+                {TYPE_CONFIG[selectedRow.type]?.label ?? selectedRow.type}
+              </Badge>
             </div>
 
             {/* Field Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div className="p-3 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)]">
-                <span className="text-xs text-muted block mb-1">ວັນທີ & ເວລາ</span>
-                <span className="font-medium text-fg-strong">
+            <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div className="rounded-lg border border-border bg-card p-3">
+                <span className="mb-1 block text-xs text-muted-foreground">ວັນທີ & ເວລາ</span>
+                <span className="num font-medium text-foreground">
                   {formatDateTime(selectedRow.createdAt)}
                 </span>
               </div>
 
-              <div className="p-3 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)]">
-                <span className="text-xs text-muted block mb-1">ຜູ້ລົງບັນທຶກ</span>
-                <span className="font-medium text-fg-strong">
+              <div className="rounded-lg border border-border bg-card p-3">
+                <span className="mb-1 block text-xs text-muted-foreground">ຜູ້ລົງບັນທຶກ</span>
+                <span className="font-medium text-foreground">
                   {selectedRow.createdBy || '—'}
                 </span>
               </div>
 
-              <div className="p-3 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)]">
-                <span className="text-xs text-muted block mb-1">ທີ່ມາ / ອ້າງອີງ</span>
-                <span className="font-medium text-fg-strong">
+              <div className="rounded-lg border border-border bg-card p-3">
+                <span className="mb-1 block text-xs text-muted-foreground">ທີ່ມາ / ອ້າງອີງ</span>
+                <span className="font-medium text-foreground">
                   {REF_CONFIG[selectedRow.refType ?? '']?.label ?? selectedRow.refType ?? '—'}
                 </span>
                 {selectedRow.refId && (
                   <span
-                    className="block font-mono text-xs text-muted mt-1 break-all"
+                    className="mt-1 block break-all font-mono text-xs text-muted-foreground"
                     title={selectedRow.refId}
                   >
                     Ref ID: {selectedRow.refId}
@@ -714,9 +724,9 @@ export default function FcCashPage() {
                 )}
               </div>
 
-              <div className="p-3 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)]">
-                <span className="text-xs text-muted block mb-1">ລະຫັດທຸລະກຳ (ID)</span>
-                <span className="font-mono text-xs text-fg-strong break-all select-all">
+              <div className="rounded-lg border border-border bg-card p-3">
+                <span className="mb-1 block text-xs text-muted-foreground">ລະຫັດທຸລະກຳ (ID)</span>
+                <span className="select-all break-all font-mono text-xs text-foreground">
                   {selectedRow.id}
                 </span>
               </div>
@@ -725,8 +735,8 @@ export default function FcCashPage() {
             {/* Note Box */}
             <div>
               <span className="label">ໝາຍເຫດ</span>
-              <div className="p-3 rounded-lg border border-[var(--line)] bg-[var(--surface-solid)] text-sm whitespace-pre-wrap min-h-[50px]">
-                {selectedRow.note || <span className="text-muted italic">ບໍ່ມີໝາຍເຫດ</span>}
+              <div className="min-h-[50px] whitespace-pre-wrap rounded-lg border border-border bg-card p-3 text-sm">
+                {selectedRow.note || <span className="italic text-muted-foreground">ບໍ່ມີໝາຍເຫດ</span>}
               </div>
             </div>
           </div>

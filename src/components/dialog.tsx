@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const FOCUSABLE =
   'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"]):not([disabled])';
@@ -9,9 +11,8 @@ const FOCUSABLE =
 const isVisible = (el: HTMLElement) => el.offsetParent !== null || el.getClientRects().length > 0;
 
 /**
- * Modal dialog, hand-rolled (Radix Dialog is not a dependency).
- * Portal to body, Esc closes (scrim click only with `dismissOnScrim`), focus moved in and trapped,
- * focus restored to the opener on close, body scroll locked while open.
+ * Modal dialog with portal, Escape close (scrim click only when `dismissOnScrim`),
+ * focus trap, focus restoration, and body scroll lock.
  */
 export function Dialog({
   open,
@@ -41,8 +42,6 @@ export function Dialog({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  // Capture the opener during the render that flips `open` to true, i.e. before
-  // the commit where children with `autoFocus` steal focus.
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
   if (open && !wasOpenRef.current && typeof document !== 'undefined') {
@@ -55,10 +54,9 @@ export function Dialog({
     const opener = openerRef.current;
     const panel = panelRef.current;
 
-    // Focus the first control in the body (not the close button) when there is one.
-    const inBody = Array.from(panel?.querySelectorAll<HTMLElement>(`[data-dialog-body] :is(${FOCUSABLE})`) ?? []).filter(
-      isVisible,
-    );
+    const inBody = Array.from(
+      panel?.querySelectorAll<HTMLElement>(`[data-dialog-body] :is(${FOCUSABLE})`) ?? [],
+    ).filter(isVisible);
     const alreadyInside = panel?.contains(document.activeElement) && document.activeElement !== panel;
     const first =
       inBody[0] ?? Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).find(isVisible);
@@ -118,37 +116,45 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`dialog-panel menu-panel ${
+        className={cn(
+          'dialog-panel overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xl',
           size === '2xl'
             ? 'max-w-[1140px]'
             : size === 'xl'
             ? 'max-w-[960px]'
             : size === 'lg'
             ? 'max-w-[760px]'
-            : 'max-w-[560px]'
-        }`}
+            : 'max-w-[560px]',
+        )}
       >
-        <div className="dialog-head">
-          <div>
-            <h2 id={titleId} className="text-gold-gradient font-serif text-[22px] font-bold leading-[1.35]">
+        <div className="dialog-head items-center bg-card">
+          <div className="min-w-0">
+            <h2 id={titleId} className="font-serif text-xl font-bold leading-snug text-foreground">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
           </div>
-          <button type="button" className="chrome-btn shrink-0" aria-label="ປິດ" onClick={onClose}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+          <button
+            type="button"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="ປິດ"
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div
           data-dialog-body
           tabIndex={flushBody ? undefined : 0}
-          className={flushBody ? 'flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden' : 'dialog-body'}
+          className={
+            flushBody
+              ? 'flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden'
+              : 'dialog-body'
+          }
         >
           {children}
         </div>
-        {footer && <div className="dialog-foot">{footer}</div>}
+        {footer && <div className="dialog-foot bg-secondary/40">{footer}</div>}
       </div>
     </div>,
     document.body,

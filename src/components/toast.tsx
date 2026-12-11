@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import * as ToastPrimitive from '@radix-ui/react-toast';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export type ToastTone = 'success' | 'error' | 'info';
 
@@ -22,40 +24,30 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-/**
- * ການແຈ້ງເຕືອນແບບ toast.
- *
- * Replaces the per-page success/error banners: those pushed the table down as
- * they appeared, and an Admin who scrolled away never saw them. Toasts sit
- * above the canvas, stack, and clear themselves.
- *
- * Errors linger at 8s against 4s for a success — a staff member needs time to
- * read why a save was refused, but not to be told it worked.
- */
 const DURATION: Record<ToastTone, number> = {
   success: 4_000,
   info: 5_000,
   error: 8_000,
 };
 
-const TONE_STYLE: Record<ToastTone, { ring: string; icon: string; label: string; path: string }> = {
+const TONE_STYLE: Record<
+  ToastTone,
+  { ring: string; icon: string; Icon: typeof CheckCircle2 }
+> = {
   success: {
     ring: 'border-[var(--success-border)]',
-    icon: 'text-success',
-    label: 'ສຳເລັດ',
-    path: 'M5 10.5l3.2 3.2L15 6.8',
+    icon: 'text-[var(--success-dot)]',
+    Icon: CheckCircle2,
   },
   error: {
     ring: 'border-[var(--danger-border)]',
-    icon: 'text-danger',
-    label: 'ຜິດພາດ',
-    path: 'M10 6v5M10 14h.01',
+    icon: 'text-[var(--danger-dot)]',
+    Icon: AlertCircle,
   },
   info: {
-    ring: 'border-[var(--border)]',
-    icon: 'text-gold',
-    label: 'ແຈ້ງເຕືອນ',
-    path: 'M10 9v5M10 6h.01',
+    ring: 'border-border',
+    icon: 'text-[var(--gold)]',
+    Icon: Info,
   },
 };
 
@@ -66,7 +58,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = useCallback((tone: ToastTone, title: string, body?: string) => {
     const id = nextId.current++;
     setItems((prev) => {
-      // Cap the stack: a loop that fails repeatedly should not bury the screen.
       const next = [...prev, { id, tone, title, body }];
       return next.length > 4 ? next.slice(next.length - 4) : next;
     });
@@ -91,7 +82,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {children}
 
         {items.map((t) => {
-          const tone = TONE_STYLE[t.tone];
+          const { ring, icon, Icon } = TONE_STYLE[t.tone];
           return (
             <ToastPrimitive.Root
               key={t.id}
@@ -99,38 +90,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               onOpenChange={(open) => {
                 if (!open) dismiss(t.id);
               }}
-              className={`toast ${tone.ring}`}
+              className={cn('toast', ring)}
             >
-              <svg
-                viewBox="0 0 20 20"
-                className={`mt-0.5 h-[18px] w-[18px] shrink-0 ${tone.icon}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="10" cy="10" r="7.5" />
-                <path d={tone.path} />
-              </svg>
+              <Icon className={cn('mt-0.5 h-[18px] w-[18px] shrink-0', icon)} aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <ToastPrimitive.Title className="text-sm font-semibold text-fg-strong">
+                <ToastPrimitive.Title className="text-sm font-semibold text-foreground">
                   {t.title}
                 </ToastPrimitive.Title>
                 {t.body && (
-                  <ToastPrimitive.Description className="mt-0.5 break-words text-xs text-fg">
+                  <ToastPrimitive.Description className="mt-0.5 break-words text-xs text-muted-foreground">
                     {t.body}
                   </ToastPrimitive.Description>
                 )}
               </div>
               <ToastPrimitive.Close
                 aria-label="ປິດ"
-                className="-my-2 -mr-2 flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[var(--row-hover)] hover:text-fg"
+                className="-my-1 -mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
-                <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
-                  <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                </svg>
+                <X className="h-4 w-4" aria-hidden="true" />
               </ToastPrimitive.Close>
             </ToastPrimitive.Root>
           );
@@ -142,11 +119,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * Toast api. Safe to call from anywhere under `ToastProvider`; outside one it
- * degrades to a no-op rather than throwing, so a component rendered in
- * isolation (a test, a story) still works.
- */
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext);
   return (

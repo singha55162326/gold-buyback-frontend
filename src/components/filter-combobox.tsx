@@ -42,9 +42,9 @@ const VIEWPORT_PADDING = 10;
 const MENU_OFFSET = 6;
 
 /**
- * Searchable themed filter combobox using the `.filter-date` shell and a portal
- * `.menu-panel` dropdown (mirrors `GoldItemCombobox` / `SkuCombobox`), supporting
- * keyboard navigation, match highlighting, and clearing back to "All" (`""`).
+ * Searchable themed filter combobox using clean minimalist input and popover
+ * styling, supporting keyboard navigation, match highlighting, and clearing
+ * back to "All" (`""`).
  */
 export function FilterCombobox({
   id,
@@ -286,7 +286,7 @@ export function FilterCombobox({
     return (
       <>
         {before}
-        <mark className="bg-transparent font-semibold text-gold underline decoration-gold/50 underline-offset-2">
+        <mark className="bg-transparent font-semibold text-primary underline decoration-primary/40 underline-offset-2">
           {match}
         </mark>
         {after}
@@ -341,9 +341,9 @@ export function FilterCombobox({
           if (!open) setOpen(true);
         }}
         onKeyDown={handleInputKeyDown}
-        className={`filter-date h-9 w-full text-xs ${leadingIcon ? 'pl-8 ' : ''}${
+        className={`h-9 w-full rounded-md border bg-card px-3 text-xs text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${leadingIcon ? 'pl-8 ' : ''}${
           showClear ? 'pr-14' : 'pr-8'
-        } ${open ? 'border-[var(--border-active)]' : ''} ${className}`}
+        } ${open ? 'border-ring ring-2 ring-ring/20' : 'border-input hover:border-[var(--border-hover)]'} ${className}`}
       />
 
       {showClear && (
@@ -360,7 +360,7 @@ export function FilterCombobox({
             openMenu(false);
             inputRef.current?.focus();
           }}
-          className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted transition-colors duration-150 hover:bg-[var(--row-hover)] hover:text-fg"
+          className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
         >
           <svg
             className="h-3.5 w-3.5"
@@ -389,7 +389,7 @@ export function FilterCombobox({
             inputRef.current?.focus();
           }
         }}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--gold-icon)] transition-transform duration-150 hover:bg-[var(--row-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         <svg
           className={`h-4 w-4 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
@@ -418,16 +418,16 @@ export function FilterCombobox({
                 ? { bottom: `${coords.bottom}px` }
                 : { top: `${coords.top}px` }),
             }}
-            className="menu-panel z-[70] overflow-hidden rounded-2xl shadow-2xl"
+            className="z-[70] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[11px] text-muted">
-              <span className="inline-flex items-center gap-1.5 font-medium text-gold">
-                <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/60 px-3 py-1.5 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--gold)]" aria-hidden="true" />
                 {isFiltering && trimmedQuery
                   ? `ພົບ ${navigableItems.length} ລາຍການ`
                   : `${headerLabel ?? ariaLabel} (${options.length})`}
               </span>
-              <span className="hidden sm:inline text-[10px] text-muted">↑↓ ເລືອກ · Enter</span>
+              <span className="hidden sm:inline text-[10px] text-muted-foreground">↑↓ ເລືອກ · Enter</span>
             </div>
 
             <div
@@ -436,10 +436,10 @@ export function FilterCombobox({
               role="listbox"
               aria-label={ariaLabel}
               style={{ maxHeight: `${coords.maxHeight}px` }}
-              className="nav-scroll overflow-y-auto p-1.5 space-y-0.5"
+              className="overflow-y-auto p-1.5 space-y-0.5"
             >
               {navigableItems.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-muted">{emptyText}</div>
+                <div className="px-3 py-4 text-center text-xs text-muted-foreground">{emptyText}</div>
               ) : (
                 navigableItems.map((opt, idx) => {
                   const isSelected = opt.value === value;
@@ -457,14 +457,14 @@ export function FilterCombobox({
                         e.preventDefault();
                         selectOption(opt);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors duration-150 ${
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors duration-150 ${
                         isSelected
-                          ? 'bg-gold-tint font-semibold text-gold'
+                          ? 'bg-accent font-semibold text-primary'
                           : isActive
-                            ? 'bg-[var(--row-hover)] text-fg'
+                            ? 'bg-secondary text-foreground'
                             : opt.muted
-                              ? 'text-muted hover:bg-[var(--row-hover)]'
-                              : 'text-fg hover:bg-[var(--row-hover)]'
+                              ? 'text-muted-foreground hover:bg-secondary'
+                              : 'text-foreground hover:bg-secondary'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
@@ -472,10 +472,10 @@ export function FilterCombobox({
                           aria-hidden="true"
                           className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
                             isSelected
-                              ? 'bg-gold'
+                              ? 'bg-primary'
                               : isActive
-                                ? 'bg-[var(--gold-icon)]'
-                                : 'bg-line'
+                                ? 'bg-[var(--gold)]'
+                                : 'bg-border'
                           }`}
                         />
                         <span className="truncate">{renderHighlightedLabel(opt.label)}</span>
@@ -483,18 +483,18 @@ export function FilterCombobox({
 
                       <span className="flex shrink-0 items-center gap-1.5">
                         {opt.meta && (
-                          <span className="font-mono text-[10px] text-muted">
+                          <span className="font-mono text-[10px] text-muted-foreground">
                             {renderHighlightedLabel(opt.meta)}
                           </span>
                         )}
                         {opt.badge && (
-                          <span className="rounded-md border border-line bg-recessed px-1.5 py-0.5 text-[10px] text-muted">
+                          <span className="rounded-md border border-border bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
                             {opt.badge}
                           </span>
                         )}
                         {isSelected && (
                           <svg
-                            className="h-3.5 w-3.5 shrink-0 text-gold"
+                            className="h-3.5 w-3.5 shrink-0 text-primary"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"

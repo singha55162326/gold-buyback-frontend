@@ -11,6 +11,20 @@ import { TableStateRow } from '@/components/query-state';
 import { Tooltip } from '@/components/tooltip';
 import type { Role } from '@/lib/nav';
 import { isPhoneOrBlank } from '@/lib/validate';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface User {
   id: string;
@@ -39,7 +53,7 @@ const ROLE_LABEL: Record<Role, string> = {
 const ROLES = Object.keys(ROLE_LABEL) as Role[];
 const ICON_BTN = '!min-h-[36px] !px-0 h-9 w-9 cursor-pointer';
 const SMALL_ICON_BTN =
-  'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-gold transition-colors duration-150 hover:bg-[var(--gold-tint)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--gold-text)] transition-colors duration-150 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50';
 
 function EyeIcon({ visible }: { visible: boolean }) {
   return (
@@ -252,45 +266,43 @@ export default function UsersPage() {
         title="User Setting"
         subtitle="ຈັດການຜູ້ໃຊ້ງານ ແລະ ສິດການເຂົ້າເຖິງຕາມ Role (TOR §2, §3.7)"
         actions={
-          <button type="button" className="btn-primary cursor-pointer" onClick={() => setShowAdd((v) => !v)}>
+          <Button type="button" variant="default" onClick={() => setShowAdd((v) => !v)}>
             {showAdd ? 'ປິດຟອມ' : 'ເພີ່ມຜູ້ໃຊ້'}
-          </button>
+          </Button>
         }
       />
 
       {error && (
-        <div id="users-error" role="alert" className="notice status-danger">
+        <Alert id="users-error" variant="destructive">
           {error}
-        </div>
+        </Alert>
       )}
 
       {showAdd && (
-        <div data-fade className="card p-5">
-          <h2 className="card-title mb-4">ເພີ່ມຜູ້ໃຊ້ໃໝ່</h2>
+        <Card data-fade className="rounded-xl p-5">
+          <h2 className="mb-4 text-sm font-semibold text-foreground">ເພີ່ມຜູ້ໃຊ້ໃໝ່</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <div>
-              <label className="label" htmlFor="username">ຊື່ຜູ້ໃຊ້</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="username">ຊື່ຜູ້ໃຊ້</Label>
+              <Input
                 id="username"
                 aria-describedby={error ? 'users-error' : undefined}
-                className="input"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="off"
               />
             </div>
-            <div>
-              <label className="label" htmlFor="fullName">ຊື່ ແລະ ນາມສະກຸນ</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="fullName">ຊື່ ແລະ ນາມສະກຸນ</Label>
+              <Input
                 id="fullName"
                 aria-describedby={error ? 'users-error' : undefined}
-                className="input"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
               />
             </div>
-            <div>
-              <label className="label" htmlFor="role">Role</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="role">Role</Label>
               <select
                 id="role"
                 aria-describedby={error ? 'users-error' : undefined}
@@ -305,14 +317,14 @@ export default function UsersPage() {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="label" htmlFor="newPassword">ລະຫັດຜ່ານ (8+ ໂຕ)</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="newPassword">ລະຫັດຜ່ານ (8+ ໂຕ)</Label>
               <div className="relative">
-                <input
+                <Input
                   id="newPassword"
                   aria-describedby={error ? 'users-error' : undefined}
                   type={showNewPassword ? 'text' : 'password'}
-                  className="input pr-11"
+                  className="pr-11"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   autoComplete="new-password"
@@ -322,28 +334,28 @@ export default function UsersPage() {
                   onClick={() => setShowNewPassword((v) => !v)}
                   aria-label={showNewPassword ? 'ເຊື່ອງລະຫັດຜ່ານ' : 'ສະແດງລະຫັດຜ່ານ'}
                   aria-pressed={showNewPassword}
-                  className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[10px] text-gold transition-colors hover:bg-[var(--recessed)]"
+                  className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
                   <EyeIcon visible={showNewPassword} />
                 </button>
               </div>
             </div>
-            <div>
-              <label className="label" htmlFor="phone">ເບີໂທ</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">ເບີໂທ</Label>
+              <Input
                 id="phone"
                 aria-describedby={error ? 'users-error' : undefined}
-                className="input num"
+                className="num tabular-nums"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
             </div>
-            <div>
-              <label className="label" htmlFor="whatsappNumber">ເບີ WhatsApp</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="whatsappNumber">ເບີ WhatsApp</Label>
+              <Input
                 id="whatsappNumber"
                 aria-describedby={error ? 'users-error' : undefined}
-                className="input num"
+                className="num tabular-nums"
                 placeholder="ຫວ່າງ = ໃຊ້ເບີໂທ"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
@@ -351,9 +363,9 @@ export default function UsersPage() {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-primary cursor-pointer"
+              variant="default"
               disabled={
                 !username ||
                 !fullName ||
@@ -365,26 +377,26 @@ export default function UsersPage() {
               onClick={() => create.mutate()}
             >
               {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-            </button>
-            <button type="button" className="btn-secondary cursor-pointer" onClick={() => setShowAdd(false)}>
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setShowAdd(false)}>
               ຍົກເລີກ
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
-      <div data-fade className="card">
-        <div className="card-header flex-wrap gap-3">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="card-title">ລາຍຊື່ຜູ້ໃຊ້ງານ</h2>
-            <span className="badge num text-xs text-muted">{users.length} ຄົນ</span>
-            <span className="status-success num text-xs">{activeCount} ໃຊ້ງານຢູ່</span>
+            <h2 className="text-sm font-semibold text-foreground">ລາຍຊື່ຜູ້ໃຊ້ງານ</h2>
+            <Badge variant="secondary" className="num tabular-nums text-xs font-normal">{users.length} ຄົນ</Badge>
+            <Badge variant="success" className="num tabular-nums text-xs">{activeCount} ໃຊ້ງານຢູ່</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <svg
                 viewBox="0 0 24 24"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.75"
@@ -395,9 +407,9 @@ export default function UsersPage() {
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
-              <input
+              <Input
                 type="search"
-                className="input !min-h-[38px] !py-1.5 w-52 pl-9 text-xs sm:w-60"
+                className="h-9 w-52 pl-9 text-xs sm:w-60"
                 placeholder="ຄົ້ນຫາຊື່, username, ເບີໂທ..."
                 aria-label="ຄົ້ນຫາຜູ້ໃຊ້ງານ"
                 value={search}
@@ -408,7 +420,7 @@ export default function UsersPage() {
               />
             </div>
             <select
-              className="input !min-h-[38px] !w-auto !py-1.5 text-xs"
+              className="input h-9 !w-auto py-0 text-xs"
               aria-label="ກັ່ນຕອງຕາມສິດຜູ້ໃຊ້"
               value={roleFilter}
               onChange={(e) => {
@@ -424,7 +436,7 @@ export default function UsersPage() {
               ))}
             </select>
             <select
-              className="input !min-h-[38px] !w-auto !py-1.5 text-xs"
+              className="input h-9 !w-auto py-0 text-xs"
               aria-label="ກັ່ນຕອງຕາມສະຖານະ"
               value={statusFilter}
               onChange={(e) => {
@@ -437,9 +449,11 @@ export default function UsersPage() {
               <option value="INACTIVE">ປິດການນຳໃຊ້</option>
             </select>
             {hasFilters && (
-              <button
+              <Button
                 type="button"
-                className="btn-ghost !min-h-[38px] !px-2.5 cursor-pointer text-xs"
+                variant="ghost"
+                size="sm"
+                className="h-9 text-xs text-primary"
                 onClick={() => {
                   setSearch('');
                   setRoleFilter('');
@@ -448,25 +462,25 @@ export default function UsersPage() {
                 }}
               >
                 ລ້າງຕົວກອງ
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍຊື່ຜູ້ໃຊ້ງານ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ຜູ້ໃຊ້ງານ</th>
-                <th>ສິດຜູ້ໃຊ້</th>
-                <th>ລະຫັດຜ່ານ</th>
-                <th>ຕິດຕໍ່ & WhatsApp</th>
-                <th>ສະຖານະ</th>
-                <th>ເຂົ້າລະບົບ / ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍຊື່ຜູ້ໃຊ້ງານ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ຜູ້ໃຊ້ງານ</TableHead>
+                <TableHead>ສິດຜູ້ໃຊ້</TableHead>
+                <TableHead>ລະຫັດຜ່ານ</TableHead>
+                <TableHead>ຕິດຕໍ່ & WhatsApp</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ເຂົ້າລະບົບ / ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={7}
                 isLoading={usersLoading}
@@ -486,42 +500,42 @@ export default function UsersPage() {
                 const isDeletingRow = deleting === user.id;
 
                 return (
-                  <tr key={user.id}>
+                  <TableRow key={user.id}>
                     {/* 1. User identity (Name + @username) */}
-                    <td>
+                    <TableCell>
                       {isEditingRow ? (
                         <div className="space-y-1">
-                          <input
-                            className="input !min-h-[36px] !py-1 w-48 text-sm"
+                          <Input
+                            className="h-8 w-48 text-sm"
                             value={editName}
                             aria-label={`ຊື່ ແລະ ນາມສະກຸນ — ${user.username}`}
                             onChange={(e) => setEditName(e.target.value)}
                             autoFocus
                           />
-                          <div className="font-mono text-xs text-muted">@{user.username}</div>
+                          <div className="font-mono text-xs text-muted-foreground">@{user.username}</div>
                         </div>
                       ) : (
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
-                            <span className={user.isActive ? 'font-medium text-fg' : 'font-medium text-muted'}>
+                            <span className={user.isActive ? 'font-medium text-foreground' : 'font-medium text-muted-foreground'}>
                               {user.fullName}
                             </span>
                             {isMe && (
-                              <span className="rounded-md border border-[var(--line)] bg-[var(--gold-tint)] px-1.5 py-0.5 text-[10.5px] font-medium text-gold">
+                              <Badge variant="gold" className="px-1.5 py-0 text-[10.5px]">
                                 ທ່ານ
-                              </span>
+                              </Badge>
                             )}
                           </div>
-                          <div className="font-mono text-xs text-muted">@{user.username}</div>
+                          <div className="font-mono text-xs text-muted-foreground">@{user.username}</div>
                         </div>
                       )}
-                    </td>
+                    </TableCell>
 
                     {/* 2. Role selector */}
-                    <td>
+                    <TableCell>
                       <select
                         aria-label={`ສິດຜູ້ໃຊ້ — ${user.username}`}
-                        className="input !min-h-[36px] !py-1 w-44 cursor-pointer text-xs"
+                        className="input h-9 w-44 cursor-pointer py-0 text-xs"
                         value={user.role}
                         onChange={(e) =>
                           update.mutate({ id: user.id, patch: { role: e.target.value as Role } })
@@ -533,16 +547,16 @@ export default function UsersPage() {
                           </option>
                         ))}
                       </select>
-                    </td>
+                    </TableCell>
 
                     {/* 3. Password visibility & copy */}
-                    <td>
+                    <TableCell>
                       {!user.hasStoredPassword ? (
-                        <span className="text-xs text-muted">ຍັງບໍ່ໄດ້ບັນທຶກ</span>
+                        <span className="text-xs text-muted-foreground">ຍັງບໍ່ໄດ້ບັນທຶກ</span>
                       ) : isRevealed ? (
                         revealedValue ? (
-                          <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--recessed)] px-2.5 py-1">
-                            <code className="font-mono text-xs font-medium text-fg">{revealedValue}</code>
+                          <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/60 px-2.5 py-1">
+                            <code className="font-mono text-xs font-medium text-foreground">{revealedValue}</code>
                             <Tooltip content="ສຳເນົາ">
                               <button
                                 type="button"
@@ -578,11 +592,11 @@ export default function UsersPage() {
                             </Tooltip>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted">ຍັງບໍ່ໄດ້ບັນທຶກ</span>
+                          <span className="text-xs text-muted-foreground">ຍັງບໍ່ໄດ້ບັນທຶກ</span>
                         )
                       ) : (
-                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--recessed)] px-2.5 py-1">
-                          <span className="font-mono text-xs tracking-wider text-muted" aria-hidden="true">
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/60 px-2.5 py-1">
+                          <span className="font-mono text-xs tracking-wider text-muted-foreground" aria-hidden="true">
                             ••••••••
                           </span>
                           <Tooltip content="ສະແດງລະຫັດຜ່ານ">
@@ -599,21 +613,21 @@ export default function UsersPage() {
                           </Tooltip>
                         </div>
                       )}
-                    </td>
+                    </TableCell>
 
                     {/* 4. Contact & WhatsApp */}
-                    <td>
+                    <TableCell>
                       {isEditingRow ? (
                         <div className="space-y-1.5">
-                          <input
-                            className="input num !min-h-[34px] !py-1 w-36 text-xs"
+                          <Input
+                            className="num tabular-nums h-8 w-36 text-xs"
                             value={editPhone}
                             placeholder="ເບີໂທ"
                             aria-label={`ເບີໂທ — ${user.username}`}
                             onChange={(e) => setEditPhone(e.target.value)}
                           />
-                          <input
-                            className="input num !min-h-[34px] !py-1 w-36 text-xs"
+                          <Input
+                            className="num tabular-nums h-8 w-36 text-xs"
                             value={editWhats}
                             placeholder="ເບີ WhatsApp"
                             aria-label={`ເບີ WhatsApp — ${user.username}`}
@@ -622,13 +636,13 @@ export default function UsersPage() {
                         </div>
                       ) : (
                         <div className="flex flex-col">
-                          <div className="num text-xs text-fg">
-                            <span className="text-muted">ໂທ: </span>
+                          <div className="num tabular-nums text-xs text-foreground">
+                            <span className="text-muted-foreground">ໂທ: </span>
                             {user.phone ?? '—'}
                           </div>
                           {/* TOR §10 — opt-in. Off by default: staff are never
                               messaged without being added deliberately. */}
-                          <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 text-xs">
+                          <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs">
                             <input
                               type="checkbox"
                               className="h-4 w-4 cursor-pointer accent-[var(--gold)]"
@@ -640,33 +654,33 @@ export default function UsersPage() {
                                 })
                               }
                             />
-                            <span className={user.notifyWhatsApp ? 'num text-success' : 'num text-muted'}>
+                            <span className={user.notifyWhatsApp ? 'num tabular-nums text-[var(--success)]' : 'num tabular-nums text-muted-foreground'}>
                               WA: {user.whatsappNumber ?? user.phone ?? 'ບໍ່ມີເບີ'}
                             </span>
                           </label>
                         </div>
                       )}
-                    </td>
+                    </TableCell>
 
                     {/* 5. Status */}
-                    <td>
-                      <span className={user.isActive ? 'status-success' : 'badge recessed text-muted'}>
+                    <TableCell>
+                      <Badge variant={user.isActive ? 'success' : 'secondary'}>
                         {user.isActive ? 'ໃຊ້ງານຢູ່' : 'ປິດການນຳໃຊ້'}
-                      </span>
-                    </td>
+                      </Badge>
+                    </TableCell>
 
                     {/* 6. Activity & Creator */}
-                    <td>
+                    <TableCell>
                       <div className="space-y-0.5">
-                        <div className={user.lastLoginAt ? 'num text-xs text-fg' : 'text-xs text-muted'}>
+                        <div className={user.lastLoginAt ? 'num tabular-nums text-xs text-foreground' : 'text-xs text-muted-foreground'}>
                           {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'ຍັງບໍ່ເຄີຍເຂົ້າລະບົບ'}
                         </div>
-                        <div className="text-[11px] text-muted">ບັນທຶກໂດຍ: {user.createdBy}</div>
+                        <div className="text-[11px] text-muted-foreground">ບັນທຶກໂດຍ: {user.createdBy}</div>
                       </div>
-                    </td>
+                    </TableCell>
 
                     {/* 7. Actions */}
-                    <td className="text-right">
+                    <TableCell className="text-right">
                       {isEditingRow ? (
                         <div className="flex flex-nowrap items-center justify-end gap-1.5">
                           <Tooltip content="ບັນທຶກ">
@@ -707,9 +721,9 @@ export default function UsersPage() {
                       ) : isResettingRow ? (
                         <div className="flex flex-nowrap items-center justify-end gap-1.5">
                           <div className="relative">
-                            <input
+                            <Input
                               type={showResetPassword ? 'text' : 'password'}
-                              className="input !min-h-[36px] !py-1 w-40 pr-9 text-xs"
+                              className="h-9 w-40 pr-9 text-xs"
                               aria-label={`ລະຫັດຜ່ານໃໝ່ — ${user.username}`}
                               placeholder="ລະຫັດໃໝ່ (8+ ໂຕ)"
                               value={password}
@@ -721,7 +735,7 @@ export default function UsersPage() {
                               onClick={() => setShowResetPassword((v) => !v)}
                               aria-label={showResetPassword ? 'ເຊື່ອງລະຫັດຜ່ານ' : 'ສະແດງລະຫັດຜ່ານ'}
                               aria-pressed={showResetPassword}
-                              className="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[7px] text-gold transition-colors hover:bg-[var(--recessed)]"
+                              className="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                             >
                               <EyeIcon visible={showResetPassword} />
                             </button>
@@ -790,7 +804,7 @@ export default function UsersPage() {
                               type="button"
                               role="switch"
                               aria-checked={user.isActive}
-                              className={`btn-ghost ${ICON_BTN} ${user.isActive ? 'text-success' : 'text-muted'}`}
+                              className={`btn-ghost ${ICON_BTN} ${user.isActive ? 'text-[var(--success)]' : 'text-muted-foreground'}`}
                               aria-label={`${user.isActive ? 'ປິດການນຳໃຊ້' : 'ເປີດໃຊ້ງານ'} — ${user.username}`}
                               onClick={() =>
                                 update.mutate({ id: user.id, patch: { isActive: !user.isActive } })
@@ -848,7 +862,7 @@ export default function UsersPage() {
                             <Tooltip content="ລຶບຜູ້ໃຊ້">
                               <button
                                 type="button"
-                                className={`btn-ghost ${ICON_BTN} text-danger`}
+                                className={`btn-ghost ${ICON_BTN} text-[var(--danger)]`}
                                 aria-label={`ລຶບ — ${user.username}`}
                                 onClick={() => {
                                   setEditing(null);
@@ -868,20 +882,20 @@ export default function UsersPage() {
                           )}
                         </div>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           ການປ່ຽນລະຫັດຜ່ານຈະຍົກເລີກ session ທັງໝົດຂອງຜູ້ໃຊ້ນັ້ນທັນທີ.
           Admin ຄົນສຸດທ້າຍບໍ່ສາມາດຖືກປິດການນຳໃຊ້ໄດ້.
           ຕິກ WA ເພື່ອໃຫ້ຜູ້ໃຊ້ນັ້ນໄດ້ຮັບການແຈ້ງເຕືອນທາງ WhatsApp ນຳ.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

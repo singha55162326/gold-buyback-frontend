@@ -5,6 +5,7 @@ import { api, ApiError } from '@/lib/api';
 import { formatByCurrency } from '@/lib/format';
 import { Dialog } from '@/components/dialog';
 import { useToast } from '@/components/toast';
+import { Button } from '@/components/ui/button';
 import { METHOD_LABEL, type IncomeExpenseRow } from '../types';
 
 export interface IncomeExpenseDeleteModalProps {
@@ -41,50 +42,50 @@ export function IncomeExpenseDeleteModal({ row, onClose }: IncomeExpenseDeleteMo
       size="md"
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="btn-secondary cursor-pointer"
+            variant="secondary"
             disabled={remove.isPending}
             onClick={onClose}
           >
             ຍົກເລີກ
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn-danger cursor-pointer"
+            variant="destructive"
             disabled={remove.isPending || !row}
             onClick={() => row && remove.mutate(row.id)}
           >
             {remove.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-          </button>
+          </Button>
         </>
       }
     >
       {row && (
         <div className="space-y-3 text-sm">
-          <p className="text-fg">
+          <p className="text-foreground">
             ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບລາຍການນີ້? ລະບົບຈະປັບປຸງຍອດເງິນໃນ{' '}
             <strong>{row.method === 'BANK' ? 'Module Bank' : 'Module Cash'}</strong>{' '}
             ຄືນອັດຕະໂນມັດ.
           </p>
-          <div className="rounded-xl border border-line bg-recessed p-3.5 space-y-1.5 text-xs">
+          <div className="space-y-1.5 rounded-xl border border-border bg-secondary/50 p-3.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-muted">ລະຫັດ:</span>
-              <span className="font-mono font-semibold text-fg-strong">{row.code}</span>
+              <span className="text-muted-foreground">ລະຫັດ:</span>
+              <span className="font-mono font-semibold text-foreground">{row.code}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted">ລາຍການ:</span>
-              <span className="font-medium text-fg-strong">{row.category.nameLo}</span>
+              <span className="text-muted-foreground">ລາຍການ:</span>
+              <span className="font-medium text-foreground">{row.category.nameLo}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted">ຊ່ອງທາງ:</span>
-              <span className="text-fg-strong">
+              <span className="text-muted-foreground">ຊ່ອງທາງ:</span>
+              <span className="text-foreground">
                 {METHOD_LABEL[row.method] ?? row.method}
                 {row.bankAccount?.nameLo ? ` · ${row.bankAccount.nameLo}` : ''}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-line pt-1.5">
-              <span className="text-muted">ຈຳນວນເງິນ:</span>
+            <div className="flex items-center justify-between border-t border-border pt-1.5">
+              <span className="text-muted-foreground">ຈຳນວນເງິນ:</span>
               <span
                 className={`num font-bold ${
                   row.kind === 'INCOME' ? 'text-success' : 'text-danger'

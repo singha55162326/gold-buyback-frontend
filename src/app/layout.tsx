@@ -17,7 +17,6 @@ const notoSansLao = Noto_Sans_Lao({
 
 const notoSerifLao = Noto_Serif_Lao({
   subsets: ['lao'],
-  weight: ['600', '700'],
   display: 'swap',
   variable: '--font-serif-lao',
 });
@@ -29,8 +28,8 @@ const cormorant = Cormorant_Garamond({
   variable: '--font-latin',
 });
 
-/** Runs before first paint so the saved (or system) theme never flashes. */
-const THEME_SCRIPT = `try{var t=localStorage.getItem('kpv.theme');if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.dataset.theme=t}catch(e){}`;
+/** Runs before first paint so the saved theme applies without flash; defaults to warm minimalist light. */
+const THEME_SCRIPT = `try{var t=localStorage.getItem('kpv.theme');if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.dataset.theme=t;document.documentElement.classList.toggle('dark',t==='dark')}catch(e){}`;
 
 export const metadata: Metadata = {
   title: 'ລະບົບບໍລິຫານຈັດການຮ້ານຄຳພູວົງ',
@@ -41,14 +40,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="lo"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
       className={`${notoSansLao.variable} ${notoSerifLao.variable} ${cormorant.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="font-sans">
+      <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <Backdrop />
         <Providers>{children}</Providers>
       </body>

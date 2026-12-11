@@ -31,6 +31,19 @@ import { OrderTimeline, type OrderStatusHistoryItem } from '@/components/order-t
 import { OrderGoldItemsCard } from '@/components/order-gold-items-card';
 import { OrderBillInfoCard } from '@/components/order-bill-info-card';
 import { GoldItemIdCombobox } from '@/components/gold-item-combobox';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 interface GoldItem { id: string; nameLo: string }
 interface Partner { id: string; nameLo: string }
@@ -1010,14 +1023,14 @@ export default function OrdersPage() {
         title="ລາຍການ Order"
         subtitle="ສັ່ງເຮັດຄຳຕາມສັ່ງ — ເງິນມັດຈໍາເຂົ້າ Module Advace ຈົນກວ່າລູກຄ້າຮັບເຄື່ອງ (TOR §7)"
         actions={
-          <button className="btn-primary" onClick={openCreateModal}>
+          <Button type="button" onClick={openCreateModal}>
             + ສ້າງ Order
-          </button>
+          </Button>
         }
       />
 
       {error && !showAdd && (
-        <div id="orders-error" role="alert" className="notice status-danger">{error}</div>
+        <Alert id="orders-error" variant="destructive">{error}</Alert>
       )}
 
       {catalogQuery && (
@@ -1051,24 +1064,24 @@ export default function OrdersPage() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" className="btn-secondary" onClick={closeCreateModal}>
+              <Button type="button" variant="secondary" onClick={closeCreateModal}>
                 ຍົກເລີກ
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn-primary min-w-[120px]"
+                className="min-w-[120px]"
                 disabled={!canSave || create.isPending}
                 onClick={() => create.mutate()}
               >
                 {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ສ້າງ Order'}
-              </button>
+              </Button>
             </div>
           </div>
         }
       >
         <div className="space-y-5">
           {error && (
-            <div id="orders-modal-error" role="alert" className="notice status-danger">{error}</div>
+            <Alert id="orders-modal-error" variant="destructive">{error}</Alert>
           )}
 
           {/* ຂໍ້ມູນຫຼັກ */}
@@ -1205,21 +1218,22 @@ export default function OrdersPage() {
           {/* ຍອດເງິນ ແລະ ເງິນມັດຈໍາ */}
           <div className="border-t border-line pt-4 space-y-4">
             {/* ເລືອກສະກຸນເງິນຂອງ Order (ເລືອກໄດ້ 1 ສະກຸນຕໍ່ບິນ) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-recessed/60 border border-line">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-secondary/50 p-3">
               <div>
-                <span className="font-semibold text-sm text-fg">ສະກຸນເງິນຂອງ Order</span>
-                <span className="text-xs text-muted block">ເລືອກ 1 ສະກຸນເງິນສຳລັບການສ້າງ Order ນີ້ (ໃຊ້ຮ່ວມກັນທັງຍອດ TOTAL ແລະ ເງິນມັດຈຳ)</span>
+                <span className="text-sm font-semibold text-foreground">ສະກຸນເງິນຂອງ Order</span>
+                <span className="block text-xs text-muted-foreground">ເລືອກ 1 ສະກຸນເງິນສຳລັບການສ້າງ Order ນີ້ (ໃຊ້ຮ່ວມກັນທັງຍອດ TOTAL ແລະ ເງິນມັດຈຳ)</span>
               </div>
-              <div className="inline-flex rounded-lg border border-line p-1 bg-surface shadow-sm">
+              <div className="inline-flex rounded-lg border border-border bg-secondary p-0.5">
                 {(['LAK', 'THB', 'USD'] as PayCurrency[]).map((cur) => (
                   <button
                     key={cur}
                     type="button"
-                    className={`px-3.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                    className={cn(
+                      'rounded-md px-3.5 py-1 text-xs font-semibold transition-all',
                       orderCurrency === cur
-                        ? 'bg-[var(--gold)] text-[var(--gold-fg)] shadow-sm font-bold'
-                        : 'text-muted hover:text-fg'
-                    }`}
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
                     onClick={() => changeOrderCurrency(cur)}
                   >
                     {cur}
@@ -1635,7 +1649,7 @@ export default function OrdersPage() {
       </Dialog>
 
       {/* ORDERS HISTORY TABLE */}
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="card-title">ລາຍການ Order</h2>
@@ -1645,14 +1659,16 @@ export default function OrdersPage() {
                 onClick={() =>
                   setStatusFilter((prev) => (prev === 'PENDING_ACTION' ? '' : 'PENDING_ACTION'))
                 }
-                className="status-warning cursor-pointer transition-opacity hover:opacity-90"
+                className="cursor-pointer transition-opacity hover:opacity-90"
                 title="ກົດເພື່ອກອງສະເພາະບິນຄ້າງຂ້າມມື້"
               >
-                ວຽກຄ້າງຂ້າມມື້ {carryOverCount} ບິນ
+                <Badge variant="warning" className="num">
+                  ວຽກຄ້າງຂ້າມມື້ {carryOverCount} ບິນ
+                </Badge>
               </button>
             )}
           </div>
-          <span className="num text-xs text-muted">
+          <span className="num text-xs text-muted-foreground">
             {filteredOrders.length === orders.length
               ? `${orders.length} ລາຍການ`
               : `${filteredOrders.length} / ${orders.length} ລາຍການ`}
@@ -1672,7 +1688,7 @@ export default function OrdersPage() {
                     type="button"
                     id="orders-status-filter"
                     aria-labelledby="orders-status-filter-label"
-                    className="filter-date group inline-flex min-w-[220px] items-center justify-between gap-2.5 pr-3 text-left cursor-pointer"
+                    className="filter-date group inline-flex min-w-[220px] cursor-pointer items-center justify-between gap-2.5 pr-3 text-left"
                   >
                     <span className="inline-flex items-center gap-2 truncate">
                       <span
@@ -1683,7 +1699,7 @@ export default function OrdersPage() {
                             'var(--gold)',
                         }}
                       />
-                      <span className="truncate font-medium text-fg">
+                      <span className="truncate font-medium text-foreground">
                         {STATUS_FILTER_OPTIONS.find((opt) => opt.value === statusFilter)?.labelLo ??
                           'ທັງໝົດ (ລວມລາຍການຄ້າງ)'}
                       </span>
@@ -1697,7 +1713,7 @@ export default function OrdersPage() {
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="shrink-0 text-[var(--gold-icon)] transition-transform duration-150 group-data-[state=open]:rotate-180"
+                      className="shrink-0 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-180"
                       aria-hidden="true"
                     >
                       <path d="m6 9 6 6 6-6" />
@@ -1708,7 +1724,7 @@ export default function OrdersPage() {
                   <DropdownMenu.Content
                     align="start"
                     sideOffset={6}
-                    className="menu-panel z-50 min-w-[250px] p-1.5"
+                    className="z-50 min-w-[250px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
                   >
                     <DropdownMenu.RadioGroup
                       value={statusFilter}
@@ -1720,11 +1736,12 @@ export default function OrdersPage() {
                           <DropdownMenu.RadioItem
                             key={opt.value || 'ALL'}
                             value={opt.value}
-                            className={`flex min-h-[38px] cursor-pointer items-center justify-between gap-3 rounded-[10px] px-3 py-1.5 text-sm outline-none transition-colors ${
+                            className={cn(
+                              'flex min-h-[38px] cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm outline-none transition-colors',
                               active
-                                ? 'bg-[var(--gold-tint)] font-semibold text-[var(--gold)]'
-                                : 'text-fg data-[highlighted]:bg-[var(--row-hover)] data-[highlighted]:text-fg-strong'
-                            }`}
+                                ? 'bg-accent font-semibold text-accent-foreground'
+                                : 'text-foreground data-[highlighted]:bg-secondary/70',
+                            )}
                           >
                             <span className="inline-flex items-center gap-2.5 truncate">
                               <span
@@ -1743,7 +1760,7 @@ export default function OrdersPage() {
                                 strokeWidth="2.4"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="shrink-0 text-[var(--gold)]"
+                                className="shrink-0 text-[var(--gold-text)]"
                                 aria-hidden="true"
                               >
                                 <polyline points="20 6 9 17 4 12" />
@@ -1757,36 +1774,38 @@ export default function OrdersPage() {
                 </DropdownMenu.Portal>
               </DropdownMenu.Root>
               {statusFilter && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear cursor-pointer text-xs"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-primary hover:text-primary"
                   onClick={() => setStatusFilter('')}
                 >
                   ລ້າງສະຖານະ
-                </button>
+                </Button>
               )}
             </div>
           }
         />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການ Order">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ Order</th>
-                <th>ວັນທີ / ເວລາ</th>
-                <th>ເບີໂທ</th>
-                <th>ເລກບິນ</th>
-                <th>ພະນັກງານຮັບ</th>
-                <th>ປະເພດສິນຄ້າ</th>
-                <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
-                <th className="text-right">ຈຳນວນລວມ</th>
-                <th className="text-right">ຍອດເງິນທີ່ໄດ້ຮັບ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍການ Order">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດ Order</TableHead>
+                <TableHead>ວັນທີ / ເວລາ</TableHead>
+                <TableHead>ເບີໂທ</TableHead>
+                <TableHead>ເລກບິນ</TableHead>
+                <TableHead>ພະນັກງານຮັບ</TableHead>
+                <TableHead>ປະເພດສິນຄ້າ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກລວມ (g)</TableHead>
+                <TableHead className="text-right">ຈຳນວນລວມ</TableHead>
+                <TableHead className="text-right">ຍອດເງິນທີ່ໄດ້ຮັບ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={12}
                 isLoading={history.isLoading}
@@ -1807,46 +1826,50 @@ export default function OrdersPage() {
                   rowCreatedDay && history.from && rowCreatedDay < history.from && isPendingOrder(row),
                 );
                 return (
-                  <tr key={row.id}>
+                  <TableRow key={row.id}>
                     {/* ລາຍການ / Supplier / ຍອດລວມ ບໍ່ຢູ່ໃນຖັນທີ່ລູກຄ້າຂໍ ແຕ່ຍັງ
                         ຕ້ອງເຂົ້າເຖິງໄດ້ — ວາງໄວ້ເປັນ tooltip ຂອງລະຫັດ Order. */}
-                    <td className="font-mono text-xs"
+                    <TableCell className="font-mono text-xs"
                       title={`ລາຍການ: ${row.goldItem.nameLo} · ແຫຼ່ງທີ່ມາ: ${row.supplier?.nameLo ?? '—'} · ຍອດ Order: ${formatLak(row.totalAmount)}`}>
                       {row.code}
                       {row.lines?.length > 1 && (
-                        <span className="ml-1 text-muted">({row.lines.length} ລາຍການ)</span>
+                        <span className="ml-1 text-muted-foreground">({row.lines.length} ລາຍການ)</span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
                         <span className="num">{formatDateTime(row.createdAt)}</span>
                         {isCarryOver && (
-                          <span className="status-warning text-[10px] px-1.5 py-0" title="ບິນຄ້າງຈາກມື້ກ່ອນໜ້າ">
+                          <Badge variant="warning" className="px-1.5 py-0 text-[10px]" title="ບິນຄ້າງຈາກມື້ກ່ອນໜ້າ">
                             ຄ້າງຂ້າມມື້
-                          </span>
+                          </Badge>
                         )}
                       </div>
-                    </td>
-                    <td className="num">{row.customer.phone}</td>
-                    <td className="font-mono text-xs">{row.billNo}</td>
-                    <td>{row.staffName || '—'}</td>
-                    <td>{row.productType}</td>
-                    <td className="num text-right">{formatWeight(row.weightG)}</td>
-                    <td className="num text-right">{row.quantity}</td>
+                    </TableCell>
+                    <TableCell className="num">{row.customer.phone}</TableCell>
+                    <TableCell className="font-mono text-xs">{row.billNo}</TableCell>
+                    <TableCell>{row.staffName || '—'}</TableCell>
+                    <TableCell>{row.productType}</TableCell>
+                    <TableCell className="num text-right font-medium text-[var(--gold-text)]">{formatWeight(row.weightG)}</TableCell>
+                    <TableCell className="num text-right">{row.quantity}</TableCell>
                     {/* ຍອດເງິນທີ່ໄດ້ຮັບໃນສະກຸນເງິນນັ້ນ */}
-                    <td className="num text-right text-success font-medium">
+                    <TableCell className="num text-right font-medium text-success">
                       {receiptInfo.currency.includes(',')
                         ? receiptInfo.amountDisplay
                         : `${receiptInfo.amountDisplay} ${receiptInfo.currency}`}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <span className={statusClass(row.status)}>{STATUS[row.status].lo}</span>
-                    </td>
-                    <td className="text-muted">{row.createdBy}</td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                    <TableCell className="text-right">
                       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                         {NEXT[row.status] && (
-                          <button className="btn-ghost text-xs py-1 px-2"
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs"
                             aria-label={`${STATUS[NEXT[row.status]!].lo} ${row.code}`}
                             onClick={() => {
                               const isCompleted = NEXT[row.status] === 'COMPLETED';
@@ -1867,10 +1890,14 @@ export default function OrdersPage() {
                               }
                             }}>
                             {STATUS[NEXT[row.status]!].lo}
-                          </button>
+                          </Button>
                         )}
                         {Number(row.balanceAmount) > 0 && row.status !== 'CANCELLED' && (
-                          <button className="btn-ghost text-xs py-1 px-2 text-success font-medium"
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs font-medium text-success hover:text-success"
                             aria-label={`ຊຳຣະເພີ່ມ ${row.code}`}
                             onClick={() => {
                               const resolved = resolveOrderCurrencyAndTotal(row, rateForTotal);
@@ -1884,11 +1911,15 @@ export default function OrdersPage() {
                               setPayPayments(initPay);
                             }}>
                             ຊຳຣະເພີ່ມ
-                          </button>
+                          </Button>
                         )}
                         {/* ຈ່າຍເງິນຄືນໄດ້ ເມື່ອຍັງມີຍອດທີ່ຍັງບໍ່ທັນຄືນ ແລະ ສະຖານະເປັນ COMPLETED ແລ້ວ (ກໍລະນີຍັງບໍ່ທັນຄືນຄົບ). */}
                         {receiptInfo.netAmount > 0.0001 && row.status === 'COMPLETED' && (
-                          <button className="btn-ghost text-xs py-1 px-2 text-danger font-medium"
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs font-medium text-danger hover:text-danger"
                             aria-label={`ຈ່າຍເງິນຄືນ ${row.code}`}
                             onClick={() => {
                               const refCur = (receiptInfo.currency === 'USD' || receiptInfo.currency === 'THB')
@@ -1903,14 +1934,16 @@ export default function OrdersPage() {
                               setRefundPayments(initRef);
                             }}>
                             Payment ຈ່າຍຄືນ
-                          </button>
+                          </Button>
                         )}
 
-                        <div className="flex items-center gap-0.5 border-l border-line/60 pl-1.5 ml-1">
+                        <div className="ml-1 flex items-center gap-0.5 border-l border-border pl-1.5">
                           {/* View Icon Button */}
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost p-1.5 h-8 w-8 rounded-lg flex items-center justify-center text-muted hover:text-fg hover:bg-line/40 transition-colors"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
                             title="ເບິ່ງລາຍລະອຽດ"
                             aria-label={`View ${row.code}`}
                             onClick={() => setViewingOrder(row)}
@@ -1919,13 +1952,15 @@ export default function OrdersPage() {
                               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                               <circle cx="12" cy="12" r="3" />
                             </svg>
-                          </button>
+                          </Button>
 
                           {/* Edit Icon Button (Admin only) */}
                           {isAdmin && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost p-1.5 h-8 w-8 rounded-lg flex items-center justify-center text-[var(--gold)] hover:bg-[var(--gold)]/10 transition-colors"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                               title="ແກ້ໄຂ Order (Admin)"
                               aria-label={`Edit ${row.code}`}
                               onClick={() => openEditModal(row)}
@@ -1934,14 +1969,16 @@ export default function OrdersPage() {
                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                               </svg>
-                            </button>
+                            </Button>
                           )}
 
                           {/* Delete Icon Button (Admin only) */}
                           {isAdmin && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost p-1.5 h-8 w-8 rounded-lg flex items-center justify-center text-danger hover:bg-danger/10 transition-colors"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                               title="ລຶບ Order (Admin)"
                               aria-label={`Delete ${row.code}`}
                               onClick={() => setDeletingOrder(row)}
@@ -1952,23 +1989,23 @@ export default function OrdersPage() {
                                 <line x1="10" y1="11" x2="10" y2="17" />
                                 <line x1="14" y1="11" x2="14" y2="17" />
                               </svg>
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border bg-secondary/30 px-5 py-3 text-xs text-muted-foreground">
           ★ ເງິນມັດຈໍາບັນທຶກເປັນ +Advance · ເມື່ອຢືນຢັນລູກຄ້າຮັບເຄື່ອງ ຈະຕັດ −Advance.
           ເມື່ອຍອດຄົງເຫຼືອ = 0 ລະບົບປ່ຽນສະຖານະເປັນ Completed ອັດຕະໂນມັດ.
         </p>
-      </div>
+      </Card>
 
       {/* POP-UP MODAL: ລາຍລະອຽດ Order (View Details) */}
       <Dialog
@@ -2036,57 +2073,54 @@ export default function OrdersPage() {
               />
 
               {/* 2. ສະຫຼຸບຍອດເງິນ Order (Financial Highlights) */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {/* ຍອດ Order ທັງໝົດ */}
-                <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-xs text-muted mb-1">
+                <div className="flex flex-col justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+                  <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                     <span>ຍອດ Order ທັງໝົດ</span>
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">
+                    <Badge variant="gold" className="rounded px-1.5 py-0 font-mono text-[10px]">
                       TOTAL
-                    </span>
+                    </Badge>
                   </div>
-                  <div className="num text-lg font-bold text-fg-strong">
+                  <div className="num text-lg font-bold text-foreground">
                     {totalDisplay}
                   </div>
-                  <div className="text-[11px] text-muted mt-1">
+                  <div className="mt-1 text-[11px] text-muted-foreground">
                     ມູນຄ່າລວມຂອງບິນ
                   </div>
                 </div>
 
                 {/* ຍອດເງິນທີ່ໄດ້ຮັບແລ້ວ */}
-                <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-xs text-muted mb-1">
+                <div className="flex flex-col justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+                  <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                     <span>ຍອດເງິນທີ່ໄດ້ຮັບແລ້ວ</span>
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <Badge variant="success" className="rounded px-1.5 py-0 font-mono text-[10px]">
                       IN
-                    </span>
+                    </Badge>
                   </div>
                   <div className="num text-lg font-bold text-success">
                     {receivedDisplay}
                   </div>
-                  <div className="text-[11px] text-muted mt-1">
+                  <div className="mt-1 text-[11px] text-muted-foreground">
                     {receiptCount > 0 ? `${receiptCount} ລາຍການເຄື່ອນໄຫວ` : 'ຍັງບໍ່ມີການຮັບເງິນ'}
                   </div>
                 </div>
 
                 {/* ຍອດຄົງເຫຼືອ */}
-                <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-xs text-muted mb-1">
+                <div className="flex flex-col justify-between rounded-xl border border-border bg-secondary/40 p-3.5">
+                  <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                     <span>ຍອດຄົງເຫຼືອ</span>
-                    <span
-                      className={`font-mono text-[10px] px-1.5 py-0.5 rounded font-semibold ${
-                        isBalanceZero
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                      }`}
+                    <Badge
+                      variant={isBalanceZero ? 'success' : 'destructive'}
+                      className="rounded px-1.5 py-0 font-mono text-[10px]"
                     >
                       {isBalanceZero ? 'PAID' : 'DUE'}
-                    </span>
+                    </Badge>
                   </div>
-                  <div className={`num text-lg font-bold ${isBalanceZero ? 'text-success' : 'text-warning'}`}>
+                  <div className={cn('num text-lg font-bold', isBalanceZero ? 'text-success' : 'text-warning')}>
                     {balanceDisplay}
                   </div>
-                  <div className="text-[11px] text-muted mt-1">
+                  <div className="mt-1 text-[11px] text-muted-foreground">
                     {isBalanceZero ? 'ຊຳລະຄົບແລ້ວ' : 'ຍັງຄ້າງຊຳລະ'}
                   </div>
                 </div>
@@ -2113,72 +2147,70 @@ export default function OrdersPage() {
               />
 
               {/* 5. ປະຫວັດການຮັບ / ຈ່າຍເງິນ (Payment) */}
-              <div className="rounded-xl border border-line bg-recessed/40 p-4 space-y-3">
+              <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-                    <svg className="w-4 h-4 text-[var(--gold-icon)] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                    <svg className="h-4 w-4 shrink-0 text-[var(--gold-text)]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
                     ປະຫວັດການຮັບ / ຈ່າຍເງິນ (Payment)
                   </div>
-                  <span className="text-xs text-muted font-medium">
+                  <Badge variant="secondary" className="num text-xs">
                     {receiptCount} ລາຍການ
-                  </span>
+                  </Badge>
                 </div>
 
-                <div className="table-wrap rounded-lg border border-line bg-surface">
-                  <table className="table text-xs">
-                    <thead>
-                      <tr>
-                        <th>ວັນທີ-ເວລາ</th>
-                        <th>ປະເພດ</th>
-                        <th>ຊ່ອງທາງ</th>
-                        <th>ສະກຸນເງິນ</th>
-                        <th className="text-right">ຈຳນວນ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>ວັນທີ-ເວລາ</TableHead>
+                        <TableHead>ປະເພດ</TableHead>
+                        <TableHead>ຊ່ອງທາງ</TableHead>
+                        <TableHead>ສະກຸນເງິນ</TableHead>
+                        <TableHead className="text-right">ຈຳນວນ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {receiptCount === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="text-center text-muted py-4">
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell colSpan={5} className="py-4 text-center text-muted-foreground">
                             ຍັງບໍ່ມີການຈ່າຍເງິນ
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ) : (
                         (viewingOrder.receipts ?? []).map((receipt) => (
-                          <tr key={receipt.id}>
-                            <td className="num whitespace-nowrap">{formatDateTime(receipt.createdAt)}</td>
-                            <td>
+                          <TableRow key={receipt.id}>
+                            <TableCell className="num whitespace-nowrap">{formatDateTime(receipt.createdAt)}</TableCell>
+                            <TableCell>
                               {receipt.isRefund ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+                                <Badge variant="destructive" className="text-[11px]">
                                   ຈ່າຍຄືນ (−)
-                                </span>
+                                </Badge>
                               ) : receipt.isDeposit ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                <Badge variant="success" className="text-[11px]">
                                   ມັດຈຳ (+)
-                                </span>
+                                </Badge>
                               ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30">
+                                <Badge variant="info" className="text-[11px]">
                                   ຮັບເງິນ (+)
-                                </span>
+                                </Badge>
                               )}
-                            </td>
-                            <td className="text-muted">
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
                               {receipt.method === 'CASH' ? 'ເງິນສົດ' : (receipt.bankAccount?.nameLo ?? 'ທະນາຄານ')}
-                            </td>
-                            <td>
-                              <span className="font-semibold text-xs px-2 py-0.5 rounded bg-recessed border border-line">
-                                {receipt.currency}
-                              </span>
-                            </td>
-                            <td className={`num text-right font-semibold ${receipt.isRefund ? 'text-danger' : 'text-success'}`}>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="gold">{receipt.currency}</Badge>
+                            </TableCell>
+                            <TableCell className={cn('num text-right font-semibold', receipt.isRefund ? 'text-danger' : 'text-success')}>
                               {receipt.isRefund ? '−' : '+'}{formatByCurrency(receipt.amount, receipt.currency)}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))
                       )}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             </div>
@@ -2390,21 +2422,22 @@ export default function OrdersPage() {
             {/* ຍອດເງິນ ແລະ ເງິນມັດຈໍາ */}
             <div className="border-t border-line pt-4 space-y-4">
               {/* ເລືອກສະກຸນເງິນຂອງ Order (ເລືອກໄດ້ 1 ສະກຸນຕໍ່ບິນ) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-recessed/60 border border-line">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-secondary/50 p-3">
                 <div>
-                  <span className="font-semibold text-sm text-fg">ສະກຸນເງິນຂອງ Order</span>
-                  <span className="text-xs text-muted block">ເລືອກ 1 ສະກຸນເງິນ (ໃຊ້ຮ່ວມກັນທັງຍອດ TOTAL ແລະ ເງິນມັດຈຳ)</span>
+                  <span className="text-sm font-semibold text-foreground">ສະກຸນເງິນຂອງ Order</span>
+                  <span className="block text-xs text-muted-foreground">ເລືອກ 1 ສະກຸນເງິນ (ໃຊ້ຮ່ວມກັນທັງຍອດ TOTAL ແລະ ເງິນມັດຈຳ)</span>
                 </div>
-                <div className="inline-flex rounded-lg border border-line p-1 bg-surface shadow-sm">
+                <div className="inline-flex rounded-lg border border-border bg-secondary p-0.5">
                   {(['LAK', 'THB', 'USD'] as PayCurrency[]).map((cur) => (
                     <button
                       key={cur}
                       type="button"
-                      className={`px-3.5 py-1 text-xs font-semibold rounded-md transition-all ${
+                      className={cn(
+                        'rounded-md px-3.5 py-1 text-xs font-semibold transition-all',
                         editOrderCurrency === cur
-                          ? 'bg-[var(--gold)] text-[var(--gold-fg)] shadow-sm font-bold'
-                          : 'text-muted hover:text-fg'
-                      }`}
+                          ? 'bg-primary text-primary-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
                       onClick={() => changeEditOrderCurrency(cur)}
                     >
                       {cur}
@@ -2505,39 +2538,39 @@ export default function OrdersPage() {
         size="md"
         footer={
           <div className="flex w-full items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="secondary"
               onClick={() => setDeletingOrder(null)}
             >
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-danger"
+              variant="destructive"
               disabled={deleteOrderMutation.isPending || Boolean(deleteInsufficientFundsError)}
               onClick={() => deletingOrder && deleteOrderMutation.mutate(deletingOrder.id)}
             >
               {deleteOrderMutation.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-            </button>
+            </Button>
           </div>
         }
       >
         {deletingOrder && (
           <div className="space-y-3">
             {deleteInsufficientFundsError && (
-              <div role="alert" className="notice status-danger text-xs">
+              <Alert variant="destructive" className="text-xs">
                 {deleteInsufficientFundsError}
-              </div>
+              </Alert>
             )}
             <p className="text-sm">
               ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບ Order ລະຫັດ{' '}
-              <strong className="text-fg font-mono">{deletingOrder.code}</strong> (ເລກບິນ{' '}
+              <strong className="font-mono text-foreground">{deletingOrder.code}</strong> (ເລກບິນ{' '}
               <span className="font-mono">{deletingOrder.billNo}</span>)?
             </p>
-            <div className="p-3 bg-danger/10 text-danger rounded-lg text-xs leading-relaxed">
+            <Alert variant="destructive" className="text-xs leading-relaxed">
               ⚠️ ການລຶບຈະເຊື່ອງ Order ນີ້ອອກຈາກລາຍການ ແລະ ຍົກເລີກຍອດ Advance ທີ່ກ່ຽວຂ້ອງ (ສະເພາະ Admin).
-            </div>
+            </Alert>
           </div>
         )}
       </Dialog>

@@ -2,9 +2,13 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { AlertCircle, Plus, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatLak, formatRate, formatByCurrency } from '@/lib/format';
 import { resolveBuybackLakSettlement, resolveCashLakSettlement, roundDownCashLak } from '@kpv/domain';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { NumberInput } from './number-input';
 
 export type PayMethod = 'CASH' | 'BANK';
@@ -735,14 +739,17 @@ export function MultiPayment({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        {headerSlot ?? <span className="label mb-0">{labelLo}</span>}
-        <button
+        {headerSlot ?? <Label className="mb-0 text-sm font-medium text-foreground">{labelLo}</Label>}
+        <Button
           type="button"
-          className={`btn-secondary cursor-pointer ${compact ? 'h-8 min-h-[32px] px-2.5 text-xs' : ''}`}
+          variant="outline"
+          size="sm"
+          className={compact ? 'h-8 px-2.5 text-xs' : ''}
           onClick={() => onChange([...lines, { method: 'CASH', currency: fixedCurrency ?? 'LAK', amount: '' }])}
         >
-          {compact ? '+ ແຍກຊ່ອງທາງ' : '+ ເພີ່ມແຖວ'}
-        </button>
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          {compact ? 'ແຍກຊ່ອງທາງ' : 'ເພີ່ມແຖວ'}
+        </Button>
       </div>
 
       <div className={compact ? 'space-y-2.5' : 'space-y-2'}>
@@ -783,7 +790,7 @@ export function MultiPayment({
 
           if (compact) {
             return (
-              <div key={i} className="recessed rounded-xl p-3 space-y-2">
+              <div key={i} className="space-y-2 rounded-xl border border-border bg-secondary/60 p-3">
                 <div className="grid grid-cols-12 items-center gap-2">
                   <div className="col-span-5">
                     <select
@@ -817,22 +824,24 @@ export function MultiPayment({
                   </div>
 
                   <div className="col-span-2 flex justify-end">
-                    <button
+                    <Button
                       type="button"
-                      className="btn-ghost h-9 min-h-[36px] w-full cursor-pointer px-0 text-xs text-danger"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-full text-[var(--danger)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)]"
                       aria-label="ລຶບແຖວ"
                       disabled={lines.length <= 1}
                       onClick={() => onChange(lines.filter((_, idx) => idx !== i))}
                     >
-                      ✕
-                    </button>
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-12 items-center gap-2">
                   <div className="col-span-4">
                     {fixedCurrency ? (
-                      <div className="input flex h-9 items-center justify-center bg-recessed text-xs font-bold text-fg select-none">
+                      <div className="flex h-9 select-none items-center justify-center rounded-md border border-border bg-secondary text-xs font-bold text-foreground">
                         {fixedCurrency}
                       </div>
                     ) : (
@@ -856,7 +865,7 @@ export function MultiPayment({
                     <NumberInput
                       id={`pay-amt-${i}`}
                       aria-label={`ຈຳນວນ ແຖວ ${i + 1}`}
-                      className={`input h-9 num font-semibold ${canFillAll ? 'pr-16' : ''}`}
+                      className={`input num h-9 font-semibold tabular-nums ${canFillAll ? 'pr-16' : ''}`}
                       decimals={isCashIntegerLine(line.method, line.currency) ? 0 : 2}
                       placeholder={amountPlaceholder}
                       value={line.amount}
@@ -867,7 +876,7 @@ export function MultiPayment({
                       <button
                         type="button"
                         onClick={() => handleAmountChange(i, String(fillTargetVal))}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md border border-transparent bg-[var(--gold-tint)] px-2 py-1 text-[10px] font-semibold text-gold hover:border-[var(--border-hover)]"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md border border-[var(--gold)]/35 bg-accent px-2 py-1 text-[10px] font-semibold text-[var(--gold-text)] transition-colors hover:border-[var(--gold)]"
                       >
                         ເຕັມຍອດ
                       </button>
@@ -880,9 +889,9 @@ export function MultiPayment({
                   showInputRateHint) && (
                   <div className="space-y-0.5 text-[11px]">
                     {showForeignGuide && (
-                      <div className="flex items-center justify-between gap-2 text-gold">
+                      <div className="flex items-center justify-between gap-2 text-[var(--gold-text)]">
                         <span>ໃຫ້ຍອດຂາດເປັນ 0</span>
-                        <span className="num font-semibold">
+                        <span className="num font-semibold tabular-nums">
                           ≈ {formatLineTarget(fillTargetVal, line.method, line.currency)} {line.currency}
                         </span>
                       </div>
@@ -891,7 +900,7 @@ export function MultiPayment({
                       showInputRateHint) && (
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
                         {isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH') ? (
-                          <span className={`num ${lineExceedsAvail ? 'font-medium text-danger' : 'text-muted'}`}>
+                          <span className={`num tabular-nums ${lineExceedsAvail ? 'font-medium text-[var(--danger)]' : 'text-muted-foreground'}`}>
                             {line.method === 'CASH'
                               ? cashSource === 'wallet'
                                 ? 'ສົດໃນກະເປົ໋າ (To Day)'
@@ -900,7 +909,7 @@ export function MultiPayment({
                           </span>
                         ) : <span />}
                         {showInputRateHint && (
-                          <span className="num text-muted">
+                          <span className="num tabular-nums text-muted-foreground">
                             {rate > 0 ? `× ${formatRate(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
                           </span>
                         )}
@@ -915,7 +924,7 @@ export function MultiPayment({
           return (
             <div key={i} className="grid items-end gap-2 sm:grid-cols-12">
               <div className="sm:col-span-3">
-                <label className="label" htmlFor={`pay-method-${i}`}>ວິທີ</label>
+                <Label className="mb-1.5 block text-[13px]" htmlFor={`pay-method-${i}`}>ວິທີ</Label>
                 <select
                   id={`pay-method-${i}`}
                   className="input"
@@ -928,7 +937,7 @@ export function MultiPayment({
               </div>
 
               <div className="sm:col-span-3">
-                <label className="label" htmlFor={`pay-bank-${i}`}>ທະນາຄານ</label>
+                <Label className="mb-1.5 block text-[13px]" htmlFor={`pay-bank-${i}`}>ທະນາຄານ</Label>
                 <select
                   id={`pay-bank-${i}`}
                   className="input"
@@ -946,9 +955,9 @@ export function MultiPayment({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="label" htmlFor={`pay-cur-${i}`}>ສະກຸນ</label>
+                <Label className="mb-1.5 block text-[13px]" htmlFor={`pay-cur-${i}`}>ສະກຸນ</Label>
                 {fixedCurrency ? (
-                  <div className="input flex items-center justify-center font-bold bg-recessed text-fg select-none h-10">
+                  <div className="flex h-10 select-none items-center justify-center rounded-md border border-border bg-secondary font-bold text-foreground">
                     {fixedCurrency}
                   </div>
                 ) : (
@@ -968,12 +977,12 @@ export function MultiPayment({
               </div>
 
               <div className="sm:col-span-3">
-                <div className="flex items-center justify-between">
-                  <label className="label mb-0" htmlFor={`pay-amt-${i}`}>ຈຳນວນ</label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <Label className="mb-0 text-[13px]" htmlFor={`pay-amt-${i}`}>ຈຳນວນ</Label>
                   {canFillAll && (
                     <button
                       type="button"
-                      className="text-xs text-[var(--gold)] hover:underline"
+                      className="text-xs font-medium text-[var(--gold-text)] hover:underline"
                       onClick={() => handleAmountChange(i, String(fillTargetVal))}
                     >
                       ໃສ່ທັງໝົດ ({formatLineTarget(fillTargetVal, line.method, line.currency)})
@@ -983,7 +992,7 @@ export function MultiPayment({
                 {/* ຕົວຂັ້ນຫຼັກພັນ ແລະ ຈຸດທົດສະນິຍົມຕາມສະກຸນເງິນ: ກີບ (ຫຼື ເງິນສົດເມື່ອ cashIntegerOnly) ບໍ່ມີທົດສະນິຍົມ. */}
                 <NumberInput
                   id={`pay-amt-${i}`}
-                  className="input num"
+                  className="input num tabular-nums"
                   decimals={isCashIntegerLine(line.method, line.currency) ? 0 : 2}
                   placeholder={amountPlaceholder}
                   value={line.amount}
@@ -991,17 +1000,17 @@ export function MultiPayment({
                   onBlur={() => handleAmountBlur(i)}
                 />
                 {showForeignGuide && (
-                  <div className="num mt-1 text-xs text-gold">
+                  <div className="num mt-1 text-xs tabular-nums text-[var(--gold-text)]">
                     ໃຫ້ຍອດຂາດເປັນ 0 ≈ {formatLineTarget(fillTargetVal, line.method, line.currency)} {line.currency}
                   </div>
                 )}
                 {lineCapped && hasOwed && Number.isFinite(maxVal) && maxVal > 0 && (
-                  <div className="num mt-1 text-xs text-muted">
+                  <div className="num mt-1 text-xs tabular-nums text-muted-foreground">
                     ສູງສຸດ: {formatLineTarget(maxVal, line.method, line.currency)} {line.currency}
                   </div>
                 )}
                 {isOut && availBal !== null && (!onlyCashBalanceGuide || line.method === 'CASH') && (
-                  <div className={`num mt-1 text-xs ${lineExceedsAvail ? 'text-danger font-medium' : 'text-muted'}`}>
+                  <div className={`num mt-1 text-xs tabular-nums ${lineExceedsAvail ? 'font-medium text-[var(--danger)]' : 'text-muted-foreground'}`}>
                     {line.method === 'CASH'
                       ? cashSource === 'wallet'
                         ? 'ສົດໃນກະເປົ໋າ (To Day)'
@@ -1010,22 +1019,24 @@ export function MultiPayment({
                   </div>
                 )}
                 {showInputRateHint && (
-                  <div className="num mt-1 text-xs text-muted">
+                  <div className="num mt-1 text-xs tabular-nums text-muted-foreground">
                     {rate > 0 ? `× ${formatRate(rate)} = ${formatLak(lak)} LAK` : 'ຍັງບໍ່ມີອັດຕາແລກປ່ຽນ'}
                   </div>
                 )}
               </div>
 
               <div className="sm:col-span-1">
-                <button
+                <Button
                   type="button"
-                  className="btn-ghost text-danger"
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10 text-[var(--danger)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)]"
                   aria-label="ລຶບແຖວ"
                   disabled={lines.length <= 1}
                   onClick={() => onChange(lines.filter((_, idx) => idx !== i))}
                 >
-                  ✕
-                </button>
+                  <X className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           );
@@ -1033,65 +1044,71 @@ export function MultiPayment({
       </div>
 
       {insufficientFundsError && !hideInsufficientNotice && (
-        <div role="alert" className="notice status-danger text-xs">
-          {insufficientFundsError}
-        </div>
+        <Alert variant="destructive" className="py-2.5 text-xs">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-xs">{insufficientFundsError}</AlertDescription>
+        </Alert>
       )}
 
       {walletChangeError && !hideInsufficientNotice && (
-        <div role="alert" className="notice status-danger text-xs">
-          {walletChangeError}
-        </div>
+        <Alert variant="destructive" className="py-2.5 text-xs">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-xs">{walletChangeError}</AlertDescription>
+        </Alert>
       )}
 
       {(isInvalidLakOverpay || isInvalidTotalOverpay || isInvalidMixedLak) && (
-        <div role="alert" className="notice status-danger text-xs">
-          {isInvalidTotalOverpay
-            ? `ຈຳນວນເງິນທີ່ຈ່າຍລວມ (${formatLak(totalLak)} LAK) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
-            : isInvalidLakOverpay
-              ? `ຈຳນວນເງິນ LAK (${formatLak(lakLegsTotal)}) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
-              : 'ຍອດສະກຸນເງິນຕ່າງປະເທດຄົບຍອດແລ້ວ — ບໍ່ຄວນຈ່າຍ LAK ເພີ່ມ'}
-        </div>
+        <Alert variant="destructive" className="py-2.5 text-xs">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-xs">
+            {isInvalidTotalOverpay
+              ? `ຈຳນວນເງິນທີ່ຈ່າຍລວມ (${formatLak(totalLak)} LAK) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
+              : isInvalidLakOverpay
+                ? `ຈຳນວນເງິນ LAK (${formatLak(lakLegsTotal)}) ຕ້ອງບໍ່ເກີນລວມເງິນທີ່ຕ້ອງຈ່າຍ (${formatLak(numOwed)} LAK)`
+                : 'ຍອດສະກຸນເງິນຕ່າງປະເທດຄົບຍອດແລ້ວ — ບໍ່ຄວນຈ່າຍ LAK ເພີ່ມ'}
+          </AlertDescription>
+        </Alert>
       )}
 
       {directionInRuleError && (
-        <div role="alert" className="notice status-danger text-xs">
-          {directionInRuleError}
-        </div>
+        <Alert variant="destructive" className="py-2.5 text-xs">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-xs">{directionInRuleError}</AlertDescription>
+        </Alert>
       )}
 
       {hasOwed ? (
         compact ? (
-          <div className="recessed flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs">
+          <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/60 px-3.5 py-2.5 text-xs">
             <div>
-              <span className="block text-[11px] text-muted">
+              <span className="block text-[11px] text-muted-foreground">
                 {isForeign || fixedCurrency ? `ຍອດລວມ (${targetCurrency})` : 'ຍອດຈ່າຍລວມ (LAK)'}
               </span>
-              <span className="num text-sm font-semibold text-fg-strong">
+              <span className="num text-sm font-semibold tabular-nums text-foreground">
                 {isForeign || fixedCurrency
                   ? `${formatByCurrency(totalInTargetCurrency, targetCurrency)} ${targetCurrency}`
                   : `${formatLak(totalLak)} LAK`}
               </span>
             </div>
             <div className="text-right">
-              <span className="block text-[11px] text-muted">
+              <span className="block text-[11px] text-muted-foreground">
                 {isValidForeignChange ? 'CHANGE (LAK ONLY)' : 'ສະຖານະຍອດ'}
               </span>
               <span
-                className={`num text-sm font-semibold ${
+                className={`num text-sm font-semibold tabular-nums ${
                   roundedRemaining > 0.0001
                     ? partialAllowed
-                      ? 'text-fg-strong'
-                      : 'text-danger'
+                      ? 'text-foreground'
+                      : 'text-[var(--danger)]'
                     : roundedRemaining < -0.0001
-                    ? direction === 'out'
-                      ? isValidForeignChange
-                        ? 'text-success'
-                        : 'text-danger'
-                      : directionInRuleError
-                      ? 'text-danger'
-                      : 'text-success'
-                    : 'text-success'
+                      ? direction === 'out'
+                        ? isValidForeignChange
+                          ? 'text-[var(--success)]'
+                          : 'text-[var(--danger)]'
+                        : directionInRuleError
+                          ? 'text-[var(--danger)]'
+                          : 'text-[var(--success)]'
+                      : 'text-[var(--success)]'
                 }`}
               >
                 {roundedRemaining > 0.0001
@@ -1099,82 +1116,82 @@ export function MultiPayment({
                     ? 'ຄ້າງຫຼັງງວດນີ້'
                     : 'ຍັງຂາດ'
                   : roundedRemaining < -0.0001
-                  ? direction === 'out'
-                    ? isValidForeignChange
-                      ? 'ເງິນທອນ'
-                      : 'ເກີນຍອດ'
-                    : directionInRuleError
-                    ? 'ເງິນທອນເກີນກຳນົດ'
-                    : 'ເງິນທອນ'
-                  : 'ຄົບຖ້ວນ'}{' '}
+                    ? direction === 'out'
+                      ? isValidForeignChange
+                        ? 'ເງິນທອນ'
+                        : 'ເກີນຍອດ'
+                      : directionInRuleError
+                        ? 'ເງິນທອນເກີນກຳນົດ'
+                        : 'ເງິນທອນ'
+                    : 'ຄົບຖ້ວນ'}{' '}
                 {formatByCurrency(Math.abs(roundedRemaining), targetCurrency)} {targetCurrency}
               </span>
             </div>
           </div>
         ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-sm">
-          <div>
-            {!hideEquivalent && !isForeign && !fixedCurrency && (
-              <span className="text-muted">
-                ລວມທຽບເທົ່າ <span className="num font-medium text-fg">{formatLak(totalLak)} LAK</span>
-              </span>
-            )}
-            {lines.length > 1 && (isForeign || fixedCurrency) && (
-              <span className="text-muted">
-                ລວມ:{' '}
-                <strong className="num font-medium text-fg">
-                  {formatByCurrency(totalInTargetCurrency, targetCurrency)} {targetCurrency}
-                </strong>
-              </span>
-            )}
-          </div>
-          <span
-            className={
-              roundedRemaining > 0.0001
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
+            <div>
+              {!hideEquivalent && !isForeign && !fixedCurrency && (
+                <span className="text-muted-foreground">
+                  ລວມທຽບເທົ່າ <span className="num font-medium tabular-nums text-foreground">{formatLak(totalLak)} LAK</span>
+                </span>
+              )}
+              {lines.length > 1 && (isForeign || fixedCurrency) && (
+                <span className="text-muted-foreground">
+                  ລວມ:{' '}
+                  <strong className="num font-medium tabular-nums text-foreground">
+                    {formatByCurrency(totalInTargetCurrency, targetCurrency)} {targetCurrency}
+                  </strong>
+                </span>
+              )}
+            </div>
+            <span
+              className={
+                roundedRemaining > 0.0001
+                  ? partialAllowed
+                    ? 'text-foreground'
+                    : 'text-[var(--danger)]'
+                  : roundedRemaining < -0.0001
+                    ? direction === 'out'
+                      ? isValidForeignChange
+                        ? 'text-[var(--success)]'
+                        : 'text-[var(--danger)]'
+                      : directionInRuleError
+                        ? 'text-[var(--danger)]'
+                        : 'text-[var(--success)]'
+                    : 'text-[var(--success)]'
+              }
+            >
+              {roundedRemaining > 0.0001
                 ? partialAllowed
-                  ? 'text-fg-strong'
-                  : 'text-danger'
+                  ? 'ຄ້າງຫຼັງງວດນີ້'
+                  : 'ຍັງຂາດ'
                 : roundedRemaining < -0.0001
-                ? direction === 'out'
-                  ? isValidForeignChange
-                    ? 'text-success'
-                    : 'text-danger'
-                  : directionInRuleError
-                  ? 'text-danger'
-                  : 'text-success'
-                : 'text-success'
-            }
-          >
-            {roundedRemaining > 0.0001
-              ? partialAllowed
-                ? 'ຄ້າງຫຼັງງວດນີ້'
-                : 'ຍັງຂາດ'
-              : roundedRemaining < -0.0001
-              ? direction === 'out'
-                ? isValidForeignChange
-                  ? 'ເງິນທອນ (LAK ONLY)'
-                  : 'ເກີນຍອດຮັບ'
-                : directionInRuleError
-                ? 'ເງິນທອນເກີນກຳນົດ'
-                : 'ເງິນທອນ'
-              : 'ຄົບຖ້ວນ'}{' '}
-            <span className="num font-medium">
-              {formatByCurrency(Math.abs(roundedRemaining), targetCurrency)} {targetCurrency}
+                  ? direction === 'out'
+                    ? isValidForeignChange
+                      ? 'ເງິນທອນ (LAK ONLY)'
+                      : 'ເກີນຍອດຮັບ'
+                    : directionInRuleError
+                      ? 'ເງິນທອນເກີນກຳນົດ'
+                      : 'ເງິນທອນ'
+                  : 'ຄົບຖ້ວນ'}{' '}
+              <span className="num font-medium tabular-nums">
+                {formatByCurrency(Math.abs(roundedRemaining), targetCurrency)} {targetCurrency}
+              </span>
             </span>
-          </span>
-        </div>
+          </div>
         )
       ) : !hideEquivalent && !fixedCurrency ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-sm">
-          <span className="text-muted">
-            ລວມທຽບເທົ່າ <span className="num font-medium text-fg">{formatLak(totalLak)} LAK</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
+          <span className="text-muted-foreground">
+            ລວມທຽບເທົ່າ <span className="num font-medium tabular-nums text-foreground">{formatLak(totalLak)} LAK</span>
           </span>
         </div>
       ) : lines.length > 1 && fixedCurrency ? (
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-2 text-xs text-muted">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-2 text-xs text-muted-foreground">
           <span>
             ລວມມັດຈໍາ:{' '}
-            <strong className="num text-success font-medium">
+            <strong className="num font-medium tabular-nums text-[var(--success)]">
               {formatByCurrency(
                 lines.reduce((s, l) => s + (Number(clean(l.amount)) || 0), 0),
                 fixedCurrency,

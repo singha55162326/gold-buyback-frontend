@@ -5,8 +5,33 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { dec } from '@kpv/domain';
 import { api, ApiError, getStoredUser } from '@/lib/api';
 import { formatLak, formatRate, formatWeight, formatDateTime, formatByCurrency, gramsToBaht } from '@/lib/format';
-import { statusClass } from '@/lib/status';
 import { useRealtimeInvalidate } from '@/lib/realtime';
+import {
+  Check,
+  Eye,
+  Pencil,
+  Phone,
+  Plus,
+  Trash2,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { clean, isDecimal, isPhone, isPositive } from '@/lib/validate';
 import { useToast } from '@/components/toast';
 import { NumberInput } from '@/components/number-input';
@@ -187,11 +212,26 @@ const STATUS_LABEL: Record<CreditStatus, { lo: string }> = {
 const REALTIME_KEYS = ['credit', 'cash', 'notifications'] as const;
 const DOWN_PAYMENT_PRESETS = [0, 10, 20, 30, 50] as const;
 
+function statusBadgeVariant(status: string): BadgeProps['variant'] {
+  switch (status) {
+    case 'PENDING':
+      return 'warning';
+    case 'APPROVED':
+      return 'gold';
+    case 'COMPLETED':
+      return 'success';
+    case 'REJECTED':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
+}
+
 function ReadinessPill({ ok, label }: { ok: boolean; label: string }) {
   return (
-    <span className={`num text-[11px] ${ok ? 'status-success' : 'badge recessed text-muted'}`}>
+    <Badge variant={ok ? 'success' : 'secondary'} className="num text-[11px]">
       {label}
-    </span>
+    </Badge>
   );
 }
 
@@ -634,22 +674,21 @@ export default function CreditPage() {
         subtitle="ຂາຍຄຳແບບວາງດາວ — ຍອດຕິດໜີ້ບັນທຶກເປັນ AR (Cash) ຫຼັງ payment ອະນຸມັດ (TOR §5.3)"
         actions={
           canCreate ? (
-            <button
-              type="button"
-              className="btn-primary cursor-pointer"
-              onClick={openCreateForm}
-            >
-              + ສ້າງລາຍການສິນເຊື່ອ
-            </button>
+            <Button type="button" onClick={openCreateForm}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              ສ້າງລາຍການສິນເຊື່ອ
+            </Button>
           ) : undefined
         }
       />
 
       {shiftFailed && <QueryErrorNotice error={shiftError} onRetry={() => void refetchShift()} />}
       {!shiftFailed && !hasOpenShift && (
-        <div role="status" className="notice status-warning text-sm">
-          ກະຍັງບໍ່ໄດ້ເປີດ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນສ້າງລາຍການສິນເຊື່ອ
-        </div>
+        <Alert role="status" variant="warning">
+          <AlertDescription>
+            ກະຍັງບໍ່ໄດ້ເປີດ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນສ້າງລາຍການສິນເຊື່ອ
+          </AlertDescription>
+        </Alert>
       )}
 
       {skusFailed && <QueryErrorNotice error={skusError} onRetry={() => void refetchSkus()} />}
@@ -686,39 +725,28 @@ export default function CreditPage() {
             </div>
 
             <div className="ml-auto flex flex-wrap items-center gap-2.5">
-              <button
+              <Button
                 type="button"
-                className="btn-secondary cursor-pointer"
+                variant="outline"
                 disabled={saveMutation.isPending}
                 onClick={resetForm}
               >
                 ຍົກເລີກ
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="btn-primary min-w-[210px] cursor-pointer"
+                className="min-w-[210px]"
                 aria-describedby={formError ? 'credit-modal-error' : undefined}
                 disabled={!canSave || saveMutation.isPending}
                 onClick={() => saveMutation.mutate()}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 6L9 17l-5-5" />
-                </svg>
+                <Check className="h-4 w-4" aria-hidden="true" />
                 {saveMutation.isPending
                   ? 'ກຳລັງບັນທຶກ...'
                   : editingId
                   ? 'ບັນທຶກການແກ້ໄຂ'
                   : 'ຢືນຢັນສ້າງສິນເຊື່ອ'}
-              </button>
+              </Button>
             </div>
           </div>
         }
@@ -727,36 +755,44 @@ export default function CreditPage() {
           {/* ==========================================================
                LEFT COLUMN (7 cols): Step 1 (Customer) + Step 2 (Multi-line Gold & Down Payment)
                ========================================================== */}
-          <div className="flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-line">
+          <div className="flex flex-col gap-5 p-5 sm:p-6 lg:col-span-7 lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-border">
             {formError && (
-              <div id="credit-modal-error" role="alert" className="notice status-danger shrink-0 text-xs">
-                {formError}
-              </div>
+              <Alert id="credit-modal-error" variant="destructive" className="shrink-0">
+                <AlertDescription className="text-xs">{formError}</AlertDescription>
+              </Alert>
             )}
 
             {editingId && (
-              <div className="notice status-warning shrink-0 text-xs">
-                ກຳລັງແກ້ໄຂລາຍການສິນເຊື່ອ (ສະຖານະ PENDING) — ອັດຕາແລກປ່ຽນຈະຖືກຄຳນວນຕາມປັດຈຸບັນ
-              </div>
+              <Alert variant="warning" className="shrink-0">
+                <AlertDescription className="text-xs">
+                  ກຳລັງແກ້ໄຂລາຍການສິນເຊື່ອ (ສະຖານະ PENDING) — ອັດຕາແລກປ່ຽນຈະຖືກຄຳນວນຕາມປັດຈຸບັນ
+                </AlertDescription>
+              </Alert>
             )}
 
             {!editingId && !hasOpenShift && (
-              <div role="alert" className="notice status-warning shrink-0 text-xs">
-                ກະຍັງບໍ່ໄດ້ເປີດ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນສ້າງລາຍການສິນເຊື່ອ
-              </div>
+              <Alert variant="warning" className="shrink-0">
+                <AlertDescription className="text-xs">
+                  ກະຍັງບໍ່ໄດ້ເປີດ — ກະລຸນາກົດ &quot;ເປີດກະ&quot; ກ່ອນສ້າງລາຍການສິນເຊື່ອ
+                </AlertDescription>
+              </Alert>
             )}
 
             {ratesFailed && (
-              <div role="alert" className="notice status-warning flex shrink-0 items-center justify-between gap-2 text-xs">
-                <span>ໂຫຼດອັດຕາແລກປ່ຽນບໍ່ສຳເລັດ — ສາມາດຮັບ LAK ໄດ້ ແຕ່ຕ້ອງໂຫຼດອັດຕາໃໝ່ຫາກຮັບ THB/USD</span>
-                <button
+              <Alert variant="warning" className="flex shrink-0 items-center justify-between gap-2">
+                <AlertDescription className="text-xs">
+                  ໂຫຼດອັດຕາແລກປ່ຽນບໍ່ສຳເລັດ — ສາມາດຮັບ LAK ໄດ້ ແຕ່ຕ້ອງໂຫຼດອັດຕາໃໝ່ຫາກຮັບ THB/USD
+                </AlertDescription>
+                <Button
                   type="button"
-                  className="btn-secondary h-7 min-h-0 shrink-0 cursor-pointer px-2.5 text-[11px]"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 shrink-0 px-2.5 text-[11px]"
                   onClick={() => void refetchRates()}
                 >
                   ໂຫຼດຄືນ
-                </button>
-              </div>
+                </Button>
+              </Alert>
             )}
 
             {/* ── ຂັ້ນຕອນ 1: ຂໍ້ມູນລູກຄ້າ ── */}
@@ -764,39 +800,32 @@ export default function CreditPage() {
               <div className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-active)] bg-[var(--gold-tint)] text-xs font-bold text-gold"
+                  className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
                 >
                   1
                 </span>
-                <h3 id="credit-step-1" className="text-sm font-semibold text-fg-strong">
+                <h3 id="credit-step-1" className="font-serif text-sm font-semibold text-foreground">
                   ຂໍ້ມູນລູກຄ້າ
                 </h3>
               </div>
 
               <div className="sm:max-w-xs">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className="label mb-0" htmlFor="phone">
+                  <Label className="text-xs text-muted-foreground" htmlFor="phone">
                     ເບີໂທລູກຄ້າ (8 ໂຕ) <span className="text-danger">*</span>
-                  </label>
-                  <span className={`num text-[11px] font-semibold ${phoneValid ? 'text-success' : 'text-muted'}`}>
+                  </Label>
+                  <span className={`num text-[11px] font-semibold ${phoneValid ? 'text-success' : 'text-muted-foreground'}`}>
                     {phone.length}/8
                   </span>
                 </div>
-                <div className="input-icon">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                <div className="relative">
+                  <Phone
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                     aria-hidden="true"
-                  >
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                  </svg>
-                  <input
+                  />
+                  <Input
                     id="phone"
-                    className="input num font-medium tracking-wide"
+                    className="num pl-9 font-medium tracking-wide"
                     inputMode="numeric"
                     maxLength={8}
                     placeholder="20XXXXXX"
@@ -804,7 +833,7 @@ export default function CreditPage() {
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                   />
                 </div>
-                <p className={`mt-1 text-[11px] ${phoneValid ? 'text-success' : 'text-muted'}`}>
+                <p className={`mt-1 text-[11px] ${phoneValid ? 'text-success' : 'text-muted-foreground'}`}>
                   {phone.length === 0
                     ? 'ຕົວຢ່າງ: 20555123 (8 ໂຕ)'
                     : phoneValid
@@ -814,7 +843,7 @@ export default function CreditPage() {
               </div>
             </section>
 
-            <div className="divider shrink-0" aria-hidden="true" />
+            <Separator className="shrink-0" />
 
             {/* ── ຂັ້ນຕອນ 2: ລາຍການຄຳ (ຫຼາຍແຖວ) & ເງິນວາງດາວ ── */}
             <section
@@ -825,38 +854,30 @@ export default function CreditPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-active)] bg-[var(--gold-tint)] text-xs font-bold text-gold"
+                    className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
                   >
                     2
                   </span>
-                  <h3 id="credit-step-2" className="text-sm font-semibold text-fg-strong">
+                  <h3 id="credit-step-2" className="font-serif text-sm font-semibold text-foreground">
                     ລາຍການຄຳ ແລະ ລາຄາຂາຍ
                   </h3>
                   {lines.length > 1 && (
-                    <span className="num badge bg-[var(--gold-tint)] text-[11px] font-semibold text-gold">
+                    <Badge variant="gold" className="num text-[11px] font-semibold">
                       {lines.length} ລາຍການ · ເລື່ອນເບິ່ງໄດ້
-                    </span>
+                    </Badge>
                   )}
                 </div>
 
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary h-9 min-h-[36px] shrink-0 cursor-pointer px-3 text-xs"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
                   onClick={handleAddLine}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-3.5 w-3.5 text-gold"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
+                  <Plus className="h-3.5 w-3.5 text-[var(--gold-text)]" aria-hidden="true" />
                   ເພີ່ມແຖວຄຳ
-                </button>
+                </Button>
               </div>
 
               <div
@@ -886,39 +907,41 @@ export default function CreditPage() {
                   return (
                     <div
                       key={i}
-                      className={`recessed rounded-2xl p-3.5 transition-colors duration-150 ${
-                        lineReady ? 'border-[var(--border-hover)]' : ''
+                      className={`rounded-xl border bg-secondary/60 p-3.5 transition-colors duration-150 ${
+                        lineReady ? 'border-[var(--border-hover)]' : 'border-border'
                       }`}
                     >
-                      <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--row-line)] pb-2">
+                      <div className="mb-3 flex items-center justify-between gap-2 border-b border-border/70 pb-2">
                         <div className="flex items-center gap-2">
-                          <span className="badge bg-[var(--gold-tint)] font-bold text-gold">#{i + 1}</span>
-                          <span className={lineReady ? 'status-success' : 'status-warning'}>
+                          <Badge variant="gold" className="num font-bold">#{i + 1}</Badge>
+                          <Badge variant={lineReady ? 'success' : 'warning'}>
                             {lineReady ? 'ຂໍ້ມູນຄົບ' : 'ປ້ອນໃຫ້ຄົບ'}
-                          </span>
+                          </Badge>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="num text-sm font-bold text-fg-strong">
+                          <span className="num text-sm font-bold text-foreground">
                             {isPositive(cleanSp) ? `${formatLak(cleanSp)} LAK` : '0 LAK'}
                           </span>
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost h-8 min-h-[32px] cursor-pointer px-2 text-xs text-danger disabled:cursor-not-allowed"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                             disabled={lines.length === 1}
                             aria-label={`ລຶບແຖວທີ ${i + 1}`}
                             onClick={() => handleRemoveLine(i)}
                           >
-                            ✕
-                          </button>
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
                         </div>
                       </div>
 
                       {/* Row 1: SKU & Cabinet (Both Required) */}
                       <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         <div>
-                          <label className="label text-xs" htmlFor={`line-sku-${i}`}>
+                          <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`line-sku-${i}`}>
                             ລາຍການ SKU <span className="text-danger">*</span>
-                          </label>
+                          </Label>
                           <SkuCombobox
                             id={`line-sku-${i}`}
                             ariaLabel="ລາຍການ SKU"
@@ -956,9 +979,9 @@ export default function CreditPage() {
                         </div>
 
                         <div>
-                          <label className="label text-xs" htmlFor={`line-cabinet-${i}`}>
+                          <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`line-cabinet-${i}`}>
                             ຕູ້ເຄື່ອງ <span className="text-danger">*</span>
-                          </label>
+                          </Label>
                           <select
                             id={`line-cabinet-${i}`}
                             required
@@ -978,11 +1001,11 @@ export default function CreditPage() {
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
                         <div className="sm:col-span-3">
                           <div className="mb-1 flex items-center justify-between gap-1">
-                            <label className="label mb-0 text-xs" htmlFor={`line-weight-${i}`}>
+                            <Label className="text-xs text-muted-foreground" htmlFor={`line-weight-${i}`}>
                               ນ້ຳໜັກ/ຊິ້ນ (g) <span className="text-danger">*</span>
-                            </label>
+                            </Label>
                             {bahtText && bahtText !== '—' && (
-                              <span className="num text-[10px] font-semibold text-gold">
+                              <span className="num text-[10px] font-semibold text-[var(--gold-text)]">
                                 ≈ {bahtText} ບາດ
                               </span>
                             )}
@@ -992,7 +1015,7 @@ export default function CreditPage() {
                             id={`line-weight-${i}`}
                             readOnly
                             aria-readonly="true"
-                            className="input num font-semibold bg-recessed text-fg-strong cursor-not-allowed select-none"
+                            className="input num cursor-not-allowed select-none bg-secondary/60 font-semibold text-foreground"
                             placeholder="0.00"
                             value={line.weightG}
                             onValueChange={() => {}}
@@ -1000,12 +1023,12 @@ export default function CreditPage() {
                         </div>
 
                         <div className="sm:col-span-2">
-                          <label className="label mb-1 text-xs" htmlFor={`line-qty-${i}`}>
+                          <Label className="mb-1 block text-xs text-muted-foreground" htmlFor={`line-qty-${i}`}>
                             ຈຳນວນ (ຊິ້ນ)
-                          </label>
-                          <input
+                          </Label>
+                          <Input
                             id={`line-qty-${i}`}
-                            className="input num font-semibold"
+                            className="num font-semibold"
                             type="number"
                             min={1}
                             step={1}
@@ -1028,11 +1051,11 @@ export default function CreditPage() {
 
                         <div className="sm:col-span-3">
                           <div className="mb-1 flex items-center justify-between gap-1">
-                            <label className="label mb-0 text-xs" htmlFor={`line-pattern-${i}`}>
+                            <Label className="text-xs text-muted-foreground" htmlFor={`line-pattern-${i}`}>
                               ຄ່າລາຍ (LAK)
-                            </label>
+                            </Label>
                             {line.quantity > 1 && linePatternFee.gt(0) && (
-                              <span className="num text-[10px] font-semibold text-gold">
+                              <span className="num text-[10px] font-semibold text-[var(--gold-text)]">
                                 ລວມ {formatLak(linePatternTotal.toFixed(0))}
                               </span>
                             )}
@@ -1061,11 +1084,11 @@ export default function CreditPage() {
 
                         <div className="sm:col-span-4">
                           <div className="mb-1 flex items-center justify-between gap-1">
-                            <label className="label mb-0 text-xs" htmlFor={`line-sell-${i}`}>
+                            <Label className="text-xs text-muted-foreground" htmlFor={`line-sell-${i}`}>
                               ລາຄາຂາຍແຖວນີ້ (LAK) <span className="text-danger">*</span>
-                            </label>
+                            </Label>
                             {productUnitSell !== null && (
-                              <span className="num text-[10px] font-semibold text-gold">
+                              <span className="num text-[10px] font-semibold text-[var(--gold-text)]">
                                 {line.quantity > 1
                                   ? `${formatLak(productUnitSell.plus(linePatternFee).toFixed(0))} × ${line.quantity}`
                                   : linePatternFee.gt(0)
@@ -1079,7 +1102,7 @@ export default function CreditPage() {
                             id={`line-sell-${i}`}
                             readOnly
                             aria-readonly="true"
-                            className="input num font-semibold bg-recessed text-fg-strong cursor-not-allowed select-none"
+                            className="input num cursor-not-allowed select-none bg-secondary/60 font-semibold text-foreground"
                             placeholder="0"
                             unit="LAK"
                             value={line.sellPrice}
@@ -1103,19 +1126,21 @@ export default function CreditPage() {
               </div>
 
               {!allLinesValid && readyLines.length > 0 && (
-                <div className="notice status-warning shrink-0 text-xs">
-                  ມີແຖວທີ່ຍັງປ້ອນຂໍ້ມູນບໍ່ຄົບ — ກະລຸນາເລືອກລາຍການ SKU, ຕູ້ເຄື່ອງ, ນ້ຳໜັກ ແລະ ລາຄາຂາຍໃຫ້ຄົບທຸກແຖວ
-                </div>
+                <Alert variant="warning" className="shrink-0">
+                  <AlertDescription className="text-xs">
+                    ມີແຖວທີ່ຍັງປ້ອນຂໍ້ມູນບໍ່ຄົບ — ກະລຸນາເລືອກລາຍການ SKU, ຕູ້ເຄື່ອງ, ນ້ຳໜັກ ແລະ ລາຄາຂາຍໃຫ້ຄົບທຸກແຖວ
+                  </AlertDescription>
+                </Alert>
               )}
 
               {/* Down Payment Block */}
-              <div className="recessed shrink-0 space-y-2.5 rounded-2xl p-4">
+              <div className="shrink-0 space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="label mb-0 text-xs" htmlFor="downPayment">
+                  <Label className="text-xs text-muted-foreground" htmlFor="downPayment">
                     ເງິນວາງດາວທັງໝົດ (LAK) <span className="text-danger">*</span>
-                  </label>
+                  </Label>
                   {downPercentLabel !== null && (
-                    <span className="num text-[11px] font-semibold text-gold">
+                    <span className="num text-[11px] font-semibold text-[var(--gold-text)]">
                       {downPercentLabel}% ຂອງລາຄາຂາຍລວມ ({formatLak(lineTotals.sellPrice)} LAK)
                     </span>
                   )}
@@ -1135,23 +1160,27 @@ export default function CreditPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 sm:col-span-6">
                     {DOWN_PAYMENT_PRESETS.map((pct) => (
-                      <button
+                      <Button
                         key={pct}
                         type="button"
+                        variant="outline"
+                        size="sm"
                         disabled={!lineTotals.hasSellPrice}
                         onClick={() => applyDownPaymentPreset(pct)}
-                        className="num cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--gold-tint)]/40 px-2.5 py-1 text-[11px] font-medium text-fg transition-colors duration-150 hover:border-[var(--border-active)] hover:bg-[var(--gold-tint)] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="num h-8 px-2.5 text-[11px] hover:border-primary hover:bg-primary/5 hover:text-primary"
                       >
                         {pct === 0 ? '0% (ບໍ່ດາວ)' : `${pct}%`}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
 
                 {downExceedsSell && (
-                  <div role="alert" className="notice status-danger text-xs">
-                    ເງິນວາງດາວ ({formatLak(cleanDownPayment)} LAK) ຕ້ອງບໍ່ເກີນລາຄາຂາຍລວມ ({formatLak(lineTotals.sellPrice)} LAK)
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertDescription className="text-xs">
+                      ເງິນວາງດາວ ({formatLak(cleanDownPayment)} LAK) ຕ້ອງບໍ່ເກີນລາຄາຂາຍລວມ ({formatLak(lineTotals.sellPrice)} LAK)
+                    </AlertDescription>
+                  </Alert>
                 )}
               </div>
             </section>
@@ -1160,61 +1189,63 @@ export default function CreditPage() {
           {/* ==========================================================
                RIGHT COLUMN (5 cols): Live AR Summary + Step 3 (Down Payment Receipt)
                ========================================================== */}
-          <div className="nav-scroll flex flex-col justify-between bg-[var(--gold-tint)]/30 p-5 sm:p-6 lg:col-span-5 lg:min-h-0 lg:overflow-y-auto">
+          <div className="nav-scroll flex flex-col justify-between bg-secondary/40 p-5 sm:p-6 lg:col-span-5 lg:min-h-0 lg:overflow-y-auto">
             <div className="space-y-5">
               {/* ── ສະຫຼຸບຍອດສິນເຊື່ອ (Receipt-Style Summary Card) ── */}
-              <section aria-label="ຜົນການຄຳນວນສິນເຊື່ອ" className="summary-card rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between border-b border-[var(--row-line)] pb-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-gold">
-                    ສະຫຼຸບການຄຳນວນ (§5.3)
-                  </span>
-                  <span className="live-dot text-[11px]">ຄຳນວນສົດ</span>
-                </div>
+              <Card aria-label="ຜົນການຄຳນວນສິນເຊື່ອ" className="rounded-xl border border-border bg-card shadow-sm">
+                <CardContent className="p-4 sm:p-5">
+                  <div className="flex items-center justify-between border-b border-border pb-3">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-text)]">
+                      ສະຫຼຸບການຄຳນວນ (§5.3)
+                    </span>
+                    <span className="live-dot text-[11px]">ຄຳນວນສົດ</span>
+                  </div>
 
-                <div className="my-4">
-                  <div className="text-xs text-muted">
-                    ຍອດເງິນສິນເຊື່ອຕິດໜີ້ (AR Cash)
+                  <div className="my-4">
+                    <div className="text-xs text-muted-foreground">
+                      ຍອດເງິນສິນເຊື່ອຕິດໜີ້ (AR Cash)
+                    </div>
+                    <div className="num mt-0.5 font-serif text-3xl font-bold tracking-tight text-foreground">
+                      {outstanding === null ? '—' : `${formatLak(outstanding)} LAK`}
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      ສູດ: ລາຄາຂາຍລວມ − ເງິນວາງດາວ
+                    </div>
                   </div>
-                  <div className="num mt-0.5 text-3xl font-bold tracking-tight text-gold-gradient">
-                    {outstanding === null ? '—' : `${formatLak(outstanding)} LAK`}
-                  </div>
-                  <div className="mt-1 text-xs text-muted">
-                    ສູດ: ລາຄາຂາຍລວມ − ເງິນວາງດາວ
-                  </div>
-                </div>
 
-                <div className="recessed grid grid-cols-3 gap-2 rounded-xl p-3">
-                  <div>
-                    <div className="text-[11px] text-muted">ລາຄາຂາຍລວມ</div>
-                    <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                      {lineTotals.hasSellPrice ? formatLak(lineTotals.sellPrice) : '0'}
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-border bg-secondary/60 p-3">
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">ລາຄາຂາຍລວມ</div>
+                      <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                        {lineTotals.hasSellPrice ? formatLak(lineTotals.sellPrice) : '0'}
+                      </div>
+                      <div className="num text-[10px] text-muted-foreground">
+                        {Number(lineTotals.patternFee) > 0
+                          ? `ລວມຄ່າລາຍ ${formatLak(lineTotals.patternFee)}`
+                          : `${readyLines.length}/${lines.length} ລາຍການ`}
+                      </div>
                     </div>
-                    <div className="num text-[10px] text-muted">
-                      {Number(lineTotals.patternFee) > 0
-                        ? `ລວມຄ່າລາຍ ${formatLak(lineTotals.patternFee)}`
-                        : `${readyLines.length}/${lines.length} ລາຍການ`}
+                    <div className="border-l border-border pl-2.5">
+                      <div className="text-[11px] text-muted-foreground">ເງິນວາງດາວ</div>
+                      <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                        {downPaymentValid ? formatLak(cleanDownPayment) : '0'}
+                      </div>
+                      <div className="num text-[10px] text-muted-foreground">
+                        {downPercentLabel !== null ? `${downPercentLabel}%` : 'LAK'}
+                      </div>
+                    </div>
+                    <div className="border-l border-border pl-2.5">
+                      <div className="text-[11px] text-muted-foreground">ນ້ຳໜັກລວມ</div>
+                      <div className="num mt-0.5 text-sm font-semibold text-foreground">
+                        {Number(lineTotals.weightG) > 0 ? `${formatWeight(lineTotals.weightG)} g` : '0 g'}
+                      </div>
+                      <div className="num text-[10px] text-muted-foreground">
+                        {lineTotals.quantity} ຊິ້ນ
+                      </div>
                     </div>
                   </div>
-                  <div className="border-l border-[var(--row-line)] pl-2.5">
-                    <div className="text-[11px] text-muted">ເງິນວາງດາວ</div>
-                    <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                      {downPaymentValid ? formatLak(cleanDownPayment) : '0'}
-                    </div>
-                    <div className="num text-[10px] text-muted">
-                      {downPercentLabel !== null ? `${downPercentLabel}%` : 'LAK'}
-                    </div>
-                  </div>
-                  <div className="border-l border-[var(--row-line)] pl-2.5">
-                    <div className="text-[11px] text-muted">ນ້ຳໜັກລວມ</div>
-                    <div className="num mt-0.5 text-sm font-semibold text-fg-strong">
-                      {Number(lineTotals.weightG) > 0 ? `${formatWeight(lineTotals.weightG)} g` : '0 g'}
-                    </div>
-                    <div className="num text-[10px] text-muted">
-                      {lineTotals.quantity} ຊິ້ນ
-                    </div>
-                  </div>
-                </div>
-              </section>
+                </CardContent>
+              </Card>
 
               {/* ── ຂັ້ນຕອນ 3: ຮັບເງິນວາງດາວ ── */}
               <section className="space-y-3" aria-labelledby="credit-step-3">
@@ -1222,27 +1253,29 @@ export default function CreditPage() {
                   <div className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-active)] bg-[var(--gold-tint)] text-xs font-bold text-gold"
+                      className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
                     >
                       3
                     </span>
-                    <h3 id="credit-step-3" className="text-sm font-semibold text-fg-strong">
+                    <h3 id="credit-step-3" className="font-serif text-sm font-semibold text-foreground">
                       Receive — ເງິນວາງດາວ
                     </h3>
                   </div>
 
                   {rates && (
-                    <div className="num flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
-                      <span className="badge recessed">1 THB = {formatRate(rates.thbSellRate)}</span>
-                      <span className="badge recessed">1 USD = {formatRate(rates.usdSellRate)}</span>
+                    <div className="num flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <Badge variant="secondary" className="num text-[10px]">1 THB = {formatRate(rates.thbSellRate)}</Badge>
+                      <Badge variant="secondary" className="num text-[10px]">1 USD = {formatRate(rates.usdSellRate)}</Badge>
                     </div>
                   )}
                 </div>
 
                 {isZeroDownPayment ? (
-                  <div className="notice status-success text-xs">
-                    ເງິນວາງດາວ 0 LAK — ຍອດຕິດໜີ້ເຕັມ 100% ({lineTotals.hasSellPrice ? `${formatLak(lineTotals.sellPrice)} LAK` : '0 LAK'}) ບໍ່ຕ້ອງຮັບເງິນໜ້າຮ້ານ
-                  </div>
+                  <Alert variant="success">
+                    <AlertDescription className="text-xs">
+                      ເງິນວາງດາວ 0 LAK — ຍອດຕິດໜີ້ເຕັມ 100% ({lineTotals.hasSellPrice ? `${formatLak(lineTotals.sellPrice)} LAK` : '0 LAK'}) ບໍ່ຕ້ອງຮັບເງິນໜ້າຮ້ານ
+                    </AlertDescription>
+                  </Alert>
                 ) : (
                   <>
                     <MultiPayment
@@ -1258,15 +1291,15 @@ export default function CreditPage() {
                     />
 
                     {downReceiptSummary && Number(downReceiptSummary.totalLak) > 0 && (
-                      <div className="recessed flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs">
+                      <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/60 px-3.5 py-2.5 text-xs">
                         <div>
-                          <span className="block text-[11px] text-muted">ຍອດຮັບເງິນລວມ</span>
-                          <span className="num font-semibold text-fg-strong">
+                          <span className="block text-[11px] text-muted-foreground">ຍອດຮັບເງິນລວມ</span>
+                          <span className="num font-semibold text-foreground">
                             {formatLak(downReceiptSummary.totalLak)} LAK
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="block text-[11px] text-muted">
+                          <span className="block text-[11px] text-muted-foreground">
                             {Number(downReceiptSummary.changeLak) > 0 ? 'ເງິນທອນ (LAK)' : 'ສະຖານະ'}
                           </span>
                           <span
@@ -1285,12 +1318,12 @@ export default function CreditPage() {
                     )}
 
                     {downReceiptCheck.error && (
-                      <div role="alert" className="notice status-danger text-xs">
-                        {downReceiptCheck.error}
-                      </div>
+                      <Alert variant="destructive">
+                        <AlertDescription className="text-xs">{downReceiptCheck.error}</AlertDescription>
+                      </Alert>
                     )}
 
-                    <p className="text-[11px] leading-relaxed text-muted">
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
                       ຍອດຮັບ (LAK) ຕ້ອງ ≥ ເງິນວາງດາວ · LAK ສາມາດຮັບເກີນເພື່ອທອນເປັນ LAK ໄດ້ · ເງິນທອນ THB ≤ 1,000 THB, USD ≤ 100 USD
                     </p>
                   </>
@@ -1301,11 +1334,11 @@ export default function CreditPage() {
         </div>
       </Dialog>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">History ສິນເຊື່ອ</h2>
-          <span className="num text-xs text-muted">{filteredRows.length} ລາຍການ</span>
-        </div>
+      <Card data-fade className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-border px-5 py-4">
+          <CardTitle className="font-serif text-base font-semibold text-foreground">History ສິນເຊື່ອ</CardTitle>
+          <span className="num text-xs text-muted-foreground">{filteredRows.length} ລາຍການ</span>
+        </CardHeader>
 
         <OrderFilterBar
           history={history}
@@ -1327,25 +1360,25 @@ export default function CreditPage() {
           }
         />
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ສິນເຊື່ອ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ</th>
-                <th>ວັນທີ</th>
-                <th>ເບີໂທ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th className="text-right">ຈຳນວນ</th>
-                <th className="text-right">ລາຄາຂາຍ</th>
-                <th className="text-right">ເງິນວາງດາວ</th>
-                <th className="text-right">ຍອດຕິດໜີ້ / ຄ້າງຮັບ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th>ຜູ້ແກ້ໄຂ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="History ສິນເຊື່ອ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດ</TableHead>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ເບີໂທ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead className="text-right">ຈຳນວນ</TableHead>
+                <TableHead className="text-right">ລາຄາຂາຍ</TableHead>
+                <TableHead className="text-right">ເງິນວາງດາວ</TableHead>
+                <TableHead className="text-right">ຍອດຕິດໜີ້ / ຄ້າງຮັບ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={12}
                 isError={creditsFailed}
@@ -1358,55 +1391,55 @@ export default function CreditPage() {
                 const canAct = canManageRow(row);
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs">{row.code}</td>
-                    <td>{formatDateTime(row.createdAt)}</td>
-                    <td className="num">{row.customer.phone}</td>
-                    <td className="num text-right">{formatWeight(row.weightG)}</td>
-                    <td className="num text-right">{row.quantity}</td>
-                    <td className="num sell-price text-right">{formatLak(row.sellPrice)}</td>
-                    <td className="num text-right">{formatLak(row.downPayment)}</td>
-                    <td className="num text-right font-medium">{formatLak(row.outstanding)}</td>
-                    <td>
-                      <span className={statusClass(row.status)}>
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs font-semibold text-foreground">{row.code}</TableCell>
+                    <TableCell className="num whitespace-nowrap text-xs">{formatDateTime(row.createdAt)}</TableCell>
+                    <TableCell className="num">{row.customer.phone}</TableCell>
+                    <TableCell className="num text-right">{formatWeight(row.weightG)}</TableCell>
+                    <TableCell className="num text-right">{row.quantity}</TableCell>
+                    <TableCell className="num sell-price text-right">{formatLak(row.sellPrice)}</TableCell>
+                    <TableCell className="num text-right">{formatLak(row.downPayment)}</TableCell>
+                    <TableCell className="num text-right font-semibold text-foreground">{formatLak(row.outstanding)}</TableCell>
+                    <TableCell>
+                      <Badge variant={statusBadgeVariant(row.status)}>
                         {STATUS_LABEL[row.status]?.lo ?? row.status}
-                      </span>
-                    </td>
-                    <td className="text-muted">{row.createdBy ?? '—'}</td>
-                    <td className="text-muted">{row.updatedBy ?? '—'}</td>
-                    <td className="text-right">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{row.createdBy ?? '—'}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{row.updatedBy ?? '—'}</TableCell>
+                    <TableCell className="text-right">
                       <div className="flex flex-nowrap items-center justify-end gap-1 whitespace-nowrap">
                         <div className="flex items-center gap-0.5">
-                          <button
+                          <Button
                             type="button"
-                            className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-line/40 hover:text-fg"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
                             title="ເບິ່ງລາຍລະອຽດ"
                             aria-label={`View ${row.code}`}
                             onClick={() => setViewingRow(row)}
                           >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                              <circle cx="12" cy="12" r="3" />
-                            </svg>
-                          </button>
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          </Button>
                           {row.status === 'PENDING' && canCreate && canAct && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-[var(--gold)] transition-colors hover:bg-[var(--gold-tint)]"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                               title="ແກ້ໄຂລາຍການ"
                               aria-label={`ແກ້ໄຂ ${row.code}`}
                               onClick={() => startEdit(row)}
                             >
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                              </svg>
-                            </button>
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Button>
                           )}
                           {row.status === 'PENDING' && (canAct || canCancelAsPayment) && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-danger transition-colors hover:bg-[var(--danger-bg)]"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                               title="ຍົກເລີກລາຍການ"
                               aria-label={`ຍົກເລີກ ${row.code}`}
                               onClick={() => {
@@ -1415,19 +1448,17 @@ export default function CreditPage() {
                                 setCancelError(null);
                               }}
                             >
-                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="10" />
-                                <line x1="15" y1="9" x2="9" y2="15" />
-                                <line x1="9" y1="9" x2="15" y2="15" />
-                              </svg>
-                            </button>
+                              <XCircle className="h-4 w-4" aria-hidden="true" />
+                            </Button>
                           )}
                           {(row.status === 'PENDING' || row.status === 'REJECTED' || row.status === 'CANCELLED') &&
                             canCreate &&
                             canAct && (
-                              <button
+                              <Button
                                 type="button"
-                                className="btn-ghost flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg p-1.5 text-danger transition-colors hover:bg-[var(--danger-bg)]"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                                 title="ລຶບລາຍການ"
                                 aria-label={`ລຶບ ${row.code}`}
                                 onClick={() => {
@@ -1435,25 +1466,20 @@ export default function CreditPage() {
                                   setDeleteError(null);
                                 }}
                               >
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <polyline points="3 6 5 6 21 6" />
-                                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                  <line x1="10" y1="11" x2="10" y2="17" />
-                                  <line x1="14" y1="11" x2="14" y2="17" />
-                                </svg>
-                              </button>
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              </Button>
                             )}
                         </div>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       {/* ── Dialog ລາຍລະອຽດສິນເຊື່ອ (Pop-up Modal) ── */}
       <Dialog
@@ -1465,22 +1491,22 @@ export default function CreditPage() {
         dismissOnScrim
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-muted">
+            <div className="text-xs text-muted-foreground">
               {detailRow && (
                 <>
-                  ສ້າງເມື່ອ: <span className="num font-medium text-fg">{formatDateTime(detailRow.createdAt)}</span>
-                  {' · '}ຜູ້ບັນທຶກ: <span className="font-medium text-fg">{detailRow.createdBy ?? '—'}</span>
+                  ສ້າງເມື່ອ: <span className="num font-medium text-foreground">{formatDateTime(detailRow.createdAt)}</span>
+                  {' · '}ຜູ້ບັນທຶກ: <span className="font-medium text-foreground">{detailRow.createdBy ?? '—'}</span>
                   {detailRow.updatedBy && detailRow.updatedBy !== detailRow.createdBy && (
-                    <> · ແກ້ໄຂ/ອະນຸມັດ: <span className="font-medium text-fg">{detailRow.updatedBy}</span></>
+                    <> · ແກ້ໄຂ/ອະນຸມັດ: <span className="font-medium text-foreground">{detailRow.updatedBy}</span></>
                   )}
                 </>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {detailRow && detailRow.status === 'PENDING' && canCreate && canManageRow(detailRow) && (
-                <button
+                <Button
                   type="button"
-                  className="btn-secondary cursor-pointer"
+                  variant="outline"
                   onClick={() => {
                     const target = detailRow;
                     setViewingRow(null);
@@ -1488,11 +1514,11 @@ export default function CreditPage() {
                   }}
                 >
                   ແກ້ໄຂ
-                </button>
+                </Button>
               )}
-              <button type="button" className="btn-secondary cursor-pointer" onClick={() => setViewingRow(null)}>
+              <Button type="button" onClick={() => setViewingRow(null)}>
                 ປິດ
-              </button>
+              </Button>
             </div>
           </div>
         }
@@ -1503,44 +1529,44 @@ export default function CreditPage() {
               <QueryErrorNotice error={detailError} onRetry={() => void refetchDetail()} />
             )}
 
-            <div className="recessed grid gap-3 rounded-xl p-4 sm:grid-cols-3">
+            <div className="grid gap-3 rounded-xl border border-border bg-secondary/60 p-4 sm:grid-cols-3">
               <div>
-                <div className="text-xs text-muted">ລາຄາຂາຍ / ວາງດາວ</div>
-                <div className="num font-semibold text-fg">
+                <div className="text-xs text-muted-foreground">ລາຄາຂາຍ / ວາງດາວ</div>
+                <div className="num font-semibold text-foreground">
                   {formatLak(detailRow.sellPrice)} LAK
                 </div>
                 {Number(detailRow.patternFee ?? 0) > 0 && (
-                  <div className="num text-xs text-gold">
+                  <div className="num text-xs text-[var(--gold-text)]">
                     ຄ່າລາຍລວມ {formatLak(detailRow.patternFee!)} LAK
                   </div>
                 )}
-                <div className="num text-xs text-muted">
+                <div className="num text-xs text-muted-foreground">
                   ວາງດາວ {formatLak(detailRow.downPayment)} LAK
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ຮັບແລ້ວ / ຄ້າງຮັບ</div>
-                <div className="num font-medium text-fg">
+                <div className="text-xs text-muted-foreground">ຮັບແລ້ວ / ຄ້າງຮັບ</div>
+                <div className="num font-medium text-foreground">
                   {formatLak(detailRow.paidAmount ?? '0')} LAK
                 </div>
-                <div className="num text-xs font-semibold text-fg-strong">
+                <div className="num text-xs font-semibold text-foreground">
                   ຄ້າງ {formatLak(detailRow.outstanding)} LAK
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ສະຖານະ</div>
+                <div className="text-xs text-muted-foreground">ສະຖານະ</div>
                 <div className="mt-1">
-                  <span className={statusClass(detailRow.status)}>
+                  <Badge variant={statusBadgeVariant(detailRow.status)}>
                     {STATUS_LABEL[detailRow.status]?.lo ?? detailRow.status}
-                  </span>
+                  </Badge>
                 </div>
                 {detailRow.approvedAt && (
-                  <div className="num mt-1 text-[11px] text-muted">
+                  <div className="num mt-1 text-[11px] text-muted-foreground">
                     ອະນຸມັດ: {formatDateTime(detailRow.approvedAt)}
                   </div>
                 )}
                 {detailRow.settledAt && (
-                  <div className="num text-[11px] text-muted">
+                  <div className="num text-[11px] text-muted-foreground">
                     ຊຳຣະຄົບ: {formatDateTime(detailRow.settledAt)}
                   </div>
                 )}
@@ -1548,30 +1574,32 @@ export default function CreditPage() {
             </div>
 
             {detailRow.rejectReason && (
-              <div className="notice status-danger text-xs">
-                ເຫດຜົນ: {detailRow.rejectReason}
-              </div>
+              <Alert variant="destructive">
+                <AlertDescription className="text-xs">
+                  ເຫດຜົນ: {detailRow.rejectReason}
+                </AlertDescription>
+              </Alert>
             )}
 
             {/* Gold Items List */}
-            <div>
-              <h3 className="label mb-2">
+            <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
+              <h3 className="text-xs font-semibold text-[var(--gold-text)]">
                 ລາຍການຄຳໃນບິນ ({(detailRow.lines?.length ?? 0) || 1} ລາຍການ)
               </h3>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>ລາຍການຄຳ</th>
-                      <th>ຕູ້ເຄື່ອງ</th>
-                      <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                      <th className="text-right">ຈຳນວນ</th>
-                      <th className="text-right">ຄ່າລາຍ (LAK)</th>
-                      <th className="text-right">ລາຄາຂາຍ (LAK)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <Table className="text-xs">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>#</TableHead>
+                      <TableHead>ລາຍການຄຳ</TableHead>
+                      <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                      <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                      <TableHead className="text-right">ຈຳນວນ</TableHead>
+                      <TableHead className="text-right">ຄ່າລາຍ (LAK)</TableHead>
+                      <TableHead className="text-right">ລາຄາຂາຍ (LAK)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {(detailRow.lines && detailRow.lines.length > 0
                       ? detailRow.lines
                       : [
@@ -1592,85 +1620,85 @@ export default function CreditPage() {
                           },
                         ]
                     ).map((l, idx) => (
-                      <tr key={l.id}>
-                        <td className="num text-xs text-muted">{idx + 1}</td>
-                        <td className="font-medium text-fg">{l.goldItem.nameLo}</td>
-                        <td className="text-muted">{l.cabinet?.nameLo ?? '—'}</td>
-                        <td className="num text-right">{formatWeight(l.weightG)}</td>
-                        <td className="num text-right">{l.quantity}</td>
-                        <td className="num text-right">{formatLak(l.patternFee ?? '0')}</td>
-                        <td className="num sell-price text-right">{formatLak(l.sellPrice)}</td>
-                      </tr>
+                      <TableRow key={l.id}>
+                        <TableCell className="num text-xs text-muted-foreground">{idx + 1}</TableCell>
+                        <TableCell className="font-medium text-foreground">{l.goldItem.nameLo}</TableCell>
+                        <TableCell className="text-muted-foreground">{l.cabinet?.nameLo ?? '—'}</TableCell>
+                        <TableCell className="num text-right">{formatWeight(l.weightG)}</TableCell>
+                        <TableCell className="num text-right">{l.quantity}</TableCell>
+                        <TableCell className="num text-right">{formatLak(l.patternFee ?? '0')}</TableCell>
+                        <TableCell className="num sell-price text-right">{formatLak(l.sellPrice)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                      <td colSpan={3} className="border-b-0">ລວມທັງໝົດ</td>
-                      <td className="num border-b-0 text-right">{formatWeight(detailRow.weightG)} g</td>
-                      <td className="num border-b-0 text-right">{detailRow.quantity}</td>
-                      <td className="num border-b-0 text-right">{formatLak(detailRow.patternFee ?? '0')}</td>
-                      <td className="num sell-price border-b-0 text-right">{formatLak(detailRow.sellPrice)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
+                  </TableBody>
+                  <TableFooter>
+                    <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                      <TableCell colSpan={3}>ລວມທັງໝົດ</TableCell>
+                      <TableCell className="num text-right">{formatWeight(detailRow.weightG)} g</TableCell>
+                      <TableCell className="num text-right">{detailRow.quantity}</TableCell>
+                      <TableCell className="num text-right">{formatLak(detailRow.patternFee ?? '0')}</TableCell>
+                      <TableCell className="num sell-price text-right">{formatLak(detailRow.sellPrice)}</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
               </div>
             </div>
 
-            <div>
-              <h3 className="label mb-2">ປະຫວັດການຮັບເງິນ (ວາງດາວ ແລະ ຄ່າງວດ)</h3>
+            <div className="space-y-2.5 rounded-xl border border-border bg-secondary/60 p-4">
+              <h3 className="text-xs font-semibold text-[var(--gold-text)]">ປະຫວັດການຮັບເງິນ (ວາງດາວ ແລະ ຄ່າງວດ)</h3>
               {detailLoading && !(detailRow.receipts?.length) ? (
-                <div className="text-xs text-muted">ກຳລັງໂຫຼດ...</div>
+                <div className="text-xs text-muted-foreground">ກຳລັງໂຫຼດ...</div>
               ) : (detailRow.receipts ?? []).length === 0 ? (
-                <div className="text-xs text-muted">ບໍ່ມີລາຍການຮັບເງິນ</div>
+                <div className="text-xs text-muted-foreground">ບໍ່ມີລາຍການຮັບເງິນ</div>
               ) : (
-                <div className="table-wrap">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>ປະເພດ</th>
-                        <th>ຊ່ອງທາງ</th>
-                        <th className="text-right">ຈຳນວນ</th>
-                        <th className="text-right">ທຽບເທົ່າ LAK</th>
-                        <th className="text-right">ເງິນທອນ LAK</th>
-                        <th>ວັນທີ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <Table className="text-xs">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>ປະເພດ</TableHead>
+                        <TableHead>ຊ່ອງທາງ</TableHead>
+                        <TableHead className="text-right">ຈຳນວນ</TableHead>
+                        <TableHead className="text-right">ທຽບເທົ່າ LAK</TableHead>
+                        <TableHead className="text-right">ເງິນທອນ LAK</TableHead>
+                        <TableHead>ວັນທີ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {(detailRow.receipts ?? []).map((r) => (
-                        <tr key={r.id}>
-                          <td>{r.isDownPayment ? 'ເງິນວາງດາວ' : 'ຄ່າງວດ'}</td>
-                          <td>
+                        <TableRow key={r.id}>
+                          <TableCell>{r.isDownPayment ? 'ເງິນວາງດາວ' : 'ຄ່າງວດ'}</TableCell>
+                          <TableCell>
                             {r.method === 'CASH' ? 'ເງິນສົດ' : `ໂອນ${r.bankAccount?.nameLo ? ` · ${r.bankAccount.nameLo}` : ''}`}
-                          </td>
-                          <td className="num text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">
                             {formatByCurrency(r.amount, r.currency)} {r.currency}
-                          </td>
-                          <td className="num text-right">{formatLak(r.amountLak)}</td>
-                          <td className="num text-right">
+                          </TableCell>
+                          <TableCell className="num text-right">{formatLak(r.amountLak)}</TableCell>
+                          <TableCell className="num text-right">
                             {Number(r.changeLak) > 0 ? formatLak(r.changeLak) : '0'}
-                          </td>
-                          <td className="text-xs text-muted">{formatDateTime(r.createdAt)}</td>
-                        </tr>
+                          </TableCell>
+                          <TableCell className="num text-xs text-muted-foreground">{formatDateTime(r.createdAt)}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               )}
             </div>
 
             {viewedDetail?.audits && viewedDetail.audits.length > 0 && (
-              <div>
-                <h3 className="label mb-2">ປະຫວັດການດຳເນີນງານ</h3>
+              <div className="space-y-2.5">
+                <h3 className="text-xs font-semibold text-[var(--gold-text)]">ປະຫວັດການດຳເນີນງານ</h3>
                 <div className="space-y-1.5 text-xs">
                   {viewedDetail.audits.map((a) => (
-                    <div key={a.id} className="flex items-center justify-between gap-2 rounded-lg bg-recessed px-3 py-2">
+                    <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2">
                       <div>
-                        <span className="font-medium text-fg">{a.summary ?? a.action}</span>
+                        <span className="font-medium text-foreground">{a.summary ?? a.action}</span>
                         {a.actor?.fullName && (
-                          <span className="text-muted"> · {a.actor.fullName}</span>
+                          <span className="text-muted-foreground"> · {a.actor.fullName}</span>
                         )}
                       </div>
-                      <span className="num text-muted">{formatDateTime(a.createdAt)}</span>
+                      <span className="num text-muted-foreground">{formatDateTime(a.createdAt)}</span>
                     </div>
                   ))}
                 </div>
@@ -1691,9 +1719,9 @@ export default function CreditPage() {
         title={`ຍົກເລີກລາຍການ ${cancellingRow?.code ?? ''}`}
         footer={
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-secondary cursor-pointer"
+              variant="outline"
               disabled={cancelMutation.isPending}
               onClick={() => {
                 setCancellingRow(null);
@@ -1701,10 +1729,10 @@ export default function CreditPage() {
               }}
             >
               ປິດ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-danger cursor-pointer"
+              variant="destructive"
               disabled={cancelMutation.isPending}
               onClick={() =>
                 cancellingRow &&
@@ -1712,21 +1740,20 @@ export default function CreditPage() {
               }
             >
               {cancelMutation.isPending ? 'ກຳລັງຍົກເລີກ...' : 'ຢືນຢັນຍົກເລີກ'}
-            </button>
+            </Button>
           </div>
         }
       >
         <div className="space-y-3">
           {cancelError && (
-            <div role="alert" className="notice status-danger text-xs">
-              {cancelError}
-            </div>
+            <Alert variant="destructive">
+              <AlertDescription className="text-xs">{cancelError}</AlertDescription>
+            </Alert>
           )}
-          <div>
-            <label className="label" htmlFor="cancel-reason">ເຫດຜົນ (ຖ້າມີ)</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="cancel-reason">ເຫດຜົນ (ຖ້າມີ)</Label>
+            <Input
               id="cancel-reason"
-              className="input"
               maxLength={300}
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
@@ -1747,9 +1774,9 @@ export default function CreditPage() {
         title={`ຢືນຢັນລຶບ ${deletingRow?.code ?? ''}`}
         footer={
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-secondary cursor-pointer"
+              variant="outline"
               disabled={deleteMutation.isPending}
               onClick={() => {
                 setDeletingRow(null);
@@ -1757,25 +1784,25 @@ export default function CreditPage() {
               }}
             >
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-danger cursor-pointer"
+              variant="destructive"
               disabled={deleteMutation.isPending}
               onClick={() => deletingRow && deleteMutation.mutate(deletingRow.id)}
             >
               {deleteMutation.isPending ? 'ກຳລັງລຶບ...' : 'ລຶບລາຍການ'}
-            </button>
+            </Button>
           </div>
         }
       >
         <div className="space-y-3">
           {deleteError && (
-            <div role="alert" className="notice status-danger text-xs">
-              {deleteError}
-            </div>
+            <Alert variant="destructive">
+              <AlertDescription className="text-xs">{deleteError}</AlertDescription>
+            </Alert>
           )}
-          <p className="text-sm text-fg">
+          <p className="text-sm text-foreground">
             ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບລາຍການ <b className="font-mono">{deletingRow?.code}</b>?
           </p>
         </div>

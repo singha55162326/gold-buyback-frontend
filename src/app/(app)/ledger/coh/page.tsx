@@ -7,6 +7,18 @@ import { api } from '@/lib/api';
 import { TableStateRow } from '@/components/query-state';
 import { formatWeight, formatByCurrency } from '@/lib/format';
 import { canPickDates, today } from '@/components/date-range';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface BankItem {
   bankAccountId: string;
@@ -88,110 +100,113 @@ export default function CohPage() {
       />
 
       {canPickDates() && (
-        <form onSubmit={handleSearch} className="filter-bar">
-          <div className="filter-dates">
-            <span className="filter-select-label">ຢູ່ວັນທີ</span>
-            <input
-              className="filter-date"
-              type="date"
-              aria-label="ຢູ່ວັນທີ"
-              value={draft}
-              max={today()}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="btn-secondary h-9 py-0"
-              disabled={!draft || draft === asOf || isFetching}
-            >
-              ຄົ້ນຫາ
-            </button>
-            {!isToday && (
-              <button
-                type="button"
-                className="filter-clear"
-                onClick={() => {
-                  setDraft(today());
-                  setAsOf(today());
-                }}
+        <Card className="overflow-hidden rounded-xl">
+          <form onSubmit={handleSearch} className="filter-bar border-b-0">
+            <div className="filter-dates">
+              <span className="filter-select-label">ຢູ່ວັນທີ</span>
+              <input
+                className="filter-date"
+                type="date"
+                aria-label="ຢູ່ວັນທີ"
+                value={draft}
+                max={today()}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="sm"
+                className="h-9 px-3.5"
+                disabled={!draft || draft === asOf || isFetching}
               >
-                ລ້າງ
-              </button>
-            )}
-          </div>
-          <div className="filter-tail">
-            <span className="filter-note">
-              {isFetching ? 'ກຳລັງໂຫຼດ...' : isToday ? 'ຍອດມື້ນີ້' : `ຍອດ ຢູ່ ${asOf}`}
-            </span>
-          </div>
-        </form>
+                ຄົ້ນຫາ
+              </Button>
+              {!isToday && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 text-primary"
+                  onClick={() => {
+                    setDraft(today());
+                    setAsOf(today());
+                  }}
+                >
+                  ລ້າງ
+                </Button>
+              )}
+            </div>
+            <div className="filter-tail">
+              <Badge variant="secondary" className="num tabular-nums font-normal">
+                {isFetching ? 'ກຳລັງໂຫຼດ...' : isToday ? 'ຍອດມື້ນີ້' : `ຍອດ ຢູ່ ${asOf}`}
+              </Badge>
+            </div>
+          </form>
+        </Card>
       )}
 
       {/* COH Cash Card */}
-      <div data-fade className="card">
-        <div className="card-header flex flex-wrap items-center justify-between gap-3">
-          <h2 className="card-title">COH Cash</h2>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">COH Cash</h2>
 
           {/* View Mode Toggle: Summary vs Detailed */}
-          <div className="seg" role="tablist" aria-label="ມຸມມອງ COH Cash">
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn"
-              aria-selected={viewMode === 'summary'}
-              onClick={() => setViewMode('summary')}
-            >
-              ພາບລວມ (Summary)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn"
-              aria-selected={viewMode === 'detailed'}
-              onClick={() => setViewMode('detailed')}
-            >
-              ແຍກທະນາຄານ (Detailed)
-              {bankAccounts.length > 0 && <span className="seg-count">{bankAccounts.length}</span>}
-            </button>
-          </div>
+          <Tabs
+            value={viewMode}
+            onValueChange={(v) => setViewMode(v as 'summary' | 'detailed')}
+          >
+            <TabsList aria-label="ມຸມມອງ COH Cash">
+              <TabsTrigger value="summary" className="text-xs">
+                ພາບລວມ (Summary)
+              </TabsTrigger>
+              <TabsTrigger value="detailed" className="text-xs">
+                ແຍກທະນາຄານ (Detailed)
+                {bankAccounts.length > 0 && (
+                  <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px] tabular-nums">
+                    {bankAccounts.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="COH Cash">
-          <table className="table">
-            <thead>
+        <div tabIndex={0} role="region" aria-label="COH Cash">
+          <Table>
+            <TableHeader>
               {viewMode === 'summary' ? (
                 /* โหมดสรุป: รวมยอดธนาคารเป็นคอลัมน์เดียว */
-                <tr>
-                  <th>ສະກຸນເງິນ</th>
-                  <th className="text-right">ເງິນສົດ</th>
-                  <th className="text-right">ລວມທະນາຄານ</th>
-                  <th className="text-right">AP (−)</th>
-                  <th className="text-right">AR (+)</th>
-                  <th className="text-right">Advance (−)</th>
-                  <th className="text-right">COH Cash</th>
-                </tr>
+                <TableRow>
+                  <TableHead>ສະກຸນເງິນ</TableHead>
+                  <TableHead className="text-right">ເງິນສົດ</TableHead>
+                  <TableHead className="text-right">ລວມທະນາຄານ</TableHead>
+                  <TableHead className="text-right">AP (−)</TableHead>
+                  <TableHead className="text-right">AR (+)</TableHead>
+                  <TableHead className="text-right">Advance (−)</TableHead>
+                  <TableHead className="text-right">COH Cash</TableHead>
+                </TableRow>
               ) : (
                 /* โหมดย่อย: แจกแจงทุกธนาคารที่มีในระบบแบบ Dynamic (พร้อม Sticky Columns ป้องกันเลื่อนหลุดจอ) */
-                <tr>
-                  <th className="sticky left-0 z-20 bg-[var(--surface-solid)] shadow-[1px_0_0_var(--line)]">
+                <TableRow>
+                  <TableHead className="sticky left-0 z-20 bg-secondary shadow-[1px_0_0_var(--line)]">
                     ສະກຸນເງິນ
-                  </th>
-                  <th className="text-right">ເງິນສົດ</th>
+                  </TableHead>
+                  <TableHead className="text-right">ເງິນສົດ</TableHead>
                   {bankAccounts.map((b) => (
-                    <th key={b.id} className="text-right max-w-[140px] truncate" title={b.nameLo || b.code}>
+                    <TableHead key={b.id} className="max-w-[140px] truncate text-right" title={b.nameLo || b.code}>
                       {b.nameLo || b.code}
-                    </th>
+                    </TableHead>
                   ))}
-                  <th className="text-right">AP (−)</th>
-                  <th className="text-right">AR (+)</th>
-                  <th className="text-right">Advance (−)</th>
-                  <th className="sticky right-0 z-20 bg-[var(--surface-solid)] text-right shadow-[-1px_0_0_var(--line)]">
+                  <TableHead className="text-right">AP (−)</TableHead>
+                  <TableHead className="text-right">AR (+)</TableHead>
+                  <TableHead className="text-right">Advance (−)</TableHead>
+                  <TableHead className="sticky right-0 z-20 bg-secondary text-right shadow-[-1px_0_0_var(--line)]">
                     COH Cash
-                  </th>
-                </tr>
+                  </TableHead>
+                </TableRow>
               )}
-            </thead>
-            <tbody>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={cashColSpan}
                 isLoading={isLoading}
@@ -207,23 +222,23 @@ export default function CohPage() {
                   String(Number(row.bcel || 0) + Number(row.ldb || 0) + Number(row.otherBank || 0));
 
                 return (
-                  <tr key={row.currency}>
-                    <td
-                      className={`font-medium ${
+                  <TableRow key={row.currency}>
+                    <TableCell
+                      className={`font-semibold ${
                         viewMode === 'detailed'
-                          ? 'sticky left-0 z-10 bg-[var(--surface-solid)] shadow-[1px_0_0_var(--row-line)]'
+                          ? 'sticky left-0 z-10 bg-card shadow-[1px_0_0_var(--row-line)]'
                           : ''
                       }`}
                     >
-                      {row.currency}
-                    </td>
-                    <td className="num text-right">{formatByCurrency(row.cash, row.currency)}</td>
+                      <Badge variant="outline" className="font-mono text-xs">{row.currency}</Badge>
+                    </TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatByCurrency(row.cash, row.currency)}</TableCell>
 
                     {viewMode === 'summary' ? (
                       /* แสดงยอดรวมธนาคาร */
-                      <td className="num text-right font-medium text-gold">
+                      <TableCell className="num tabular-nums text-right font-medium text-[var(--gold-text)]">
                         {formatByCurrency(bankTotal, row.currency)}
-                      </td>
+                      </TableCell>
                     ) : (
                       /* แสดงยอดแยกแต่ละธนาคาร */
                       bankAccounts.map((b) => {
@@ -235,54 +250,57 @@ export default function CohPage() {
                               ? row.ldb
                               : row.otherBank);
                         return (
-                          <td key={b.id} className="num text-right">
+                          <TableCell key={b.id} className="num tabular-nums text-right">
                             {formatByCurrency(bankAmt, row.currency)}
-                          </td>
+                          </TableCell>
                         );
                       })
                     )}
 
-                    <td className="num text-right text-danger">{formatByCurrency(row.ap, row.currency)}</td>
-                    <td className="num text-right text-success">{formatByCurrency(row.ar, row.currency)}</td>
-                    <td className="num text-right text-danger">{formatByCurrency(row.advance, row.currency)}</td>
-                    <td
-                      className={`num text-right font-semibold ${
+                    <TableCell className="num tabular-nums text-right text-[var(--danger)]">{formatByCurrency(row.ap, row.currency)}</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--success)]">{formatByCurrency(row.ar, row.currency)}</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--danger)]">{formatByCurrency(row.advance, row.currency)}</TableCell>
+                    <TableCell
+                      className={`num tabular-nums text-right font-semibold ${
                         viewMode === 'detailed'
-                          ? 'sticky right-0 z-10 bg-[var(--surface-solid)] shadow-[-1px_0_0_var(--row-line)]'
+                          ? 'sticky right-0 z-10 bg-card shadow-[-1px_0_0_var(--row-line)]'
                           : ''
-                      } ${Number(row.coh) < 0 ? 'text-danger' : ''}`}
+                      } ${Number(row.coh) < 0 ? 'text-[var(--danger)]' : 'text-foreground'}`}
                     >
                       {formatByCurrency(row.coh, row.currency)}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           {viewMode === 'summary'
             ? 'COH Cash = Cash + Bank Total − AP + AR − Advance · ຍອດເງິນສົດ ແລະ ທະນາຄານ ເປັນຍອດສະສົມ (ຍົກມາຈາກມື້ກ່ອນ + ການເຄື່ອນໄຫວຂອງມື້ນີ້)'
             : 'COH Cash = Cash + (ທຸກທະນາຄານ) − AP + AR − Advance · ຍອດເງິນສົດ ແລະ ທະນາຄານ ເປັນຍອດສະສົມ (ຍົກມາຈາກມື້ກ່ອນ + ການເຄື່ອນໄຫວຂອງມື້ນີ້)'}
         </p>
-      </div>
+      </Card>
 
       {/* COH Gold Card */}
-      <div data-fade className="card">
-        <div className="card-header"><h2 className="card-title">COH Gold</h2></div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="COH Gold">
-          <table className="table">
-            <thead>
-              <tr>
-                <th className="text-right">ຄຳໃໝ່ (g)</th>
-                <th className="text-right">ຄຳເກົ່າ (g)</th>
-                <th className="text-right">AP (g)</th>
-                <th className="text-right">AR (g)</th>
-                <th className="text-right">COH Gold (g)</th>
-                <th className="text-right">ບາດຄຳ</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">COH Gold</h2>
+          <Badge variant="gold" className="text-[11px]">ຄຳແທ້ (g / ບາດ)</Badge>
+        </div>
+        <div tabIndex={0} role="region" aria-label="COH Gold">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-right">ຄຳໃໝ່ (g)</TableHead>
+                <TableHead className="text-right">ຄຳເກົ່າ (g)</TableHead>
+                <TableHead className="text-right">AP (g)</TableHead>
+                <TableHead className="text-right">AR (g)</TableHead>
+                <TableHead className="text-right">COH Gold (g)</TableHead>
+                <TableHead className="text-right">ບາດຄຳ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isLoading={isLoading}
@@ -293,26 +311,26 @@ export default function CohPage() {
                 onRetry={() => void refetch()}
               />
               {data && (
-                <tr>
-                  <td className="num text-right">{formatWeight(data.gold.newG)}</td>
-                  <td className="num text-right">{formatWeight(data.gold.oldG)}</td>
-                  <td className="num text-right text-danger">{formatWeight(data.gold.apG)}</td>
-                  <td className="num text-right text-success">{formatWeight(data.gold.arG)}</td>
-                  <td className={`num text-right font-semibold ${Number(data.gold.cohG) < 0 ? 'text-danger' : ''}`}>
+                <TableRow>
+                  <TableCell className="num tabular-nums text-right">{formatWeight(data.gold.newG)}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatWeight(data.gold.oldG)}</TableCell>
+                  <TableCell className="num tabular-nums text-right text-[var(--danger)]">{formatWeight(data.gold.apG)}</TableCell>
+                  <TableCell className="num tabular-nums text-right text-[var(--success)]">{formatWeight(data.gold.arG)}</TableCell>
+                  <TableCell className={`num tabular-nums text-right font-bold ${Number(data.gold.cohG) < 0 ? 'text-[var(--danger)]' : 'text-[var(--gold-text)]'}`}>
                     {formatWeight(data.gold.cohG)}
-                  </td>
-                  <td className={`num text-right ${Number(data.gold.cohBaht) < 0 ? 'text-danger' : ''}`}>
+                  </TableCell>
+                  <TableCell className={`num tabular-nums text-right font-semibold ${Number(data.gold.cohBaht) < 0 ? 'text-[var(--danger)]' : 'text-[var(--gold-text)]'}`}>
                     {formatWeight(data.gold.cohBaht)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           COH Gold = Gold NEW(g) + Gold OLD(g) − AP + AR
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

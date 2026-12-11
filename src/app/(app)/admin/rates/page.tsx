@@ -24,6 +24,20 @@ import { formatRate, formatDate, formatDateTime } from '@/lib/format';
 import { StatCard } from '@/components/stat-card';
 import { isPositive, clean } from '@/lib/validate';
 import { Dialog } from '@/components/dialog';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Rates {
   id: string;
@@ -210,9 +224,9 @@ export default function RatesPage() {
         title="ຈັດການ Price Rate"
         subtitle="ອັດຕາແລກປ່ຽນ Sell ແລະ Buyback ສຳລັບ THB ແລະ USD (TOR §3.3)"
         actions={
-          <button
+          <Button
             type="button"
-            className="btn-primary inline-flex items-center gap-1.5"
+            variant="default"
             onClick={handleOpenModal}
           >
             <svg
@@ -229,7 +243,7 @@ export default function RatesPage() {
               <path d="M12 5v14M5 12h14" />
             </svg>
             Update Price Rate
-          </button>
+          </Button>
         }
       />
 
@@ -249,36 +263,37 @@ export default function RatesPage() {
         title="ອັບເດດ Price Rate"
         footer={
           <>
-            <button
+            <Button
               type="button"
-              className="btn-secondary mr-auto"
+              variant="secondary"
+              className="mr-auto"
               onClick={prefill}
               disabled={!current || save.isPending}
             >
               ໃສ່ຄ່າປັດຈຸບັນທັງໝົດ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="secondary"
               onClick={handleCloseModal}
               disabled={save.isPending}
             >
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-primary"
+              variant="default"
               disabled={!canSubmit || save.isPending}
               onClick={() => save.mutate()}
             >
               {save.isPending ? 'ກຳລັງບັນທຶກ...' : 'Update Price Rate'}
-            </button>
+            </Button>
           </>
         }
       >
         <div className="space-y-4">
-          <div className="rounded-xl border border-line bg-recessed p-3.5 text-xs leading-relaxed text-muted">
-            <span className="font-semibold text-fg">💡 ຄຳແນະນຳ:</span> ທ່ານສາມາດປ້ອນສະເພາະຫ້ອງທີ່ຕ້ອງການປ່ຽນແປງໄດ້. ສຳລັບຫ້ອງໃດທີ່ປະວ່າງໄວ້ ລະບົບຈະດຶງຄ່າເດີມສົ່ງໄປແທນໂດຍອັດຕະໂນມັດ.
+          <div className="rounded-xl border border-border bg-secondary/60 p-3.5 text-xs leading-relaxed text-muted-foreground">
+            <span className="font-semibold text-foreground">💡 ຄຳແນະນຳ:</span> ທ່ານສາມາດປ້ອນສະເພາະຫ້ອງທີ່ຕ້ອງການປ່ຽນແປງໄດ້. ສຳລັບຫ້ອງໃດທີ່ປະວ່າງໄວ້ ລະບົບຈະດຶງຄ່າເດີມສົ່ງໄປແທນໂດຍອັດຕະໂນມັດ.
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -289,12 +304,12 @@ export default function RatesPage() {
 
               return (
                 <div key={field.key} className="space-y-1.5">
-                  <label className="label mb-0" htmlFor={`modal-${field.key}`}>
+                  <Label htmlFor={`modal-${field.key}`}>
                     {field.labelLo}
-                  </label>
+                  </Label>
                   <NumberInput
                     id={`modal-${field.key}`}
-                    className="input num"
+                    className="input num tabular-nums"
                     decimals={2}
                     value={form[field.key]}
                     placeholder={currentVal ? formatRate(currentVal) : '0.00'}
@@ -305,15 +320,15 @@ export default function RatesPage() {
                     }}
                   />
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted">
-                      ຄ່າເດີມ: {currentVal ? <span className="font-mono font-medium text-fg">{formatRate(currentVal)}</span> : '—'}
+                    <span className="text-muted-foreground">
+                      ຄ່າເດີມ: {currentVal ? <span className="font-mono font-medium text-foreground">{formatRate(currentVal)}</span> : '—'}
                     </span>
                     {isUsingFallback ? (
-                      <span className="text-gold text-[11px] font-medium">
+                      <span className="text-[11px] font-medium text-[var(--gold-text)]">
                         (ຈະດຶງຄ່າເດີມ)
                       </span>
                     ) : isCustomEntered ? (
-                      <span className="text-success text-[11px] font-medium">
+                      <span className="text-[11px] font-medium text-[var(--success)]">
                         (ກຳນົດຄ່າໃໝ່)
                       </span>
                     ) : null}
@@ -324,9 +339,9 @@ export default function RatesPage() {
           </div>
 
           {error && (
-            <div id="rates-modal-error" role="alert" className="notice status-danger">
+            <Alert id="rates-modal-error" variant="destructive">
               {error}
-            </div>
+            </Alert>
           )}
         </div>
       </Dialog>
@@ -343,8 +358,8 @@ export default function RatesPage() {
           curveMode={curveMode}
           onCurveModeChange={setCurveMode}
           series={[
-            { key: 'thbSell', labelLo: 'THB Sell', idx: 0 },
-            { key: 'thbBuyback', labelLo: 'THB Buyback', idx: 2 },
+            { key: 'thbSell', labelLo: 'THB Sell', idx: 1 },
+            { key: 'thbBuyback', labelLo: 'THB Buyback', idx: 0 },
           ]}
         />
         <RateChart
@@ -356,30 +371,30 @@ export default function RatesPage() {
           curveMode={curveMode}
           onCurveModeChange={setCurveMode}
           series={[
-            { key: 'usdSell', labelLo: 'USD Sell', idx: 0 },
-            { key: 'usdBuyback', labelLo: 'USD Buyback', idx: 2 },
+            { key: 'usdSell', labelLo: 'USD Sell', idx: 1 },
+            { key: 'usdBuyback', labelLo: 'USD Buyback', idx: 0 },
           ]}
         />
       </div>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ປະຫວັດ Price Rate</h2>
-          <span className="text-xs text-muted">30 ແຖວລ່າສຸດ</span>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ປະຫວັດ Price Rate</h2>
+          <Badge variant="secondary" className="text-xs font-normal">30 ແຖວລ່າສຸດ</Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Price Rate">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th className="text-right">ຂາຍ THB/LAK</th>
-                <th className="text-right">ຂາຍ USD/LAK</th>
-                <th className="text-right">ຮັບຊື້ LAK/THB</th>
-                <th className="text-right">ຮັບຊື້ LAK/USD</th>
-                <th>ຜູ້ແກ້ໄຂ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Price Rate">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead className="text-right">ຂາຍ THB/LAK</TableHead>
+                <TableHead className="text-right">ຂາຍ USD/LAK</TableHead>
+                <TableHead className="text-right">ຮັບຊື້ LAK/THB</TableHead>
+                <TableHead className="text-right">ຮັບຊື້ LAK/USD</TableHead>
+                <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isLoading={historyLoading}
@@ -391,20 +406,20 @@ export default function RatesPage() {
                 dense
               />
               {pager.pageItems.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDate(row.effectiveAt)}</td>
-                  <td className="num text-right">{formatRate(row.thbSellRate)}</td>
-                  <td className="num text-right">{formatRate(row.usdSellRate)}</td>
-                  <td className="num text-right">{formatRate(row.thbBuybackRate)}</td>
-                  <td className="num text-right">{formatRate(row.usdBuybackRate)}</td>
-                  <td>{row.updatedBy}</td>
-                </tr>
+                <TableRow key={row.id}>
+                  <TableCell className="num tabular-nums text-muted-foreground">{formatDate(row.effectiveAt)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-medium">{formatRate(row.thbSellRate)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-medium">{formatRate(row.usdSellRate)}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatRate(row.thbBuybackRate)}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatRate(row.usdBuybackRate)}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.updatedBy}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }
@@ -435,17 +450,17 @@ function formatSignedDelta(delta: number): string {
 
 function DeltaBadge({ delta }: { delta: number | null }) {
   if (delta === null || !Number.isFinite(delta)) {
-    return <span className="badge num text-[11px] text-muted">—</span>;
+    return <Badge variant="secondary" className="num tabular-nums text-[11px] font-normal">—</Badge>;
   }
   if (Math.abs(delta) < 0.005) {
-    return <span className="badge num text-[11px] text-muted">0.00</span>;
+    return <Badge variant="secondary" className="num tabular-nums text-[11px] font-normal">0.00</Badge>;
   }
   const up = delta > 0;
   return (
-    <span className={`${up ? 'status-success' : 'status-danger'} num text-[11px]`}>
+    <Badge variant={up ? 'success' : 'destructive'} className="num tabular-nums text-[11px]">
       {up ? '▲ ' : '▼ '}
       {formatSignedDelta(delta)}
-    </span>
+    </Badge>
   );
 }
 
@@ -528,97 +543,69 @@ function RateChart({
   }, [enrichedData, series, sellSeries.key, buybackSeries.key]);
 
   return (
-    <div data-fade className="card">
-      <div className="card-header flex-wrap gap-2">
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <h2 className="card-title">{titleLo}</h2>
-          <span className="badge num text-[11px] text-muted">{unitLo}</span>
+          <h2 className="text-sm font-semibold text-foreground">{titleLo}</h2>
+          <Badge variant="secondary" className="num tabular-nums text-[11px] font-normal">{unitLo}</Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="seg" role="tablist" aria-label={`ໄລຍະເວລາ ${titleLo}`}>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn"
-              aria-selected={source === 'monthly'}
-              onClick={() => onSourceChange('monthly')}
-            >
-              ລາຍເດືອນ
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn"
-              aria-selected={source === 'recent'}
-              onClick={() => onSourceChange('recent')}
-            >
-              ລ່າສຸດ
-            </button>
-          </div>
+          <Tabs value={source} onValueChange={(v) => onSourceChange(v as 'monthly' | 'recent')}>
+            <TabsList aria-label={`ໄລຍະເວລາ ${titleLo}`}>
+              <TabsTrigger value="monthly" className="px-2.5 py-1 text-xs">ລາຍເດືອນ</TabsTrigger>
+              <TabsTrigger value="recent" className="px-2.5 py-1 text-xs">ລ່າສຸດ</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-          <div className="seg" role="tablist" aria-label={`ຮູບແບບເສັ້ນ ${titleLo}`}>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn"
-              aria-selected={curveMode === 'monotone'}
-              onClick={() => onCurveModeChange('monotone')}
-            >
-              ເສັ້ນໂຄ້ງ
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="seg-btn"
-              aria-selected={curveMode === 'stepAfter'}
-              onClick={() => onCurveModeChange('stepAfter')}
-            >
-              ຂັ້ນໄດ
-            </button>
-          </div>
+          <Tabs value={curveMode} onValueChange={(v) => onCurveModeChange(v as 'monotone' | 'stepAfter')}>
+            <TabsList aria-label={`ຮູບແບບເສັ້ນ ${titleLo}`}>
+              <TabsTrigger value="monotone" className="px-2.5 py-1 text-xs">ເສັ້ນໂຄ້ງ</TabsTrigger>
+              <TabsTrigger value="stepAfter" className="px-2.5 py-1 text-xs">ຂັ້ນໄດ</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       </div>
 
       <div className="space-y-4 p-4">
         {enrichedData.length === 0 || !metrics ? (
-          <div className="py-16 text-center text-sm text-muted">
+          <div className="py-16 text-center text-sm text-muted-foreground">
             ຍັງບໍ່ມີຂໍ້ມູນພຽງພໍສຳລັບກຼາບ
           </div>
         ) : (
           <>
             {/* Price movement & spread summary strip */}
             <div className="grid gap-2.5 sm:grid-cols-3">
-              <div className="recessed rounded-xl px-3.5 py-2.5">
+              <div className="rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-medium text-gold">{sellSeries.labelLo}</span>
+                  <span className="text-xs font-medium text-[var(--gold-text)]">{sellSeries.labelLo}</span>
                   <DeltaBadge delta={metrics.sellDelta} />
                 </div>
-                <div className="num mt-1 text-base font-semibold text-fg-strong">
+                <div className="num tabular-nums mt-1 text-base font-semibold text-foreground">
                   {formatRate(String(metrics.latestSell))}
                 </div>
               </div>
 
-              <div className="recessed rounded-xl px-3.5 py-2.5">
+              <div className="rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-medium text-fg">{buybackSeries.labelLo}</span>
+                  <span className="text-xs font-medium text-primary">{buybackSeries.labelLo}</span>
                   <DeltaBadge delta={metrics.buyDelta} />
                 </div>
-                <div className="num mt-1 text-base font-semibold text-fg-strong">
+                <div className="num tabular-nums mt-1 text-base font-semibold text-foreground">
                   {formatRate(String(metrics.latestBuy))}
                 </div>
               </div>
 
-              <div className="recessed rounded-xl px-3.5 py-2.5">
+              <div className="rounded-xl border border-border bg-secondary/50 px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs text-muted">ສ່ວນຕ່າງ (Spread)</span>
-                  <span className="num text-[11px] font-medium text-gold">
+                  <span className="text-xs text-muted-foreground">ສ່ວນຕ່າງ (Spread)</span>
+                  <span className="num tabular-nums text-[11px] font-medium text-[var(--gold-text)]">
                     {formatRate(String(metrics.spread))}
                   </span>
                 </div>
-                <div className="num mt-1 truncate text-xs text-muted" title={`${formatRate(String(metrics.minVal))} – ${formatRate(String(metrics.maxVal))}`}>
-                  ຂອບເຂດ: <span className="font-medium text-fg">{formatRate(String(metrics.minVal))}</span> –{' '}
-                  <span className="font-medium text-fg">{formatRate(String(metrics.maxVal))}</span>
+                <div className="num tabular-nums mt-1 truncate text-xs text-muted-foreground" title={`${formatRate(String(metrics.minVal))} – ${formatRate(String(metrics.maxVal))}`}>
+                  ຂອບເຂດ: <span className="font-medium text-foreground">{formatRate(String(metrics.minVal))}</span> –{' '}
+                  <span className="font-medium text-foreground">{formatRate(String(metrics.maxVal))}</span>
                 </div>
               </div>
             </div>
@@ -774,6 +761,6 @@ function RateChart({
           </>
         )}
       </div>
-    </div>
+    </Card>
   );
 }

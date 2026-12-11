@@ -12,6 +12,19 @@ import { statusClass } from '@/lib/status';
 import { StatCard } from '@/components/stat-card';
 import { useRealtime } from '@/lib/realtime';
 import { FcApprovalHistoryTab } from './fc-approval-history-tab';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Balance {
   currency: 'LAK' | 'THB' | 'USD';
@@ -229,9 +242,9 @@ export default function FcApprovalsPage() {
       ) : (
         <>
           {error && (
-            <div id="fc-approvals-error" role="alert" className="notice status-danger">
+            <Alert id="fc-approvals-error" variant="destructive">
               {error}
-            </div>
+            </Alert>
           )}
 
           {/* ຍອດເງິນສົດໃນຮ້ານ (Module Cash) ໃຫ້ FC ເຫັນກ່ອນ Approve */}
@@ -247,14 +260,14 @@ export default function FcApprovalsPage() {
           </div>
 
           {total > 0 && (
-            <div data-fade className="card px-5 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Card data-fade className="flex flex-col gap-3 rounded-xl px-5 py-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="badge status-warning">ລໍຖ້າທັງໝົດ {total} ລາຍການ</span>
+                <Badge variant="warning" className="num">ລໍຖ້າທັງໝົດ {total} ລາຍການ</Badge>
                 {requests.length > 0 && (
-                  <span className="badge recessed text-fg">ເບີກ / ມອບເງິນ {requests.length}</span>
+                  <Badge variant="secondary" className="num">ເບີກ / ມອບເງິນ {requests.length}</Badge>
                 )}
                 {shifts.length > 0 && (
-                  <span className="badge recessed text-fg">ປິດກະ {shifts.length}</span>
+                  <Badge variant="secondary" className="num">ປິດກະ {shifts.length}</Badge>
                 )}
               </div>
               <div className="flex items-center gap-2 sm:w-80">
@@ -267,58 +280,60 @@ export default function FcApprovalsPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
                 {searchTerm && (
-                  <button
+                  <Button
                     type="button"
-                    className="filter-clear text-xs shrink-0"
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 text-xs text-primary hover:text-primary"
                     onClick={() => setSearchTerm('')}
                   >
                     ລ້າງ
-                  </button>
+                  </Button>
                 )}
               </div>
-            </div>
+            </Card>
           )}
 
           {requestsError && <QueryErrorNotice error={requestsErr} onRetry={() => void refetchRequests()} />}
           {shiftsError && <QueryErrorNotice error={shiftsErr} onRetry={() => void refetchShifts()} />}
 
           {total === 0 && !requestsError && !shiftsError && (
-            <div data-fade className="card p-10 text-center text-muted">ບໍ່ມີລາຍການລໍຖ້າອະນຸມັດ</div>
+            <Card data-fade className="rounded-xl p-10 text-center text-sm text-muted-foreground shadow-xs">ບໍ່ມີລາຍການລໍຖ້າອະນຸມັດ</Card>
           )}
 
           {total > 0 && filteredTotal === 0 && (
-            <div data-fade className="card p-10 text-center text-muted">
+            <Card data-fade className="rounded-xl p-10 text-center text-sm text-muted-foreground shadow-xs">
               ບໍ່ພົບລາຍການທີ່ຕົງກັບ “{searchTerm.trim()}”
-            </div>
+            </Card>
           )}
 
           {filteredRequests.length > 0 && (
-            <div data-fade className="card">
+            <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
               <div className="card-header">
                 <div>
                   <h2 className="card-title">ເບີກ / ມອບເງິນ</h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-foreground">
                     ຄຳຮ້ອງເບີກເງິນ (+) ຫຼື ມອບເງິນ (−) ຈາກໜ້າຮ້ານເຂົ້າ-ອອກຄັງ Module Cash
                   </p>
                 </div>
-                <span className="num text-xs text-muted">{filteredRequests.length} ລາຍການ</span>
+                <Badge variant="secondary" className="num text-xs">{filteredRequests.length} ລາຍການ</Badge>
               </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="ເບີກ / ມອບເງິນ">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ວັນທີ</th>
-                      <th>ປະເພດ</th>
-                      <th>ຜູ້ຮ້ອງຂໍ</th>
-                      <th className="text-right">LAK</th>
-                      <th className="text-right">THB</th>
-                      <th className="text-right">USD</th>
-                      <th>ໝາຍເຫດ</th>
-                      <th>ສະຖານະ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div tabIndex={0} role="region" aria-label="ເບີກ / ມອບເງິນ">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>ວັນທີ</TableHead>
+                      <TableHead>ປະເພດ</TableHead>
+                      <TableHead>ຜູ້ຮ້ອງຂໍ</TableHead>
+                      <TableHead className="text-right">LAK</TableHead>
+                      <TableHead className="text-right">THB</TableHead>
+                      <TableHead className="text-right">USD</TableHead>
+                      <TableHead>ໝາຍເຫດ</TableHead>
+                      <TableHead>ສະຖານະ</TableHead>
+                      <TableHead className="text-right">ຈັດການ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredRequests.map((row) => {
                       const shortages = getShortagesForRequest(row);
                       const insufficient = shortages.length > 0;
@@ -327,57 +342,57 @@ export default function FcApprovalsPage() {
                       const usd = rawAmountFor(row.lines, 'USD');
 
                       return (
-                        <tr key={row.id}>
-                          <td className="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
-                          <td>
-                            <div className="flex flex-col gap-1 items-start">
-                              <span className="badge recessed text-fg">
+                        <TableRow key={row.id}>
+                          <TableCell className="num whitespace-nowrap">{formatDateTime(row.createdAt)}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1">
+                              <Badge variant={row.direction === 'WITHDRAW' ? 'info' : 'gold'}>
                                 {row.direction === 'WITHDRAW' ? 'ເບີກເງິນ (+)' : 'ມອບເງິນ (−)'}
-                              </span>
+                              </Badge>
                               {insufficient && (
                                 <div className="space-y-0.5">
-                                  <span className="badge status-danger text-xs">
+                                  <Badge variant="destructive" className="text-xs">
                                     ເງິນສົດໃນຮ້ານບໍ່ພໍ
-                                  </span>
+                                  </Badge>
                                   {shortages.map((s, idx) => (
-                                    <div key={idx} className="text-xs text-danger whitespace-normal">
+                                    <div key={idx} className="whitespace-normal text-xs text-danger">
                                       {s}
                                     </div>
                                   ))}
                                 </div>
                               )}
                             </div>
-                          </td>
-                          <td>
-                            <div className="font-medium text-fg">{row.shift.user.fullName}</div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-foreground">{row.shift.user.fullName}</div>
                             {row.shift.user.role && (
-                              <div className="text-xs text-muted">
+                              <div className="text-xs text-muted-foreground">
                                 {ROLE_LABEL[row.shift.user.role] ?? row.shift.user.role}
                               </div>
                             )}
-                          </td>
-                          <td className={`num text-right ${lak > 0 ? 'font-semibold text-fg' : 'text-muted'}`}>
+                          </TableCell>
+                          <TableCell className={`num text-right ${lak > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                             {amountFor(row.lines, 'LAK')}
-                          </td>
-                          <td className={`num text-right ${thb > 0 ? 'font-semibold text-fg' : 'text-muted'}`}>
+                          </TableCell>
+                          <TableCell className={`num text-right ${thb > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                             {amountFor(row.lines, 'THB')}
-                          </td>
-                          <td className={`num text-right ${usd > 0 ? 'font-semibold text-fg' : 'text-muted'}`}>
+                          </TableCell>
+                          <TableCell className={`num text-right ${usd > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                             {amountFor(row.lines, 'USD')}
-                          </td>
-                          <td className="max-w-[200px] truncate text-xs text-muted" title={row.note ?? ''}>
+                          </TableCell>
+                          <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground" title={row.note ?? ''}>
                             {row.note ?? '—'}
-                          </td>
-                          <td>
+                          </TableCell>
+                          <TableCell>
                             <span className={statusClass(row.status)}>
                               {STATUS_LABEL[row.status] ?? row.status}
                             </span>
-                          </td>
-                          <td className="text-right">
+                          </TableCell>
+                          <TableCell className="text-right">
                             {rejecting === row.id ? (
                               <div className="flex flex-wrap items-center justify-end gap-2">
-                                <input
-                                  className="input w-44"
+                                <Input
+                                  className="h-8 w-44 text-xs"
                                   aria-label="ເຫດຜົນ"
                                   aria-describedby={error ? 'fc-approvals-error' : undefined}
                                   placeholder="ເຫດຜົນ"
@@ -385,9 +400,10 @@ export default function FcApprovalsPage() {
                                   onChange={(e) => setReason(e.target.value)}
                                   autoFocus
                                 />
-                                <button
+                                <Button
                                   type="button"
-                                  className="btn-danger"
+                                  variant="destructive"
+                                  size="sm"
                                   aria-label={`ຢືນຢັນ ${row.shift.user.fullName}`}
                                   onClick={() =>
                                     reviewRequest.mutate({ id: row.id, decision: 'REJECTED', reason })
@@ -395,21 +411,23 @@ export default function FcApprovalsPage() {
                                   disabled={reviewRequest.isPending}
                                 >
                                   ຢືນຢັນ
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
-                                  className="btn-secondary"
+                                  variant="secondary"
+                                  size="sm"
                                   aria-label={`ຍົກເລີກ ${row.shift.user.fullName}`}
                                   onClick={() => setRejecting(null)}
                                 >
                                   ຍົກເລີກ
-                                </button>
+                                </Button>
                               </div>
                             ) : (
-                              <div className="flex justify-end gap-2">
-                                <button
+                              <div className="flex justify-end gap-1.5">
+                                <Button
                                   type="button"
-                                  className="btn-ghost px-3"
+                                  variant="ghost"
+                                  size="sm"
                                   aria-label={`ເບິ່ງ ${row.shift.user.fullName}`}
                                   onClick={() => {
                                     setError(null);
@@ -417,10 +435,10 @@ export default function FcApprovalsPage() {
                                   }}
                                 >
                                   ເບິ່ງ
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
-                                  className="btn-primary"
+                                  size="sm"
                                   aria-label={`Approve ${row.shift.user.fullName}`}
                                   aria-describedby={error ? 'fc-approvals-error' : undefined}
                                   onClick={() =>
@@ -434,10 +452,12 @@ export default function FcApprovalsPage() {
                                   }
                                 >
                                   Approve
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
-                                  className="btn-danger"
+                                  variant="outline"
+                                  size="sm"
+                                  className="border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger hover:bg-[var(--danger-bg)]/80 hover:text-danger"
                                   aria-label={`Reject ${row.shift.user.fullName}`}
                                   aria-describedby={error ? 'fc-approvals-error' : undefined}
                                   onClick={() => {
@@ -446,85 +466,85 @@ export default function FcApprovalsPage() {
                                   }}
                                 >
                                   Reject
-                                </button>
+                                </Button>
                               </div>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+            </Card>
           )}
 
           {filteredShifts.length > 0 && (
-            <div data-fade className="card">
+            <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
               <div className="card-header">
                 <div>
                   <h2 className="card-title">ການປິດກະລໍຖ້າອະນຸມັດ</h2>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted-foreground">
                     ກວດສອບຍອດເງິນຄົງເຫຼືອໃນກະເປົ໋າປິດກະກ່ອນຮັບເຂົ້າຄັງ Module Cash
                   </p>
                 </div>
-                <span className="num text-xs text-muted">{filteredShifts.length} ລາຍການ</span>
+                <Badge variant="secondary" className="num text-xs">{filteredShifts.length} ລາຍການ</Badge>
               </div>
-              <div className="table-wrap" tabIndex={0} role="region" aria-label="ການປິດກະລໍຖ້າອະນຸມັດ">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ຜູ້ໃຊ້ / ສິດ</th>
-                      <th>ວັນທີການຄ້າ</th>
-                      <th>ເປີດກະ → ປິດກະ</th>
-                      <th className="text-right">LAK</th>
-                      <th className="text-right">THB</th>
-                      <th className="text-right">USD</th>
-                      <th>ໝາຍເຫດ</th>
-                      <th className="text-right">ຈັດການ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div tabIndex={0} role="region" aria-label="ການປິດກະລໍຖ້າອະນຸມັດ">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>ຜູ້ໃຊ້ / ສິດ</TableHead>
+                      <TableHead>ວັນທີການຄ້າ</TableHead>
+                      <TableHead>ເປີດກະ → ປິດກະ</TableHead>
+                      <TableHead className="text-right">LAK</TableHead>
+                      <TableHead className="text-right">THB</TableHead>
+                      <TableHead className="text-right">USD</TableHead>
+                      <TableHead>ໝາຍເຫດ</TableHead>
+                      <TableHead className="text-right">ຈັດການ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredShifts.map((row) => {
                       const lak = rawAmountFor(row.closingBalances, 'LAK');
                       const thb = rawAmountFor(row.closingBalances, 'THB');
                       const usd = rawAmountFor(row.closingBalances, 'USD');
                       return (
-                        <tr key={row.id}>
-                          <td>
-                            <div className="font-medium text-fg">{row.user.fullName}</div>
-                            <div className="text-xs text-muted">
+                        <TableRow key={row.id}>
+                          <TableCell>
+                            <div className="font-medium text-foreground">{row.user.fullName}</div>
+                            <div className="text-xs text-muted-foreground">
                               {ROLE_LABEL[row.user.role] ?? row.user.role}
                             </div>
-                          </td>
-                          <td className="num whitespace-nowrap">
+                          </TableCell>
+                          <TableCell className="num whitespace-nowrap">
                             {row.businessDay?.date ? formatDate(row.businessDay.date) : '—'}
-                          </td>
-                          <td className="text-xs space-y-0.5">
-                            <div>
-                              <span className="text-muted">ເປີດ:</span> {formatDateTime(row.openedAt)}
+                          </TableCell>
+                          <TableCell className="space-y-0.5 text-xs">
+                            <div className="num">
+                              <span className="text-muted-foreground">ເປີດ:</span> {formatDateTime(row.openedAt)}
                             </div>
-                            <div>
-                              <span className="text-muted">ປິດ:</span> {formatDateTime(row.closedAt)}
+                            <div className="num">
+                              <span className="text-muted-foreground">ປິດ:</span> {formatDateTime(row.closedAt)}
                             </div>
-                          </td>
-                          <td className={`num text-right ${lak > 0 ? 'font-semibold text-fg' : 'text-muted'}`}>
+                          </TableCell>
+                          <TableCell className={`num text-right ${lak > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                             {amountFor(row.closingBalances, 'LAK')}
-                          </td>
-                          <td className={`num text-right ${thb > 0 ? 'font-semibold text-fg' : 'text-muted'}`}>
+                          </TableCell>
+                          <TableCell className={`num text-right ${thb > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                             {amountFor(row.closingBalances, 'THB')}
-                          </td>
-                          <td className={`num text-right ${usd > 0 ? 'font-semibold text-fg' : 'text-muted'}`}>
+                          </TableCell>
+                          <TableCell className={`num text-right ${usd > 0 ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
                             {amountFor(row.closingBalances, 'USD')}
-                          </td>
-                          <td className="max-w-[180px] truncate text-xs text-muted" title={row.note ?? ''}>
+                          </TableCell>
+                          <TableCell className="max-w-[180px] truncate text-xs text-muted-foreground" title={row.note ?? ''}>
                             {row.note ?? '—'}
-                          </td>
-                          <td className="text-right">
+                          </TableCell>
+                          <TableCell className="text-right">
                             {rejecting === row.id ? (
                               <div className="flex flex-wrap items-center justify-end gap-2">
-                                <input
-                                  className="input w-44"
+                                <Input
+                                  className="h-8 w-44 text-xs"
                                   aria-label="ເຫດຜົນ"
                                   aria-describedby={error ? 'fc-approvals-error' : undefined}
                                   placeholder="ເຫດຜົນ"
@@ -532,9 +552,10 @@ export default function FcApprovalsPage() {
                                   onChange={(e) => setReason(e.target.value)}
                                   autoFocus
                                 />
-                                <button
+                                <Button
                                   type="button"
-                                  className="btn-danger"
+                                  variant="destructive"
+                                  size="sm"
                                   aria-label={`ຢືນຢັນ ${row.user.fullName}`}
                                   onClick={() =>
                                     reviewShift.mutate({ id: row.id, decision: 'REJECTED', reason })
@@ -542,21 +563,23 @@ export default function FcApprovalsPage() {
                                   disabled={reviewShift.isPending}
                                 >
                                   ຢືນຢັນ
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
-                                  className="btn-secondary"
+                                  variant="secondary"
+                                  size="sm"
                                   aria-label={`ຍົກເລີກ ${row.user.fullName}`}
                                   onClick={() => setRejecting(null)}
                                 >
                                   ຍົກເລີກ
-                                </button>
+                                </Button>
                               </div>
                             ) : (
-                              <div className="flex justify-end gap-2">
-                                <button
+                              <div className="flex justify-end gap-1.5">
+                                <Button
                                   type="button"
-                                  className="btn-ghost px-3"
+                                  variant="ghost"
+                                  size="sm"
                                   aria-label={`ເບິ່ງ ${row.user.fullName}`}
                                   onClick={() => {
                                     setError(null);
@@ -564,10 +587,10 @@ export default function FcApprovalsPage() {
                                   }}
                                 >
                                   ເບິ່ງ
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
-                                  className="btn-primary"
+                                  size="sm"
                                   aria-label={`Approve ${row.user.fullName}`}
                                   aria-describedby={error ? 'fc-approvals-error' : undefined}
                                   onClick={() =>
@@ -576,10 +599,12 @@ export default function FcApprovalsPage() {
                                   disabled={reviewShift.isPending}
                                 >
                                   Approve
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
-                                  className="btn-danger"
+                                  variant="outline"
+                                  size="sm"
+                                  className="border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger hover:bg-[var(--danger-bg)]/80 hover:text-danger"
                                   aria-label={`Reject ${row.user.fullName}`}
                                   aria-describedby={error ? 'fc-approvals-error' : undefined}
                                   onClick={() => {
@@ -588,17 +613,17 @@ export default function FcApprovalsPage() {
                                   }}
                                 >
                                   Reject
-                                </button>
+                                </Button>
                               </div>
                             )}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
-            </div>
+            </Card>
           )}
 
           {/* Read-only Detail Modal */}
@@ -619,14 +644,14 @@ export default function FcApprovalsPage() {
             }
             footer={
               viewing && (
-                <div className="flex flex-wrap items-center justify-between gap-2 w-full">
-                  <button type="button" className="btn-secondary" onClick={() => setViewing(null)}>
+                <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                  <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
                     ປິດ
-                  </button>
+                  </Button>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
-                      className="btn-danger"
+                      variant="destructive"
                       onClick={() => {
                         const targetId = viewing.row.id;
                         setViewing(null);
@@ -635,10 +660,9 @@ export default function FcApprovalsPage() {
                       }}
                     >
                       Reject
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="btn-primary"
                       disabled={
                         reviewRequest.isPending ||
                         reviewShift.isPending ||
@@ -654,7 +678,7 @@ export default function FcApprovalsPage() {
                       }}
                     >
                       Approve
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )

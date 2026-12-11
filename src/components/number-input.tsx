@@ -6,6 +6,7 @@ import {
   formatNumericDisplay,
   sanitizeNumeric,
 } from '@/lib/number-input';
+import { cn } from '@/lib/utils';
 
 export interface NumberInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> {
@@ -67,7 +68,6 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       const nextDisplay = formatNumericDisplay(raw);
       const pos = caretAfterFormat(text, caret, nextDisplay);
       if (raw === value) {
-        // Rejected keystroke: no re-render will follow, so restore by hand.
         el.value = nextDisplay;
         el.setSelectionRange(pos, pos);
         return;
@@ -105,7 +105,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         value={display}
         onChange={handleChange}
         onPaste={handlePaste}
-        className={`tabular-nums${unit ? ' pr-14' : ''}${className ? ` ${className}` : ''}`}
+        className={cn('tabular-nums', unit && 'pr-14', className)}
       />
     );
 
@@ -115,7 +115,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         {input}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-muted"
+          className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-xs font-medium text-muted-foreground"
         >
           {unit}
         </span>

@@ -11,6 +11,20 @@ import { Dialog } from '@/components/dialog';
 import { NumberInput } from '@/components/number-input';
 import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { formatGrams } from '@/lib/format';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type SkuCategory = 'JEWELRY' | 'BAR';
 
@@ -204,12 +218,12 @@ export default function SkusPage() {
         <QueryErrorNotice error={goldItemsError} onRetry={() => void refetchGoldItems()} />
       )}
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="grid gap-4 md:grid-cols-4">
-          <div>
-            <label className="label" htmlFor="goldItem">
+          <div className="space-y-1.5">
+            <Label htmlFor="goldItem">
               ລາຍການຄຳ
-            </label>
+            </Label>
             <select
               id="goldItem"
               className="input"
@@ -235,10 +249,10 @@ export default function SkusPage() {
             </select>
           </div>
 
-          <div>
-            <label className="label" htmlFor="skuCategory">
+          <div className="space-y-1.5">
+            <Label htmlFor="skuCategory">
               ໝວດຄຳ
-            </label>
+            </Label>
             <select
               id="skuCategory"
               className="input"
@@ -251,13 +265,12 @@ export default function SkusPage() {
             </select>
           </div>
 
-          <div>
-            <label className="label" htmlFor="skuName">
+          <div className="space-y-1.5">
+            <Label htmlFor="skuName">
               ຊື່ສິນຄ້າ
-            </label>
-            <input
+            </Label>
+            <Input
               id="skuName"
-              className="input"
               aria-describedby={error ? 'sku-error' : undefined}
               placeholder="ສາຍແຂນ"
               value={nameLo}
@@ -265,13 +278,13 @@ export default function SkusPage() {
             />
           </div>
 
-          <div>
-            <label className="label" htmlFor="weightG">
+          <div className="space-y-1.5">
+            <Label htmlFor="weightG">
               ນ້ຳໜັກ (g)
-            </label>
+            </Label>
             <NumberInput
               id="weightG"
-              className="input num"
+              className="input num tabular-nums"
               aria-describedby={error ? 'sku-error' : undefined}
               decimals={2}
               placeholder="15"
@@ -283,48 +296,48 @@ export default function SkusPage() {
         </div>
 
         {/* Real-time derivation, exactly as the TOR describes the workflow. */}
-        <div className="mt-4 grid gap-3 rounded-xl recessed p-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-3 rounded-xl border border-border bg-secondary/50 p-4 sm:grid-cols-2">
           <div>
-            <div className="label">
+            <div className="text-xs font-medium text-muted-foreground">
               ບາດຄຳ = ນ້ຳໜັກ / 15
             </div>
-            <div className="num mt-0.5 text-lg font-semibold text-fg-strong">
+            <div className="num tabular-nums mt-0.5 text-lg font-semibold text-foreground">
               {bahtWeight ? formatGrams(bahtWeight, 3) : '—'}
             </div>
           </div>
           <div>
-            <div className="label">
+            <div className="text-xs font-medium text-muted-foreground">
               full_sku_name
             </div>
-            <div className="mt-0.5 text-lg font-semibold text-gold">{fullSkuName ?? '—'}</div>
+            <div className="mt-0.5 text-lg font-semibold text-[var(--gold-text)]">{fullSkuName ?? '—'}</div>
           </div>
         </div>
 
         {error && (
-          <div id="sku-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="sku-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
 
         <div className="mt-4">
-          <button
-            className="btn-primary"
+          <Button
+            variant="default"
             disabled={!canSave || create.isPending}
             onClick={() => create.mutate()}
           >
             {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມ SKU'}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ລາຍການ SKU</h2>
-          <span className="text-xs text-muted">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ລາຍການ SKU</h2>
+          <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
             {visibleSkus.length === skus.length
               ? `${skus.length} ລາຍການ`
               : `${visibleSkus.length} / ${skus.length} ລາຍການ`}
-          </span>
+          </Badge>
         </div>
         <div className="filter-bar">
           <div className="filter-dates">
@@ -341,32 +354,32 @@ export default function SkusPage() {
               <option value="JEWELRY">{SKU_CATEGORY_LABEL.JEWELRY}</option>
               <option value="BAR">{SKU_CATEGORY_LABEL.BAR}</option>
             </select>
-            <input className="filter-date" type="search" aria-label="ຄົ້ນຫາຊື່ SKU"
+            <Input className="h-9 w-52 text-xs" type="search" aria-label="ຄົ້ນຫາຊື່ SKU"
               placeholder="ຄົ້ນຫາຊື່ SKU" value={search}
               onChange={(e) => setSearch(e.target.value)} />
             {(filterItemId || filterCategory || search) && (
-              <button type="button" className="filter-clear"
+              <Button type="button" variant="ghost" size="sm" className="h-9 text-primary"
                 onClick={() => { setFilterItemId(''); setFilterCategory(''); setSearch(''); }}>
                 ລ້າງ
-              </button>
+              </Button>
             )}
           </div>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການ SKU">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ</th>
-                <th>ຊື່ SKU ເຕັມ</th>
-                <th>ລາຍການຄຳ</th>
-                <th>ໝວດຄຳ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th className="text-right">ບາດຄຳ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍການ SKU">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ລະຫັດ</TableHead>
+                <TableHead>ຊື່ SKU ເຕັມ</TableHead>
+                <TableHead>ລາຍການຄຳ</TableHead>
+                <TableHead>ໝວດຄຳ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead className="text-right">ບາດຄຳ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={8}
                 isLoading={skusLoading}
@@ -380,52 +393,49 @@ export default function SkusPage() {
               {pager.pageItems.map((sku) => {
                 const cat: SkuCategory = sku.category ?? (sku.goldItem.code === 'GOLD_BAR' ? 'BAR' : 'JEWELRY');
                 return (
-                  <tr key={sku.id}>
-                    <td className="font-mono text-xs text-muted">{sku.code ?? '—'}</td>
-                    <td className="font-medium">{sku.fullSkuName}</td>
-                    <td className="text-muted">{sku.goldItem.nameLo}</td>
-                    <td>
-                      <span
-                        className={`badge text-xs font-semibold ${
-                          cat === 'BAR'
-                            ? 'border border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
-                            : 'recessed border border-line text-fg'
-                        }`}
-                      >
+                  <TableRow key={sku.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{sku.code ?? '—'}</TableCell>
+                    <TableCell className="font-medium">{sku.fullSkuName}</TableCell>
+                    <TableCell className="text-muted-foreground">{sku.goldItem.nameLo}</TableCell>
+                    <TableCell>
+                      <Badge variant={cat === 'BAR' ? 'gold' : 'secondary'}>
                         {SKU_CATEGORY_LABEL[cat]}
-                      </span>
-                    </td>
-                    <td className="num text-right">{formatGrams(sku.weightG, 2)}</td>
-                    <td className="num text-right">{formatGrams(sku.bahtWeight, 3)}</td>
-                    <td className="text-muted">{sku.createdBy}</td>
-                    <td className="text-right">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatGrams(sku.weightG, 2)}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatGrams(sku.bahtWeight, 3)}</TableCell>
+                    <TableCell className="text-muted-foreground">{sku.createdBy}</TableCell>
+                    <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
-                        <button
+                        <Button
                           type="button"
-                          className="btn-secondary"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => openEditSku(sku)}
                           disabled={update.isPending || remove.isPending}
                         >
                           ແກ້ໄຂ
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
-                          className="btn-danger"
+                          variant="outline"
+                          size="sm"
+                          className="border-[var(--danger-border)] text-[var(--danger)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)]"
                           onClick={() => setDeletingSku(sku)}
                           disabled={remove.isPending}
                         >
                           ລຶບ
-                        </button>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       <Dialog
         open={Boolean(editingSku)}
@@ -436,38 +446,38 @@ export default function SkusPage() {
         size="md"
         footer={
           <>
-            <button
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="secondary"
               disabled={update.isPending}
               onClick={() => setEditingSku(null)}
             >
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-primary"
+              variant="default"
               disabled={!canSaveEdit || update.isPending}
               onClick={() => update.mutate()}
             >
               {update.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກ'}
-            </button>
+            </Button>
           </>
         }
       >
         {editingSku && (
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <div className="label">ລາຍການຄຳ</div>
-                <div className="input flex items-center bg-recessed text-muted select-none">
+              <div className="space-y-1.5">
+                <Label>ລາຍການຄຳ</Label>
+                <div className="flex h-10 select-none items-center rounded-md border border-border bg-secondary/60 px-3 text-sm text-muted-foreground">
                   {editingSku.goldItem.nameLo}
                 </div>
               </div>
-              <div>
-                <label className="label" htmlFor="edit-sku-category">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-sku-category">
                   ໝວດຄຳ
-                </label>
+                </Label>
                 <select
                   id="edit-sku-category"
                   className="input"
@@ -478,38 +488,37 @@ export default function SkusPage() {
                   <option value="BAR">{SKU_CATEGORY_LABEL.BAR}</option>
                 </select>
               </div>
-              <div>
-                <label className="label" htmlFor="edit-sku-name">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-sku-name">
                   ຊື່ສິນຄ້າ
-                </label>
-                <input
+                </Label>
+                <Input
                   id="edit-sku-name"
-                  className="input"
                   value={editNameLo}
                   onChange={(e) => setEditNameLo(e.target.value)}
                 />
               </div>
-              <div>
-                <label className="label" htmlFor="edit-sku-weight">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-sku-weight">
                   ນ້ຳໜັກ (g)
-                </label>
+                </Label>
                 <NumberInput
                   id="edit-sku-weight"
-                  className="input num"
+                  className="input num tabular-nums"
                   decimals={2}
                   value={editWeightG}
                   onValueChange={setEditWeightG}
                 />
               </div>
             </div>
-            <div className="rounded-xl recessed p-3 text-xs">
-              <span className="text-muted">full_sku_name: </span>
-              <span className="font-semibold text-gold">{editFullSkuName ?? '—'}</span>
+            <div className="rounded-xl border border-border bg-secondary/50 p-3 text-xs">
+              <span className="text-muted-foreground">full_sku_name: </span>
+              <span className="font-semibold text-[var(--gold-text)]">{editFullSkuName ?? '—'}</span>
             </div>
             {editError && (
-              <div role="alert" className="notice status-danger text-xs">
+              <Alert variant="destructive" className="text-xs">
                 {editError}
-              </div>
+              </Alert>
             )}
           </div>
         )}
@@ -524,44 +533,44 @@ export default function SkusPage() {
         size="md"
         footer={
           <>
-            <button
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="secondary"
               disabled={remove.isPending}
               onClick={() => setDeletingSku(null)}
             >
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-danger"
+              variant="destructive"
               disabled={remove.isPending || !deletingSku}
               onClick={() => deletingSku && remove.mutate(deletingSku.id)}
             >
               {remove.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-            </button>
+            </Button>
           </>
         }
       >
         {deletingSku && (
           <div className="space-y-3 text-sm">
-            <p className="text-fg">ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບ SKU ນີ້?</p>
-            <div className="rounded-xl border border-line recessed p-3.5 space-y-1.5 text-xs">
+            <p className="text-foreground">ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລຶບ SKU ນີ້?</p>
+            <div className="space-y-1.5 rounded-xl border border-border bg-secondary/50 p-3.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">ລະຫັດ:</span>
-                <span className="font-mono font-semibold text-fg-strong">{deletingSku.code ?? '—'}</span>
+                <span className="text-muted-foreground">ລະຫັດ:</span>
+                <span className="font-mono font-semibold text-foreground">{deletingSku.code ?? '—'}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">ຊື່ SKU ເຕັມ:</span>
-                <span className="font-medium text-fg-strong">{deletingSku.fullSkuName}</span>
+                <span className="text-muted-foreground">ຊື່ SKU ເຕັມ:</span>
+                <span className="font-medium text-foreground">{deletingSku.fullSkuName}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">ນ້ຳໜັກ (g):</span>
-                <span className="num text-fg-strong">{formatGrams(deletingSku.weightG, 2)}</span>
+                <span className="text-muted-foreground">ນ້ຳໜັກ (g):</span>
+                <span className="num tabular-nums text-foreground">{formatGrams(deletingSku.weightG, 2)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-muted">ບາດຄຳ:</span>
-                <span className="num text-fg-strong">{formatGrams(deletingSku.bahtWeight, 3)}</span>
+                <span className="text-muted-foreground">ບາດຄຳ:</span>
+                <span className="num tabular-nums text-foreground">{formatGrams(deletingSku.bahtWeight, 3)}</span>
               </div>
             </div>
           </div>

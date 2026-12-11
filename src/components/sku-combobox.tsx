@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Box, Check, ChevronDown, X } from 'lucide-react';
 import { truncateWeight2 } from '@kpv/domain';
 import { formatWeight } from '@/lib/format';
+import { Badge } from '@/components/ui/badge';
 
 export interface SkuComboboxOption {
   id: string;
@@ -297,7 +299,7 @@ export function SkuCombobox({
     return (
       <>
         {before}
-        <mark className="bg-transparent font-semibold text-gold underline decoration-gold/50 underline-offset-2">
+        <mark className="bg-transparent font-semibold text-[var(--gold-text)] underline decoration-[var(--gold)]/50 underline-offset-2">
           {match}
         </mark>
         {after}
@@ -314,19 +316,7 @@ export function SkuCombobox({
         aria-hidden="true"
         className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
       >
-        <svg
-          className="h-3.5 w-3.5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-          <path d="m3.3 7 8.7 5 8.7-5" />
-          <path d="M12 22V12" />
-        </svg>
+        <Box className="h-3.5 w-3.5" />
       </span>
 
       <input
@@ -363,8 +353,8 @@ export function SkuCombobox({
           if (!open) setOpen(true);
         }}
         onKeyDown={handleInputKeyDown}
-        className={`input w-full pl-8 ${showClear ? 'pr-14' : 'pr-8'} ${
-          open ? 'border-[var(--border-active)]' : ''
+        className={`flex h-10 w-full rounded-md border border-input bg-card py-2 pl-8 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 ${showClear ? 'pr-14' : 'pr-8'} ${
+          open ? 'border-ring ring-2 ring-ring/20' : ''
         } ${className}`}
       />
 
@@ -384,18 +374,9 @@ export function SkuCombobox({
             setOpen(true);
             inputRef.current?.focus();
           }}
-          className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted transition-colors duration-150 hover:bg-[var(--row-hover)] hover:text-fg"
+          className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
         >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <X className="h-3.5 w-3.5" />
         </button>
       )}
 
@@ -414,19 +395,11 @@ export function SkuCombobox({
             inputRef.current?.focus();
           }
         }}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--gold-icon)] transition-transform duration-150 hover:bg-[var(--row-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--gold-icon)] transition-colors duration-150 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <svg
+        <ChevronDown
           className={`h-4 w-4 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </button>
 
       {/* Portal dropdown menu so modal overflow never clips it */}
@@ -444,16 +417,16 @@ export function SkuCombobox({
                 ? { bottom: `${coords.bottom}px` }
                 : { top: `${coords.top}px` }),
             }}
-            className="menu-panel z-[70] overflow-hidden rounded-2xl shadow-2xl"
+            className="z-[70] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-line px-3.5 py-2 text-[11px] text-muted">
-              <span className="inline-flex items-center gap-1.5 font-medium text-gold">
-                <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/50 px-3.5 py-2 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--gold-text)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--gold)]" aria-hidden="true" />
                 {isFiltering && trimmedQuery
                   ? `ພົບ ${filteredOptions.length} ລາຍການ`
                   : `ລາຍການ SKU (${options.length})`}
               </span>
-              <span className="hidden sm:inline text-[10px] text-muted">
+              <span className="hidden text-[10px] text-muted-foreground sm:inline">
                 ↑↓ ເລືອກ · Enter · Esc
               </span>
             </div>
@@ -464,14 +437,14 @@ export function SkuCombobox({
               role="listbox"
               aria-label={ariaLabel}
               style={{ maxHeight: `${coords.maxHeight}px` }}
-              className="nav-scroll overflow-y-auto p-1.5 space-y-0.5"
+              className="nav-scroll space-y-0.5 overflow-y-auto p-1.5"
             >
               {loading && options.length === 0 ? (
-                <div className="px-3 py-5 text-center text-xs text-muted">
+                <div className="px-3 py-5 text-center text-xs text-muted-foreground">
                   ກຳລັງໂຫຼດລາຍການ SKU...
                 </div>
               ) : filteredOptions.length === 0 ? (
-                <div className="px-3 py-5 text-center text-xs text-muted">
+                <div className="px-3 py-5 text-center text-xs text-muted-foreground">
                   ບໍ່ພົບ SKU ທີ່ກົງກັບ &ldquo;{trimmedQuery}&rdquo;
                 </div>
               ) : (
@@ -493,12 +466,12 @@ export function SkuCombobox({
                         e.preventDefault();
                         selectOption(opt);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors duration-150 ${
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 ${
                         isSelected
-                          ? 'bg-gold-tint font-semibold text-gold'
+                          ? 'bg-accent font-semibold text-accent-foreground'
                           : isActive
-                            ? 'bg-[var(--row-hover)] text-fg'
-                            : 'text-fg hover:bg-[var(--row-hover)]'
+                            ? 'bg-secondary text-foreground'
+                            : 'text-foreground hover:bg-secondary/70'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
@@ -506,14 +479,14 @@ export function SkuCombobox({
                           aria-hidden="true"
                           className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
                             isSelected
-                              ? 'bg-gold'
+                              ? 'bg-[var(--gold)]'
                               : showAvailability
                                 ? hasStock
                                   ? 'bg-[var(--success-dot)]'
-                                  : 'bg-line'
+                                  : 'bg-border'
                                 : isActive
                                   ? 'bg-[var(--gold-icon)]'
-                                  : 'bg-line'
+                                  : 'bg-border'
                           }`}
                         />
                         <span className="truncate">{renderHighlightedLabel(opt.fullSkuName)}</span>
@@ -521,45 +494,31 @@ export function SkuCombobox({
 
                       <span className="flex shrink-0 items-center gap-1.5">
                         {opt.category && (
-                          <span
-                            className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                              opt.category === 'BAR'
-                                ? 'border border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
-                                : 'border border-line bg-recessed text-muted'
-                            }`}
+                          <Badge
+                            variant={opt.category === 'BAR' ? 'gold' : 'secondary'}
+                            className="rounded-md px-1.5 py-0 text-[10px] font-semibold"
                           >
                             {opt.category === 'BAR' ? 'ຄຳແທ່ງ' : 'ຮູບປະພັນ'}
-                          </span>
+                          </Badge>
                         )}
-                        <span className="num rounded-md border border-line bg-recessed px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                        <Badge
+                          variant="secondary"
+                          className="num rounded-md px-1.5 py-0 text-[11px] font-medium tabular-nums text-muted-foreground"
+                        >
                           {formatWeight(truncateWeight2(opt.weightG))} g
-                        </span>
+                        </Badge>
                         {showAvailability && (
-                          <span
-                            className={`num rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
-                              hasStock
-                                ? 'bg-[var(--success-bg)] text-success border border-[var(--success-border)]'
-                                : 'bg-recessed text-muted border border-line'
-                            }`}
+                          <Badge
+                            variant={hasStock ? 'success' : 'secondary'}
+                            className="num rounded-md px-1.5 py-0 text-[11px] font-medium tabular-nums"
                           >
                             {hasStock
                               ? `${opt.availableQty != null ? `${opt.availableQty} ຊິ້ນ · ` : ''}${formatWeight(opt.availableWeightG)} g`
                               : 'ໝົດສາງ'}
-                          </span>
+                          </Badge>
                         )}
                         {isSelected && (
-                          <svg
-                            className="h-4 w-4 shrink-0 text-gold"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="m5 12 5 5L20 7" />
-                          </svg>
+                          <Check className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                         )}
                       </span>
                     </button>

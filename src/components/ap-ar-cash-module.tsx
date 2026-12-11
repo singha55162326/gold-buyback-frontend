@@ -20,6 +20,19 @@ import { ReceiveCreditModal } from './receive-credit-modal';
 import { Dialog } from './dialog';
 import { useToast } from './toast';
 import { creditApi, creditKeys, type CreditReceiptItem, type CreditRow } from '@/services/credit.service';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Total {
   currency: 'LAK' | 'THB' | 'USD';
@@ -294,16 +307,18 @@ export function ApArCashModule({
         subtitle={descriptionLo}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-secondary btn-sm h-9 py-0 px-3 text-xs"
+              variant="secondary"
+              size="sm"
+              className="h-9 px-3 text-xs"
               onClick={handleRefreshAll}
             >
               ໂຫຼດຂໍ້ມູນຄືນ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-primary"
+              variant="default"
               aria-haspopup="dialog"
               onClick={() => {
                 setShowAdd(true);
@@ -311,7 +326,7 @@ export function ApArCashModule({
               }}
             >
               + Add {side} Cash
-            </button>
+            </Button>
           </div>
         }
       />
@@ -358,17 +373,17 @@ export function ApArCashModule({
       )}
 
       {side === 'AR' && unallocatedByCurrency.length > 0 && (
-        <div data-fade className="notice status-info text-xs">
+        <Alert data-fade variant="info" className="text-xs">
           <span>
             ຍອດລວມ AR (Cash) ລວມຍອດສິນເຊື່ອລູກຄ້າ (Module Credit) ທີ່ບໍ່ໄດ້ຜູກກັບແຫຼ່ງຄູ່ຄ້າ:{' '}
-            <strong>
+            <strong className="num tabular-nums">
               {unallocatedByCurrency
                 .map((d) => `${formatByCurrency(d.amount, d.currency)} ${d.currency}`)
                 .join(' · ')}
             </strong>{' '}
             (ຈັດການຮັບຄ່າງວດໄດ້ທີ່ຕາຕະລາງ &quot;ໜີ້ສິນເຊື່ອລູກຄ້າ&quot; ດ້ານລຸ່ມ)
           </span>
-        </div>
+        </Alert>
       )}
 
       <SupplierCashSummaryDashboard
@@ -387,46 +402,46 @@ export function ApArCashModule({
       />
 
       {side === 'AR' && (
-        <div data-fade className="card">
-          <div className="card-header flex flex-wrap items-center justify-between gap-3">
+        <Card data-fade className="overflow-hidden rounded-xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="card-title">ໜີ້ສິນເຊື່ອລູກຄ້າ — ຄ້າງຮັບ (Module Credit)</h2>
-                <span className="num badge bg-[var(--gold-tint)] text-xs font-semibold text-gold">
+                <h2 className="text-sm font-semibold text-foreground">ໜີ້ສິນເຊື່ອລູກຄ້າ — ຄ້າງຮັບ (Module Credit)</h2>
+                <Badge variant="gold" className="num tabular-nums text-xs font-semibold">
                   {outstandingCredits.length} ບິນ · {formatLak(totalOutstandingCreditLak.toFixed())} LAK
-                </span>
+                </Badge>
               </div>
-              <p className="text-xs text-muted mt-0.5">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 ບິນສິນເຊື່ອຈາກ Valuer ທີ່ອະນຸມັດແລ້ວ ແລະ ຍັງມີຍອດຄ້າງຮັບ — ກົດ &quot;ຮັບຄ່າງວດ&quot; ເພື່ອເບິ່ງລາຍລະອຽດ ແລະ ຮັບເງິນຕັດຍອດ AR
               </p>
             </div>
             <div className="w-full sm:w-64">
-              <input
+              <Input
                 type="search"
                 aria-label="ຄົ້ນຫາບິນສິນເຊື່ອ"
-                className="input h-9 text-xs"
+                className="h-9 text-xs"
                 placeholder="ຄົ້ນຫາ ລະຫັດ CR-... ຫຼື ເບີໂທ..."
                 value={creditSearch}
                 onChange={(e) => setCreditSearch(e.target.value)}
               />
             </div>
           </div>
-          <div className="table-wrap" tabIndex={0} role="region" aria-label="ໜີ້ສິນເຊື່ອລູກຄ້າ">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ລະຫັດ</th>
-                  <th>ວັນທີ</th>
-                  <th>ເບີໂທລູກຄ້າ</th>
-                  <th>ລາຍການຄຳ</th>
-                  <th className="text-right">ລາຄາຂາຍ</th>
-                  <th className="text-right">ຊຳຣະແລ້ວ</th>
-                  <th className="text-right">ຍອດຄ້າງຮັບ (AR)</th>
-                  <th>ສະຖານະ</th>
-                  <th className="text-right">ຈັດການ</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div tabIndex={0} role="region" aria-label="ໜີ້ສິນເຊື່ອລູກຄ້າ">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ລະຫັດ</TableHead>
+                  <TableHead>ວັນທີ</TableHead>
+                  <TableHead>ເບີໂທລູກຄ້າ</TableHead>
+                  <TableHead>ລາຍການຄຳ</TableHead>
+                  <TableHead className="text-right">ລາຄາຂາຍ</TableHead>
+                  <TableHead className="text-right">ຊຳຣະແລ້ວ</TableHead>
+                  <TableHead className="text-right">ຍອດຄ້າງຮັບ (AR)</TableHead>
+                  <TableHead>ສະຖານະ</TableHead>
+                  <TableHead className="text-right">ຈັດການ</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 <TableStateRow
                   colSpan={9}
                   isLoading={creditsLoading}
@@ -441,48 +456,49 @@ export function ApArCashModule({
                   const extraCount = Math.max(0, rowLines.length - 1);
                   const firstItemName = rowLines[0]?.goldItem?.nameLo ?? row.goldItem.nameLo;
                   return (
-                    <tr key={row.id}>
-                      <td className="align-top font-mono text-xs font-medium">{row.code}</td>
-                      <td className="align-top">
-                        <div className="flex flex-col leading-tight whitespace-nowrap">
-                          <span className="num font-medium text-fg-strong">
+                    <TableRow key={row.id}>
+                      <TableCell className="align-top font-mono text-xs font-medium">{row.code}</TableCell>
+                      <TableCell className="align-top">
+                        <div className="flex flex-col whitespace-nowrap leading-tight">
+                          <span className="num tabular-nums font-medium text-foreground">
                             {formatDate(row.createdAt)}
                           </span>
                           {extractTime(row.createdAt) && (
-                            <span className="num mt-0.5 text-[11px] text-muted">
+                            <span className="num tabular-nums mt-0.5 text-[11px] text-muted-foreground">
                               {extractTime(row.createdAt)}
                             </span>
                           )}
                         </div>
-                      </td>
-                      <td className="align-top num font-medium">{row.customer.phone}</td>
-                      <td>
+                      </TableCell>
+                      <TableCell className="align-top num tabular-nums font-medium">{row.customer.phone}</TableCell>
+                      <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>{firstItemName}</span>
                           {extraCount > 0 && (
-                            <span className="num badge bg-[var(--gold-tint)] text-[10px] font-semibold text-gold">
+                            <Badge variant="gold" className="num tabular-nums text-[10px]">
                               +{extraCount} ລາຍການ
-                            </span>
+                            </Badge>
                           )}
                         </div>
-                        <div className="num text-[11px] text-muted">
+                        <div className="num tabular-nums text-[11px] text-muted-foreground">
                           {formatWeight(row.weightG)} g · {row.quantity} ຊິ້ນ
                         </div>
-                      </td>
-                      <td className="num text-right">{formatLak(row.sellPrice)} LAK</td>
-                      <td className="num text-right text-success">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatLak(row.sellPrice)} LAK</TableCell>
+                      <TableCell className="num tabular-nums text-right text-[var(--success)]">
                         {formatLak(row.paidAmount ?? row.downPayment)} LAK
-                      </td>
-                      <td className="num text-right font-semibold text-gold">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">
                         {formatLak(row.outstanding)} LAK
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <span className={statusClass('PENDING')}>ຄ້າງຮັບ</span>
-                      </td>
-                      <td className="text-right">
-                        <button
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
                           type="button"
-                          className="btn-primary btn-sm h-8 min-h-0 px-3 text-xs cursor-pointer"
+                          variant="default"
+                          size="sm"
                           aria-haspopup="dialog"
                           onClick={() => {
                             setReceivingCredit(row);
@@ -491,28 +507,28 @@ export function ApArCashModule({
                           }}
                         >
                           ຮັບຄ່າງວດ
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <Pagination {...creditPager} />
-        </div>
+        </Card>
       )}
 
-      <div data-fade className="card">
-        <div className="card-header flex flex-wrap items-center justify-between gap-3">
-          <h2 className="card-title">History {side} (Cash)</h2>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">History {side} (Cash)</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="apar-history-partner" className="text-xs font-medium text-muted">
+            <label htmlFor="apar-history-partner" className="text-xs font-medium text-muted-foreground">
               {partnerColLabel}:
             </label>
             <select
               id="apar-history-partner"
-              className="input h-8 !w-auto text-xs py-0 px-2"
+              className="input h-8 !w-auto px-2 py-0 text-xs"
               value={selectedPartnerId}
               onChange={(e) => setSelectedPartnerId(e.target.value)}
             >
@@ -525,12 +541,12 @@ export function ApArCashModule({
               {side === 'AR' && <option value="UNASSIGNED">ສິນເຊື່ອ / ບໍ່ລະບຸແຫຼ່ງ</option>}
             </select>
 
-            <label htmlFor="apar-history-currency" className="text-xs font-medium text-muted">
+            <label htmlFor="apar-history-currency" className="text-xs font-medium text-muted-foreground">
               ສະກຸນເງິນ:
             </label>
             <select
               id="apar-history-currency"
-              className="input h-8 !w-auto text-xs py-0 px-2"
+              className="input h-8 !w-auto px-2 py-0 text-xs"
               value={selectedCurrency}
               onChange={(e) => setSelectedCurrency(e.target.value)}
             >
@@ -546,24 +562,24 @@ export function ApArCashModule({
           search={searchFilter}
           searchPlaceholder="ຄົ້ນຫາ ຄູ່ຄ້າ / ປະເພດ / ໝາຍເຫດ..."
         />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={`History ${side} (Cash)`}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th>{partnerColLabel}</th>
-                <th>ປະເພດລາຍການ</th>
-                <th>ທຸລະກຳ</th>
-                <th>ສະກຸນເງິນ</th>
-                <th className="text-right">(+)</th>
-                <th className="text-right">(−)</th>
-                <th className="text-right">ຍອດສະສົມ</th>
-                <th>ໝາຍເຫດ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label={`History ${side} (Cash)`}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>{partnerColLabel}</TableHead>
+                <TableHead>ປະເພດລາຍການ</TableHead>
+                <TableHead>ທຸລະກຳ</TableHead>
+                <TableHead>ສະກຸນເງິນ</TableHead>
+                <TableHead className="text-right">(+)</TableHead>
+                <TableHead className="text-right">(−)</TableHead>
+                <TableHead className="text-right">ຍອດສະສົມ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={11}
                 isLoading={historyRange.isLoading}
@@ -576,46 +592,47 @@ export function ApArCashModule({
               {pager.pageItems.map((row) => {
                 const createdTime = extractTime(row.createdAt);
                 return (
-                  <tr key={row.id}>
-                    <td className="align-top">
-                      <div className="flex flex-col leading-tight whitespace-nowrap">
-                        <span className="num font-medium text-fg-strong">
+                  <TableRow key={row.id}>
+                    <TableCell className="align-top">
+                      <div className="flex flex-col whitespace-nowrap leading-tight">
+                        <span className="num tabular-nums font-medium text-foreground">
                           {formatDate(row.businessDate)}
                         </span>
                         {createdTime && (
-                          <span className="num mt-0.5 text-[11px] text-muted">
+                          <span className="num tabular-nums mt-0.5 text-[11px] text-muted-foreground">
                             {createdTime}
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="align-top font-medium text-fg-strong">
+                    </TableCell>
+                    <TableCell className="align-top font-medium text-foreground">
                       {row.partner?.nameLo ?? (row.refType.startsWith('CREDIT') ? 'ລູກຄ້າສິນເຊື່ອ' : '—')}
-                    </td>
-                    <td className="align-top">{row.category?.nameLo ?? '—'}</td>
-                    <td className="align-top whitespace-nowrap">
-                      <span className="text-xs font-medium text-muted">
+                    </TableCell>
+                    <TableCell className="align-top">{row.category?.nameLo ?? '—'}</TableCell>
+                    <TableCell className="align-top whitespace-nowrap">
+                      <span className="text-xs font-medium text-muted-foreground">
                         {formatRefTypeLabel(row, side)}
                       </span>
-                    </td>
-                    <td className="align-top whitespace-nowrap font-medium">{row.currency}</td>
-                    <td className="align-top num text-right text-success">
+                    </TableCell>
+                    <TableCell className="align-top whitespace-nowrap font-medium">{row.currency}</TableCell>
+                    <TableCell className="align-top num tabular-nums text-right text-[var(--success)]">
                       {formatByCurrency(row.amountIn, row.currency)}
-                    </td>
-                    <td className="align-top num text-right text-danger">
+                    </TableCell>
+                    <TableCell className="align-top num tabular-nums text-right text-[var(--danger)]">
                       {formatByCurrency(row.amountOut, row.currency)}
-                    </td>
-                    <td className="align-top num text-right font-semibold text-fg-strong">
+                    </TableCell>
+                    <TableCell className="align-top num tabular-nums text-right font-semibold text-foreground">
                       {formatByCurrency(row.balance, row.currency)}
-                    </td>
-                    <td className="align-top text-muted max-w-[200px] truncate" title={row.note ?? undefined}>
+                    </TableCell>
+                    <TableCell className="max-w-[200px] truncate align-top text-muted-foreground" title={row.note ?? undefined}>
                       {row.note ?? '—'}
-                    </td>
-                    <td className="align-top text-muted">{row.createdBy}</td>
-                    <td className="align-top text-right whitespace-nowrap">
-                      <button
+                    </TableCell>
+                    <TableCell className="align-top text-muted-foreground">{row.createdBy}</TableCell>
+                    <TableCell className="whitespace-nowrap align-top text-right">
+                      <Button
                         type="button"
-                        className="btn-ghost inline-flex items-center gap-1.5 cursor-pointer"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           setConfirmDeleteId(null);
                           setViewingHistory(row);
@@ -627,16 +644,16 @@ export function ApArCashModule({
                           <circle cx="12" cy="12" r="3" />
                         </svg>
                         <span>View</span>
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       {/* Modal ລາຍລະອຽດປະຫວັດ (History Detail Modal) */}
       <Dialog
@@ -650,7 +667,7 @@ export function ApArCashModule({
         dismissOnScrim={true}
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted font-mono">
+            <span className="font-mono text-xs text-muted-foreground">
               {viewingHistory ? `ID: ${viewingHistory.id}` : ''}
             </span>
             <div className="flex items-center gap-2">
@@ -660,9 +677,10 @@ export function ApArCashModule({
                   const matched = outstandingCredits.find((c) => c.id === viewingHistory.refId);
                   if (!matched) return null;
                   return (
-                    <button
+                    <Button
                       type="button"
-                      className="btn-primary btn-sm cursor-pointer"
+                      variant="default"
+                      size="sm"
                       onClick={() => {
                         setConfirmDeleteId(null);
                         setViewingHistory(null);
@@ -670,49 +688,53 @@ export function ApArCashModule({
                       }}
                     >
                       ຮັບຄ່າງວດ
-                    </button>
+                    </Button>
                   );
                 })()}
               {canDeleteViewing && viewingHistory && (
                 confirmDeleteId === viewingHistory.id ? (
                   <>
-                    <button
+                    <Button
                       type="button"
-                      className="btn-danger btn-sm"
+                      variant="destructive"
+                      size="sm"
                       disabled={deleteEntry.isPending}
                       onClick={() => deleteEntry.mutate(viewingHistory.id)}
                     >
                       {deleteEntry.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
-                      className="btn-secondary btn-sm"
+                      variant="secondary"
+                      size="sm"
                       disabled={deleteEntry.isPending}
                       onClick={() => setConfirmDeleteId(null)}
                     >
                       ບໍ່ລຶບ
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <button
+                  <Button
                     type="button"
-                    className="btn-ghost text-danger"
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
                     onClick={() => setConfirmDeleteId(viewingHistory.id)}
                   >
                     ລຶບລາຍການ
-                  </button>
+                  </Button>
                 )
               )}
-              <button
+              <Button
                 type="button"
-                className="btn-secondary"
+                variant="secondary"
                 onClick={() => {
                   setConfirmDeleteId(null);
                   setViewingHistory(null);
                 }}
               >
                 ປິດ (Close)
-              </button>
+              </Button>
             </div>
           </div>
         }
@@ -766,30 +788,26 @@ export function ApArCashModule({
           return (
             <div className="space-y-4">
               {/* Header summary banner */}
-              <div className="rounded-xl border border-line bg-recessed p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/60 p-4">
                 <div>
-                  <div className="text-xs text-muted">ດ້ານ &amp; ປະເພດທຸລະກຳ</div>
-                  <div className="flex flex-wrap items-center gap-2 mt-1">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                        side === 'AP' ? 'status-danger' : 'status-success'
-                      }`}
-                    >
+                  <div className="text-xs text-muted-foreground">ດ້ານ &amp; ປະເພດທຸລະກຳ</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <Badge variant={side === 'AP' ? 'destructive' : 'success'}>
                       {side} (Cash)
-                    </span>
-                    <span className="badge recessed text-xs">
+                    </Badge>
+                    <Badge variant="secondary">
                       {refLabel}
-                    </span>
+                    </Badge>
                     {viewingHistory.creditCode && (
-                      <span className="badge bg-gold-tint text-gold font-mono text-xs">
+                      <Badge variant="gold" className="font-mono">
                         {viewingHistory.creditCode}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs text-muted">ວັນທີ / ເວລາທຸລະກຳ</div>
-                  <div className="text-sm font-semibold text-fg mt-1 num">
+                  <div className="text-xs text-muted-foreground">ວັນທີ / ເວລາທຸລະກຳ</div>
+                  <div className="num tabular-nums mt-1 text-sm font-semibold text-foreground">
                     {viewingHistory.createdAt
                       ? formatDateTime(viewingHistory.createdAt)
                       : formatDate(viewingHistory.businessDate)}
@@ -798,90 +816,84 @@ export function ApArCashModule({
               </div>
 
               {/* Grid Information */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                <div className="summary-card p-3 rounded-lg">
-                  <div className="text-xs text-muted">{partnerColLabel}</div>
-                  <div className="font-semibold text-fg mt-1">
+              <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                <Card className="p-3">
+                  <div className="text-xs text-muted-foreground">{partnerColLabel}</div>
+                  <div className="mt-1 font-semibold text-foreground">
                     {viewingHistory.partner?.nameLo ?? (viewingHistory.refType.startsWith('CREDIT') ? 'ລູກຄ້າສິນເຊື່ອ' : '—')}
                   </div>
                   {viewingHistory.customerPhone && (
-                    <div className="num text-xs text-muted mt-0.5">
+                    <div className="num tabular-nums mt-0.5 text-xs text-muted-foreground">
                       ເບີໂທ: {viewingHistory.customerPhone}
                     </div>
                   )}
-                </div>
+                </Card>
 
-                <div className="summary-card p-3 rounded-lg">
-                  <div className="text-xs text-muted">ປະເພດລາຍການ</div>
-                  <div className="font-medium text-fg mt-1">
+                <Card className="p-3">
+                  <div className="text-xs text-muted-foreground">ປະເພດລາຍການ</div>
+                  <div className="mt-1 font-medium text-foreground">
                     {viewingHistory.category?.nameLo ?? (isCreditRow ? refLabel : '—')}
                   </div>
-                </div>
+                </Card>
 
-                <div className="summary-card p-3 rounded-lg">
-                  <div className="text-xs text-muted">ສະກຸນເງິນ</div>
-                  <div className="font-semibold text-fg mt-1">
+                <Card className="p-3">
+                  <div className="text-xs text-muted-foreground">ສະກຸນເງິນ</div>
+                  <div className="mt-1 font-semibold text-foreground">
                     {viewingHistory.currency}
                   </div>
-                </div>
+                </Card>
 
-                <div className="summary-card p-3 rounded-lg">
-                  <div className="text-xs text-muted">ຜູ້ບັນທຶກ</div>
-                  <div className="font-medium text-fg mt-1">
+                <Card className="p-3">
+                  <div className="text-xs text-muted-foreground">ຜູ້ບັນທຶກ</div>
+                  <div className="mt-1 font-medium text-foreground">
                     {viewingHistory.createdBy || '—'}
                   </div>
-                </div>
+                </Card>
               </div>
 
               {/* Amounts Card */}
-              <div className="summary-card rounded-xl p-4 space-y-3">
+              <Card className="space-y-3 rounded-xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-gold uppercase tracking-wider">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-primary">
                     ຍອດເງິນ ແລະ ການເຄື່ອນໄຫວ
                   </div>
                   {methodBadgeLabel && (
-                    <span
-                      className={
-                        isMixedCredit || resolvedMethod === 'BANK'
-                          ? 'status-info text-xs font-medium'
-                          : 'status-success text-xs font-medium'
-                      }
-                    >
+                    <Badge variant={isMixedCredit || resolvedMethod === 'BANK' ? 'info' : 'success'}>
                       {methodBadgeLabel}
-                    </span>
+                    </Badge>
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 pt-1 border-t border-line text-sm">
+                <div className="grid grid-cols-3 gap-2 border-t border-border pt-2 text-sm">
                   <div>
-                    <span className="text-xs text-muted block">ເພີ່ມ (+)</span>
-                    <span className="num font-semibold text-success block text-base mt-0.5">
+                    <span className="block text-xs text-muted-foreground">ເພີ່ມ (+)</span>
+                    <span className="num tabular-nums mt-0.5 block text-base font-semibold text-[var(--success)]">
                       {safeDec(viewingHistory.amountIn).gt(0)
                         ? `+${formatByCurrency(viewingHistory.amountIn, viewingHistory.currency)}`
                         : '0'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-muted block">ຫຼຸດ (−)</span>
-                    <span className="num font-semibold text-danger block text-base mt-0.5">
+                    <span className="block text-xs text-muted-foreground">ຫຼຸດ (−)</span>
+                    <span className="num tabular-nums mt-0.5 block text-base font-semibold text-[var(--danger)]">
                       {safeDec(viewingHistory.amountOut).gt(0)
                         ? `−${formatByCurrency(viewingHistory.amountOut, viewingHistory.currency)}`
                         : '0'}
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-muted block">ຍອດສະສົມ (Balance)</span>
-                    <span className="num font-bold text-gold block text-base mt-0.5">
+                    <span className="block text-xs text-muted-foreground">ຍອດສະສົມ (Balance)</span>
+                    <span className="num tabular-nums mt-0.5 block text-base font-bold text-[var(--gold-text)]">
                       {formatByCurrency(viewingHistory.balance, viewingHistory.currency)} {viewingHistory.currency}
                     </span>
                   </div>
                 </div>
 
                 {/* Payment Method and Bank Information */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2.5 border-t border-line text-xs">
-                  <div className="p-2.5 rounded-lg bg-recessed border border-line">
-                    <span className="text-muted block text-[11px]">ຮູບແບບການຊຳລະ / ຮັບເງິນ</span>
-                    <div className="font-medium text-fg mt-1 flex items-center gap-1.5">
+                <div className="grid grid-cols-1 gap-2 border-t border-border pt-2.5 text-xs sm:grid-cols-2">
+                  <div className="rounded-lg border border-border bg-secondary/50 p-2.5">
+                    <span className="block text-[11px] text-muted-foreground">ຮູບແບບການຊຳລະ / ຮັບເງິນ</span>
+                    <div className="mt-1 flex items-center gap-1.5 font-medium text-foreground">
                       {isMixedCredit ? (
                         <span>ຮັບທັງເງິນສົດ ແລະ ເງິນໂອນ</span>
                       ) : resolvedMethod === 'BANK' ? (
@@ -889,34 +901,34 @@ export function ApArCashModule({
                       ) : resolvedMethod === 'CASH' ? (
                         <span>ເງິນສົດ (Cash)</span>
                       ) : viewingHistory.refType === 'CREDIT_RECEIPT' ? (
-                        <span className="text-muted">ຮັບຄ່າງວດສິນເຊື່ອ</span>
+                        <span className="text-muted-foreground">ຮັບຄ່າງວດສິນເຊື່ອ</span>
                       ) : (
-                        <span className="text-muted">ບັນທຶກຍອດຄ້າງ (ຍັງບໍ່ເຄື່ອນໄຫວເງິນ)</span>
+                        <span className="text-muted-foreground">ບັນທຶກຍອດຄ້າງ (ຍັງບໍ່ເຄື່ອນໄຫວເງິນ)</span>
                       )}
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-recessed border border-line">
-                    <span className="text-muted block text-[11px]">
+                  <div className="rounded-lg border border-border bg-secondary/50 p-2.5">
+                    <span className="block text-[11px] text-muted-foreground">
                       {isMixedCredit || resolvedMethod === 'BANK'
                         ? 'ຮັບເຂົ້າ Bank / ຊ່ອງທາງ'
                         : 'ແຫຼ່ງເກັບເງິນ / ບັນຊີ'}
                     </span>
-                    <div className="font-medium text-fg mt-1 flex items-center gap-1.5">
+                    <div className="mt-1 flex items-center gap-1.5 font-medium text-foreground">
                       {isMixedCredit ? (
-                        <span className="font-semibold text-fg truncate">
+                        <span className="truncate font-semibold text-foreground">
                           {resolvedBankName
                             ? `ເງິນສົດ + ${resolvedBankName}`
                             : 'ເງິນສົດ + ທະນາຄານ'}
                         </span>
                       ) : resolvedMethod === 'BANK' ? (
-                        <span className="font-semibold text-fg truncate">
+                        <span className="truncate font-semibold text-foreground">
                           {resolvedBankName ?? '— ບໍ່ໄດ້ລະບຸ Bank —'}
                         </span>
                       ) : resolvedMethod === 'CASH' ? (
-                        <span className="text-muted">ລິ້ນຊັກເງິນສົດ (Cash Drawer)</span>
+                        <span className="text-muted-foreground">ລິ້ນຊັກເງິນສົດ (Cash Drawer)</span>
                       ) : (
-                        <span className="text-muted">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </div>
                   </div>
@@ -924,8 +936,8 @@ export function ApArCashModule({
 
                 {/* Detailed per-leg breakdown for Credit Receipts */}
                 {creditReceipts.length > 0 && (
-                  <div className="pt-2.5 border-t border-line space-y-2">
-                    <div className="text-[11px] font-semibold text-muted">
+                  <div className="space-y-2 border-t border-border pt-2.5">
+                    <div className="text-[11px] font-semibold text-muted-foreground">
                       ລາຍລະອຽດຊ່ອງທາງຮັບເງິນ ({creditReceipts.length} ລາຍການ)
                     </div>
                     <div className="space-y-1.5">
@@ -937,30 +949,24 @@ export function ApArCashModule({
                         return (
                           <div
                             key={leg.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-recessed border border-line px-3 py-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-xs"
                           >
                             <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={
-                                  leg.method === 'BANK'
-                                    ? 'status-info text-[11px]'
-                                    : 'status-success text-[11px]'
-                                }
-                              >
+                              <Badge variant={leg.method === 'BANK' ? 'info' : 'success'} className="text-[11px]">
                                 {leg.method === 'BANK' ? 'ເງິນໂອນ' : 'ເງິນສົດ'}
-                              </span>
-                              <span className="font-medium text-fg-strong">
+                              </Badge>
+                              <span className="font-medium text-foreground">
                                 {leg.method === 'BANK'
                                   ? `Bank: ${legBankName ?? '— ບໍ່ໄດ້ລະບຸ Bank —'}`
                                   : 'ລິ້ນຊັກເງິນສົດ (Cash)'}
                               </span>
                             </div>
-                            <div className="num text-right">
-                              <span className="font-semibold text-fg-strong">
+                            <div className="num tabular-nums text-right">
+                              <span className="font-semibold text-foreground">
                                 {formatByCurrency(leg.amount, leg.currency)} {leg.currency}
                               </span>
                               {leg.currency !== 'LAK' && (
-                                <span className="text-muted ml-1.5">
+                                <span className="ml-1.5 text-muted-foreground">
                                   ({formatLak(leg.amountLak)} LAK)
                                 </span>
                               )}
@@ -971,15 +977,15 @@ export function ApArCashModule({
                     </div>
                   </div>
                 )}
-              </div>
+              </Card>
 
               {/* Note Section */}
-              <div className="summary-card p-3 rounded-lg text-sm">
-                <div className="text-xs text-muted mb-1">ໝາຍເຫດ (Note)</div>
-                <div className="text-fg whitespace-pre-wrap break-words">
+              <Card className="p-3 text-sm">
+                <div className="mb-1 text-xs text-muted-foreground">ໝາຍເຫດ (Note)</div>
+                <div className="whitespace-pre-wrap break-words text-foreground">
                   {viewingHistory.note || '— ບໍ່ມີໝາຍເຫດ —'}
                 </div>
-              </div>
+              </Card>
             </div>
           );
         })()}

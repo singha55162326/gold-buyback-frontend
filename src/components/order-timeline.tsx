@@ -1,6 +1,8 @@
 'use client';
 
 import { formatDate, formatDateTime } from '@/lib/format';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export interface OrderStatusHistoryItem {
   toStatus: string;
@@ -174,11 +176,11 @@ export function OrderTimeline({
   ];
 
   return (
-    <div className="rounded-xl border border-line bg-recessed/40 p-4 space-y-3">
+    <div className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-fg">
+        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
           <svg
-            className="w-4 h-4 text-[var(--gold-icon)] shrink-0"
+            className="h-4 w-4 shrink-0 text-[var(--gold-text)]"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
@@ -191,9 +193,9 @@ export function OrderTimeline({
           ການດຳເນີນງານ
         </div>
         {isCancelled && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-danger">
+          <Badge variant="destructive" className="text-[11px]">
             Order ຖືກຍົກເລີກ
-          </span>
+          </Badge>
         )}
       </div>
 
@@ -205,29 +207,31 @@ export function OrderTimeline({
           const isStepCancelled = step.state === 'cancelled';
 
           return (
-            <li key={step.key} className={`relative flex gap-3 ${isLast ? '' : 'pb-4'}`}>
+            <li key={step.key} className={cn('relative flex gap-3', !isLast && 'pb-4')}>
               {/* ເສັ້ນເຊື່ອມຕໍ່ແນວຕັ້ງ */}
               {!isLast && (
                 <span
                   aria-hidden="true"
-                  className={`absolute left-[13px] top-7 bottom-0 w-0.5 ${
-                    isDone ? 'bg-[var(--success-border)]' : 'bg-line'
-                  }`}
+                  className={cn(
+                    'absolute bottom-0 left-[13px] top-7 w-0.5',
+                    isDone ? 'bg-[var(--success-border)]' : 'bg-border',
+                  )}
                 />
               )}
 
               {/* ຈຸດສະຖານະ */}
               <div
                 aria-hidden="true"
-                className={`relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                className={cn(
+                  'relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors',
                   isDone
                     ? 'border-[var(--success-border)] bg-[var(--success-bg)] text-success'
                     : isActive
-                      ? 'border-[var(--gold)] bg-[var(--gold-tint)] text-[var(--gold)]'
+                      ? 'border-[var(--gold)] bg-accent text-[var(--gold-text)] ring-2 ring-[var(--gold)]/20'
                       : isStepCancelled
                         ? 'border-[var(--danger-border)] bg-[var(--danger-bg)] text-danger'
-                        : 'border-line bg-surface text-muted'
-                }`}
+                        : 'border-border bg-card text-muted-foreground',
+                )}
               >
                 {isDone ? (
                   <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -241,38 +245,39 @@ export function OrderTimeline({
                 ) : isActive ? (
                   <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)]" />
                 ) : (
-                  <span className="h-2 w-2 rounded-full bg-line" />
+                  <span className="h-2 w-2 rounded-full bg-border" />
                 )}
               </div>
 
               {/* ເນື້ອຫາຂັ້ນຕອນ */}
-              <div className="flex flex-1 flex-col sm:flex-row sm:items-start sm:justify-between gap-1 rounded-lg border border-line/70 bg-surface px-3 py-2">
+              <div className="flex flex-1 flex-col gap-1 rounded-lg border border-border bg-card px-3 py-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`text-sm font-semibold ${
-                        isDone || isActive ? 'text-fg-strong' : 'text-muted'
-                      }`}
+                      className={cn(
+                        'text-sm font-semibold',
+                        isDone || isActive ? 'text-foreground' : 'text-muted-foreground',
+                      )}
                     >
                       {step.title}
                     </span>
                     {isDone && (
-                      <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-semibold text-success">
+                      <Badge variant="success" className="px-2 py-0 text-[10px]">
                         ສຳເລັດ
-                      </span>
+                      </Badge>
                     )}
                     {isActive && (
-                      <span className="rounded-full bg-[var(--gold-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--gold)]">
+                      <Badge variant="gold" className="px-2 py-0 text-[10px]">
                         ຂັ້ນຕອນຕໍ່ໄປ
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   {step.detail && (
-                    <p className="mt-0.5 text-xs text-muted">{step.detail}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{step.detail}</p>
                   )}
                 </div>
 
-                <div className="num shrink-0 text-xs font-medium text-muted sm:text-right">
+                <div className="num shrink-0 text-xs font-medium text-muted-foreground sm:text-right">
                   {step.dateText}
                 </div>
               </div>

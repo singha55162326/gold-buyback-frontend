@@ -9,17 +9,36 @@ import { QueryErrorNotice, TableStateRow } from '@/components/query-state';
 import { BankBalanceCards } from '@/components/bank-balance-cards';
 import { today, type PagedResult } from '@/components/date-range';
 import { useRealtimeInvalidate } from '@/lib/realtime';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const REALTIME_KEYS = ['cash'] as const;
 
 interface BankBalance {
-  bankAccountId: string; bankCode: string; bankNameLo: string;
+  bankAccountId: string;
+  bankCode: string;
+  bankNameLo: string;
   currency: 'LAK' | 'THB' | 'USD';
-  inflow: string; outflow: string; actual: string;
+  inflow: string;
+  outflow: string;
+  actual: string;
 }
 interface Row {
-  id: string; type: string; currency: string; amount: string;
-  refType: string | null; note: string | null; createdAt: string;
+  id: string;
+  type: string;
+  currency: string;
+  amount: string;
+  refType: string | null;
+  note: string | null;
+  createdAt: string;
   bankAccount: { nameLo: string };
   /** ຜູ້ບັນທຶກທຸລະກຳນີ້. */
   createdBy: string;
@@ -84,13 +103,15 @@ export default function PaymentBankPage() {
         subtitle="ຍອດສຸດທິ Bank ໃນມື້ນີ້ (ເຂົ້າ − ອອກ) ແຍກຕາມທະນາຄານ ແລະ ສະກຸນເງິນ — ລີເຊັດເປັນ 0 ເມື່ອຂຶ້ນມື້ໃໝ່ (TOR §4.1)"
       />
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ຍອດ Bank ໃນມື້ (To Day)</h2>
-          <span className="text-xs text-muted">ອ່ານຢ່າງດຽວ</span>
-        </div>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border py-4">
+          <CardTitle>ຍອດ Bank ໃນມື້ (To Day)</CardTitle>
+          <Badge variant="secondary">ອ່ານຢ່າງດຽວ</Badge>
+        </CardHeader>
         {balancesFailed ? (
-          <QueryErrorNotice error={balancesError} onRetry={() => void refetchBalances()} />
+          <div className="p-5">
+            <QueryErrorNotice error={balancesError} onRetry={() => void refetchBalances()} />
+          </div>
         ) : (
           /* The same cards as Module Bank. Read-only, and without the
              variance — that is the Financial Controller's reconciliation,
@@ -98,46 +119,64 @@ export default function PaymentBankPage() {
           <BankBalanceCards rows={balances} showVariance={false} />
         )}
         {banks.length > 0 && (
-          <p className="border-t border-line px-5 py-3 text-xs text-muted">
+          <p className="border-t border-border bg-secondary/40 px-5 py-3 text-xs text-muted-foreground">
             {banks.join(' · ')} — ເງິນ Bank ສຸດທິ ແລະ ຍອດຂາດດຸນ ເບິ່ງໄດ້ທີ່ Module Bank (Admin)
           </p>
         )}
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header"><h2 className="card-title">History ທຸລະກຳ Bank ໃນມື້</h2></div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ທຸລະກຳ Bank ໃນມື້">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th>ທະນາຄານ</th>
-                <th>ປະເພດ</th>
-                <th>ສະກຸນເງິນ</th>
-                <th className="text-right">ຈຳນວນເງິນ</th>
-                <th>ອ້າງອີງ</th>
-                <th>ໝາຍເຫດ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-              </tr>
-            </thead>
-            <tbody>
-              <TableStateRow colSpan={8} isError={rowsFailed} error={rowsError} isEmpty={rows.length === 0} emptyText="ຍັງບໍ່ມີລາຍການ" onRetry={() => void refetchRows()} />
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border py-4">
+          <CardTitle>History ທຸລະກຳ Bank ໃນມື້</CardTitle>
+          <span className="num tabular-nums text-xs text-muted-foreground">
+            {rows.length.toLocaleString('en-US')} ລາຍການ
+          </span>
+        </CardHeader>
+        <div tabIndex={0} role="region" aria-label="History ທຸລະກຳ Bank ໃນມື້">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ທະນາຄານ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ສະກຸນເງິນ</TableHead>
+                <TableHead className="text-right">ຈຳນວນເງິນ</TableHead>
+                <TableHead>ອ້າງອີງ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableStateRow
+                colSpan={8}
+                isError={rowsFailed}
+                error={rowsError}
+                isEmpty={rows.length === 0}
+                emptyText="ຍັງບໍ່ມີລາຍການ"
+                onRetry={() => void refetchRows()}
+              />
               {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDateTime(row.createdAt)}</td>
-                  <td>{row.bankAccount.nameLo}</td>
-                  <td className="text-muted">{row.type}</td>
-                  <td>{row.currency}</td>
-                  <td className="num text-right font-medium">{formatByCurrency(row.amount, row.currency)}</td>
-                  <td className="text-muted">{row.refType ?? '—'}</td>
-                  <td className="text-muted">{row.note ?? '—'}</td>
-                  <td className="text-muted">{row.createdBy}</td>
-                </tr>
+                <TableRow key={row.id}>
+                  <TableCell className="whitespace-nowrap">{formatDateTime(row.createdAt)}</TableCell>
+                  <TableCell className="font-medium">{row.bankAccount.nameLo}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.type}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {row.currency}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right font-medium">
+                    {formatByCurrency(row.amount, row.currency)}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.refType ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.note ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -13,6 +13,20 @@ import { PageHead } from '@/components/page-head';
 import { Pagination, usePagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
 import { useToast } from '@/components/toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type IncomeExpenseKind = 'INCOME' | 'EXPENSE';
 
@@ -135,13 +149,13 @@ export function IncomeExpenseCategoriesView() {
       <PageHead
         title="ເພີ້ມລາຍການຮັບຈ່າຍ"
         subtitle="ໝວດ ລາຍຮັບ / ລາຍຈ່າຍ ທີ່ໃຊ້ໃນ Module ຈັດການລາຍຮັບລາຍຈ່າຍ"
-        actions={<span className="badge recessed text-gold">TOR §3.7</span>}
+        actions={<Badge variant="gold">TOR §3.7</Badge>}
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5 shadow-xs">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="label" htmlFor="kind">ໝວດ</label>
+          <div className="space-y-1.5">
+            <Label htmlFor="kind">ໝວດ</Label>
             <select
               id="kind"
               className="input"
@@ -157,11 +171,10 @@ export function IncomeExpenseCategoriesView() {
               ))}
             </select>
           </div>
-          <div>
-            <label className="label" htmlFor="nameLo">ຊື່ລາຍການ</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="nameLo">ຊື່ລາຍການ</Label>
+            <Input
               id="nameLo"
-              className="input"
               placeholder="ເງິນເດືອນ"
               aria-describedby={error ? 'catalog-error' : undefined}
               value={nameLo}
@@ -171,43 +184,42 @@ export function IncomeExpenseCategoriesView() {
         </div>
 
         {error && (
-          <div id="catalog-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="catalog-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
 
         <div className="mt-4">
-          <button
+          <Button
             type="button"
-            className="btn-primary"
             disabled={!canCreate || create.isPending}
             onClick={() => create.mutate()}
           >
             {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມລາຍການ'}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap gap-2">
           <h2 className="card-title">ລາຍການທັງໝົດ</h2>
-          <span className="badge recessed text-xs num">
+          <Badge variant="secondary" className="num text-xs">
             ໃຊ້ງານ {activeCount} / {rows.length} ລາຍການ
-          </span>
+          </Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ເພີ້ມລາຍການຮັບຈ່າຍ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>ຊື່ລາຍການ</th>
-                <th>ໝວດ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ເພີ້ມລາຍການຮັບຈ່າຍ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Code</TableHead>
+                <TableHead>ຊື່ລາຍການ</TableHead>
+                <TableHead>ໝວດ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isLoading={isLoading}
@@ -222,21 +234,20 @@ export function IncomeExpenseCategoriesView() {
                 const isThisEditing = editing === row.id;
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs text-muted">{row.code}</td>
-                    <td className="font-medium">
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                    <TableCell className="font-medium">
                       {isThisEditing ? (
-                        <input
-                          className="input"
+                        <Input
                           value={editName}
                           aria-label="ຊື່ລາຍການ"
                           onChange={(e) => setEditName(e.target.value)}
                         />
                       ) : (
-                        <span className={isActive ? undefined : 'text-muted'}>{row.nameLo}</span>
+                        <span className={isActive ? undefined : 'text-muted-foreground'}>{row.nameLo}</span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
                         <select
                           className="input"
@@ -251,16 +262,24 @@ export function IncomeExpenseCategoriesView() {
                           ))}
                         </select>
                       ) : (
-                        <span className={isActive ? undefined : 'text-muted'}>
+                        <Badge
+                          variant={
+                            !isActive
+                              ? 'secondary'
+                              : row.kind === 'INCOME'
+                                ? 'success'
+                                : 'destructive'
+                          }
+                        >
                           {row.kind === 'INCOME' ? 'ລາຍຮັບ' : 'ລາຍຈ່າຍ'}
-                        </span>
+                        </Badge>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <CatalogStatusBadge isActive={isActive} />
-                    </td>
-                    <td className="text-muted">{row.createdBy ?? '—'}</td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy ?? '—'}</TableCell>
+                    <TableCell className="text-right">
                       <CatalogRowActions
                         id={row.id}
                         label={row.nameLo}
@@ -294,19 +313,19 @@ export function IncomeExpenseCategoriesView() {
                         }}
                         onDelete={() => remove.mutate(row.id)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border bg-secondary/30 px-5 py-3 text-xs text-muted-foreground">
           ໝວດລາຍຮັບ/ລາຍຈ່າຍທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນລາຍການເລືອກ. ລາຍການທີ່ຖືກໃຊ້ໃນທຸລະກຳແລ້ວ
           ຫາກກົດລຶບ ລະບົບຈະປ່ຽນສະຖານະເປັນ ປິດການນຳໃຊ້ (Active = false) ແທນເພື່ອຮັກສາປະຫວັດ.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

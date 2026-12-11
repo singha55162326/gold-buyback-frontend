@@ -37,6 +37,17 @@ import { IncomeExpenseDetailModal } from './components/income-expense-detail-mod
 import { IncomeExpenseEditModal } from './components/income-expense-edit-modal';
 import { IncomeExpenseDeleteModal } from './components/income-expense-delete-modal';
 import { IncomeExpensePrintSheet } from './components/income-expense-print-sheet';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const csvField = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
@@ -205,22 +216,22 @@ export default function IncomeExpensePage() {
         subtitle="ບັນທຶກລາຍຮັບ / ລາຍຈ່າຍ ຜ່ານ Cash ຫຼື Bank (TOR §3.7)"
         actions={
           <>
-            <button
+            <Button
               type="button"
-              className="btn-success cursor-pointer"
+              variant="income"
               onClick={() => setIsIncomeModalOpen(true)}
             >
               <ArrowDownInflowIcon className="h-4 w-4" />
               <span>ບັນທຶກລາຍຮັບ</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-expense cursor-pointer"
+              variant="expense"
               onClick={() => setIsExpenseModalOpen(true)}
             >
               <ArrowUpOutflowIcon className="h-4 w-4" />
               <span>ບັນທຶກລາຍຈ່າຍ</span>
-            </button>
+            </Button>
           </>
         }
       />
@@ -238,13 +249,15 @@ export default function IncomeExpensePage() {
       />
 
       {/* ── History Ledger Card ── */}
-      <div data-fade className="card">
+      <Card data-fade className="overflow-hidden rounded-xl shadow-xs">
         <div className="card-header flex-wrap">
           <div className="flex items-center gap-2.5">
             <h2 className="card-title">ປະຫວັດລາຍຮັບ-ລາຍຈ່າຍ</h2>
-            <button
+            <Button
               type="button"
-              className="rounded-md p-1 text-muted hover:text-fg cursor-pointer transition-colors duration-200"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
               title="ໂຫຼດຂໍ້ມູນໃໝ່"
               aria-label="ໂຫຼດຂໍ້ມູນໃໝ່"
               onClick={() => {
@@ -253,36 +266,38 @@ export default function IncomeExpensePage() {
               }}
             >
               <RefreshIcon className={`h-3.5 w-3.5 ${history.isFetching ? 'animate-spin' : ''}`} />
-            </button>
+            </Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            <Button
               type="button"
-              className="btn-secondary text-xs h-9 min-h-[36px] py-0 px-3 cursor-pointer"
+              variant="secondary"
+              size="sm"
               onClick={exportCsv}
               disabled={filteredRows.length === 0}
               title="ສົ່ງອອກຂໍ້ມູນຕາຕະລາງເປັນ CSV (UTF-8 Excel)"
             >
-              <DownloadIcon className="h-3.5 w-3.5 text-gold" />
+              <DownloadIcon className="h-3.5 w-3.5 text-[var(--gold-text)]" />
               <span>ສົ່ງອອກ CSV</span>
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-secondary text-xs h-9 min-h-[36px] py-0 px-3 cursor-pointer"
+              variant="secondary"
+              size="sm"
               onClick={() => setIsPrintOpen(true)}
               disabled={filteredRows.length === 0}
               title="ພິມໃບລາຍງານລາຍຮັບ-ລາຍຈ່າຍ"
             >
-              <PrinterIcon className="h-3.5 w-3.5 text-gold" />
+              <PrinterIcon className="h-3.5 w-3.5 text-[var(--gold-text)]" />
               <span>ພິມລາຍງານ</span>
-            </button>
+            </Button>
           </div>
         </div>
 
         <DateRangeFilter history={history} />
 
         {/* ── Interactive Filter & Search Bar ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-3">
           <div className="seg flex-wrap max-w-full" role="tablist" aria-label="ກັ່ນຕອງປະເພດລາຍການ">
             <button
               type="button"
@@ -421,14 +436,14 @@ export default function IncomeExpensePage() {
         </div>
 
         {/* ── Filtered Totals Strip ── */}
-        <div className="flex flex-wrap items-center justify-between gap-y-2 gap-x-4 px-5 py-2.5 bg-recessed border-b border-line text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-secondary/50 px-5 py-2.5 text-xs">
           <div className="flex items-center gap-2">
-            <span className="text-muted">ລາຍການທີ່ສະແດງ:</span>
-            <span className="num font-semibold text-fg-strong">
+            <span className="text-muted-foreground">ລາຍການທີ່ສະແດງ:</span>
+            <span className="num font-semibold text-foreground">
               {filteredRows.length.toLocaleString('en-US')}
             </span>
             {isFilterActive && (
-              <span className="text-muted text-[11px]">
+              <span className="text-[11px] text-muted-foreground">
                 (ຈາກທັງໝົດ {rows.length.toLocaleString('en-US')})
               </span>
             )}
@@ -436,7 +451,7 @@ export default function IncomeExpensePage() {
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <div className="flex items-center gap-1.5">
-              <span className="text-muted">ລາຍຮັບລວມ:</span>
+              <span className="text-muted-foreground">ລາຍຮັບລວມ:</span>
               {filteredTotals.incomes.length > 0 ? (
                 <span className="flex flex-wrap items-center gap-2">
                   {filteredTotals.incomes.map((inc) => (
@@ -447,12 +462,12 @@ export default function IncomeExpensePage() {
                   ))}
                 </span>
               ) : (
-                <span className="num text-muted">0</span>
+                <span className="num text-muted-foreground">0</span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 border-l border-line pl-4">
-              <span className="text-muted">ລາຍຈ່າຍລວມ:</span>
+            <div className="flex items-center gap-1.5 border-l border-border pl-4">
+              <span className="text-muted-foreground">ລາຍຈ່າຍລວມ:</span>
               {filteredTotals.expenses.length > 0 ? (
                 <span className="flex flex-wrap items-center gap-2">
                   {filteredTotals.expenses.map((exp) => (
@@ -463,30 +478,30 @@ export default function IncomeExpensePage() {
                   ))}
                 </span>
               ) : (
-                <span className="num text-muted">0</span>
+                <span className="num text-muted-foreground">0</span>
               )}
             </div>
           </div>
         </div>
 
         {/* ── Data Table ── */}
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດລາຍຮັບ-ລາຍຈ່າຍ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ</th>
-                <th>ວັນທີ &amp; ເວລາ</th>
-                <th>ປະເພດ</th>
-                <th>ລາຍການ</th>
-                <th>ຊ່ອງທາງ / ທະນາຄານ</th>
-                <th>ສະກຸນ</th>
-                <th className="text-right">ຈຳນວນເງິນ</th>
-                <th>ໝາຍເຫດ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດລາຍຮັບ-ລາຍຈ່າຍ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດ</TableHead>
+                <TableHead>ວັນທີ &amp; ເວລາ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ລາຍການ</TableHead>
+                <TableHead>ຊ່ອງທາງ / ທະນາຄານ</TableHead>
+                <TableHead>ສະກຸນ</TableHead>
+                <TableHead className="text-right">ຈຳນວນເງິນ</TableHead>
+                <TableHead>ໝາຍເຫດ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={10}
                 isLoading={history.isLoading}
@@ -498,114 +513,122 @@ export default function IncomeExpensePage() {
               />
 
               {rows.length > 0 && filteredRows.length === 0 && (
-                <tr>
-                  <td colSpan={10} className="py-10 text-center text-muted">
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={10} className="py-10 text-center text-muted-foreground">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <SearchIcon className="h-7 w-7 text-muted opacity-40" />
-                      <span className="text-sm font-medium text-fg">ບໍ່ພົບຂໍ້ມູນທີ່ກົງກັບເງື່ອນໄຂ</span>
-                      <span className="text-xs text-muted">
+                      <SearchIcon className="h-7 w-7 text-muted-foreground opacity-40" />
+                      <span className="text-sm font-medium text-foreground">ບໍ່ພົບຂໍ້ມູນທີ່ກົງກັບເງື່ອນໄຂ</span>
+                      <span className="text-xs text-muted-foreground">
                         ລອງປ່ຽນຄຳຄົ້ນຫາ ຫຼື ປັບປ່ຽນຕົວກັ່ນຕອງ
                       </span>
-                      <button
+                      <Button
                         type="button"
-                        className="btn-secondary text-xs h-8 min-h-[32px] mt-1 cursor-pointer"
+                        variant="secondary"
+                        size="sm"
+                        className="mt-1"
                         onClick={handleResetFilters}
                       >
                         ລ້າງຕົວກັ່ນຕອງ
-                      </button>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
 
               {pager.pageItems.map((row) => {
                 const isIncome = row.kind === 'INCOME';
                 return (
-                  <tr
+                  <TableRow
                     key={row.id}
-                    className="cursor-pointer transition-colors duration-150"
+                    className="cursor-pointer"
                     onClick={() => setViewingRow(row)}
                   >
-                    <td className="font-mono text-xs text-fg-strong">{row.code}</td>
-                    <td>
-                      <div className="font-medium text-fg-strong">{formatDate(row.createdAt)}</div>
-                      <div className="text-xs text-muted flex items-center gap-1 mt-0.5">
+                    <TableCell className="font-mono text-xs text-foreground">{row.code}</TableCell>
+                    <TableCell>
+                      <div className="num font-medium text-foreground">{formatDate(row.createdAt)}</div>
+                      <div className="num mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                         <ClockIcon className="h-3 w-3 opacity-60" />
                         <span>{formatTimeOnly(row.createdAt)}</span>
                       </div>
-                    </td>
-                    <td>
-                      <span className={isIncome ? 'status-success' : 'status-danger'}>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={isIncome ? 'success' : 'destructive'}>
                         {isIncome ? '+ ລາຍຮັບ' : '− ລາຍຈ່າຍ'}
-                      </span>
-                    </td>
-                    <td className="font-medium text-fg-strong">{row.category.nameLo}</td>
-                    <td>
-                      <span className="badge text-xs font-normal">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">{row.category.nameLo}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="font-normal">
                         {METHOD_LABEL[row.method] ?? row.method}
-                      </span>
+                      </Badge>
                       {row.bankAccount?.nameLo && (
-                        <span className="block text-xs text-muted mt-0.5">
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
                           {row.bankAccount.nameLo}
                         </span>
                       )}
-                    </td>
-                    <td>
-                      <span className="badge font-mono text-[11px] font-semibold">
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="gold" className="font-mono text-[11px] font-semibold">
                         {row.currency}
-                      </span>
-                    </td>
-                    <td className={`num text-right font-semibold ${isIncome ? 'text-success' : 'text-danger'}`}>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className={`num text-right font-semibold ${isIncome ? 'text-success' : 'text-danger'}`}>
                       {isIncome ? '(+) ' : '(−) '}
                       {formatByCurrency(row.amount, row.currency)}
-                    </td>
-                    <td className="text-muted max-w-[200px] truncate" title={row.note ?? ''}>
+                    </TableCell>
+                    <TableCell className="max-w-[200px] truncate text-muted-foreground" title={row.note ?? ''}>
                       {row.note ?? '—'}
-                    </td>
-                    <td className="text-muted text-xs">{row.createdBy || '—'}</td>
-                    <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{row.createdBy || '—'}</TableCell>
+                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1">
-                        <button
+                        <Button
                           type="button"
-                          className="btn-ghost text-xs px-2 py-1 min-h-[32px] cursor-pointer"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
                           title="ເບິ່ງລາຍລະອຽດ"
                           aria-label={`ເບິ່ງລາຍລະອຽດ ${row.code}`}
                           onClick={() => setViewingRow(row)}
                         >
                           <EyeIcon className="h-4 w-4" />
-                        </button>
+                        </Button>
                         {isAdmin && (
                           <>
-                            <button
+                            <Button
                               type="button"
-                              className="btn-ghost text-xs px-2 py-1 min-h-[32px] cursor-pointer"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-[var(--gold-text)] hover:bg-accent hover:text-[var(--gold-text)]"
                               title="ແກ້ໄຂ"
                               aria-label={`ແກ້ໄຂ ${row.code}`}
                               onClick={() => setEditingRow(row)}
                             >
                               <EditIcon className="h-4 w-4" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="btn-ghost text-danger text-xs px-2 py-1 min-h-[32px] cursor-pointer"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
                               title="ລຶບ"
                               aria-label={`ລຶບ ${row.code}`}
                               onClick={() => setDeletingRow(row)}
                             >
                               <TrashIcon className="h-4 w-4" />
-                            </button>
+                            </Button>
                           </>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
 
       {/* ── Separate Modal Components ── */}
       <RecordIncomeModal

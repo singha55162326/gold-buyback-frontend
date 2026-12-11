@@ -13,6 +13,20 @@ import { PageHead } from '@/components/page-head';
 import { Pagination, usePagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
 import { useToast } from '@/components/toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface BankAccount {
   id: string;
@@ -106,16 +120,15 @@ export default function BanksPage() {
       <PageHead
         title="ລາຍການ Bank"
         subtitle="ເພີ້ມຊື່ທະນາຄານ — ໃຊ້ໃນ Module Bank, Buyback, ປ່ຽນເປັນເງິນ, ສິນເຊື່ອ ແລະ Order"
-        actions={<span className="badge recessed text-gold">TOR §3.7</span>}
+        actions={<Badge variant="gold">TOR §3.7</Badge>}
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="label" htmlFor="bank-name">ຊື່ທະນາຄານ</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="bank-name">ຊື່ທະນາຄານ</Label>
+            <Input
               id="bank-name"
-              className="input"
               placeholder="BCEL"
               aria-describedby={error ? 'bank-error' : undefined}
               value={nameLo}
@@ -125,42 +138,42 @@ export default function BanksPage() {
         </div>
 
         {error && (
-          <div id="bank-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="bank-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
 
         <div className="mt-4">
-          <button
+          <Button
             type="button"
-            className="btn-primary"
+            variant="default"
             disabled={!nameLo.trim() || create.isPending}
             onClick={() => create.mutate()}
           >
             {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມທະນາຄານ'}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header flex-wrap gap-2">
-          <h2 className="card-title">ລາຍການທັງໝົດ</h2>
-          <span className="badge recessed text-xs num">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ລາຍການທັງໝົດ</h2>
+          <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
             ໃຊ້ງານ {activeCount} / {rows.length} ລາຍການ
-          </span>
+          </Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການ Bank">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>ຊື່ທະນາຄານ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍການ Bank">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>ຊື່ທະນາຄານ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={5}
                 isLoading={isLoading}
@@ -175,25 +188,25 @@ export default function BanksPage() {
                 const isThisEditing = editing === row.id;
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs text-muted">{row.code}</td>
-                    <td className="font-medium">
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                    <TableCell className="font-medium">
                       {isThisEditing ? (
-                        <input
-                          className="input"
+                        <Input
+                          className="h-8 text-xs"
                           value={editName}
                           aria-label="ຊື່ທະນາຄານ"
                           onChange={(e) => setEditName(e.target.value)}
                         />
                       ) : (
-                        <span className={isActive ? undefined : 'text-muted'}>{row.nameLo}</span>
+                        <span className={isActive ? undefined : 'text-muted-foreground'}>{row.nameLo}</span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <CatalogStatusBadge isActive={isActive} />
-                    </td>
-                    <td className="text-muted">{row.createdBy ?? '—'}</td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy ?? '—'}</TableCell>
+                    <TableCell className="text-right">
                       <CatalogRowActions
                         id={row.id}
                         label={row.nameLo}
@@ -223,19 +236,19 @@ export default function BanksPage() {
                         }}
                         onDelete={() => remove.mutate(row.id)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           ທະນາຄານທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນລາຍການເລືອກຊຳລະເງິນ. ລາຍການທີ່ຖືກໃຊ້ໃນທຸລະກຳແລ້ວ ຫຼື ບັນຊີລະບົບ
           ຫາກກົດລຶບ ລະບົບຈະປ່ຽນສະຖານະເປັນ ປິດການນຳໃຊ້ (Active = false) ແທນເພື່ອຮັກສາປະຫວັດ.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

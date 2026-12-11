@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Eye, Search, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatDateTime, formatLak } from '@/lib/format';
-import { statusClass } from '@/lib/status';
 import {
   canPickDates,
   isValidRange,
@@ -15,12 +15,25 @@ import {
 import { Dialog } from '@/components/dialog';
 import { DEFAULT_PAGE_SIZE, Pagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   EXCHANGE_TYPE_LABEL,
   MODULE_LABEL,
   PaymentApprovalDetail,
   PaymentLegsCell,
   exchangeDirectionLabel,
+  statusBadgeVariant,
   statusLabelFor,
   type ApprovalHistoryItem,
   type ApprovalModule,
@@ -28,6 +41,9 @@ import {
 
 type TypeFilter = '' | ApprovalModule;
 type StatusFilter = '' | 'DECISION_APPROVED' | 'APPROVED' | 'COMPLETED' | 'REJECTED';
+
+const FILTER_SELECT_CLS =
+  'h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground shadow-sm transition-colors hover:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer';
 
 /**
  * ແຖບ "ປະຫວັດ Approve" ສຳລັບໜ້າ Payment Approvals:
@@ -130,71 +146,77 @@ export function ApprovalHistoryTab() {
 
   return (
     <>
-      <div data-fade className="card">
-        <div className="card-header flex-wrap">
-          <div>
-            <h2 className="card-title">ປະຫວັດ Approve</h2>
-            <p className="text-xs text-muted">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border py-4">
+          <div className="space-y-0.5">
+            <CardTitle>ປະຫວັດ Approve</CardTitle>
+            <CardDescription className="text-xs">
               ລາຍການ Buyback, ປ່ຽນເປັນເງິນ ແລະ ສິນເຊື່ອ ທີ່ຜ່ານການ Approve ຫຼື Reject ແລ້ວ (ກອງຕາມວັນທີ Approve/Reject)
-            </p>
+            </CardDescription>
           </div>
-          <span className="num text-xs text-muted">
+          <span className="num tabular-nums text-xs text-muted-foreground">
             {historyQuery.isFetching ? 'ກຳລັງໂຫຼດ...' : `${total.toLocaleString('en-US')} ລາຍການ`}
           </span>
-        </div>
+        </CardHeader>
 
         {/* Filter bar: ວັນທີ + ປະເພດ + ສະຖານະ + ຄົ້ນຫາ */}
-        <div className="border-b border-line bg-recessed px-4 py-3.5 sm:px-5 space-y-2.5">
+        <div className="space-y-2.5 border-b border-border bg-secondary/50 px-4 py-3.5 sm:px-5">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
               {allowDates ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="filter-select-label">ວັນທີ</span>
+                  <span className="text-xs font-medium text-muted-foreground">ວັນທີ</span>
                   <input
-                    className="filter-date"
+                    className="filter-date h-9 text-xs"
                     type="date"
                     value={draftFrom}
                     max={draftTo || undefined}
                     onChange={(e) => setDraftFrom(e.target.value)}
                     aria-label="ຈາກວັນທີ"
                   />
-                  <span className="filter-sep text-xs" aria-hidden="true">–</span>
+                  <span className="text-xs text-muted-foreground" aria-hidden="true">–</span>
                   <input
-                    className="filter-date"
+                    className="filter-date h-9 text-xs"
                     type="date"
                     value={draftTo}
                     min={draftFrom || undefined}
                     onChange={(e) => setDraftTo(e.target.value)}
                     aria-label="ຫາວັນທີ"
                   />
-                  <button
+                  <Button
                     type="button"
-                    className="btn-secondary h-[38px] px-3.5 py-0 text-xs font-semibold"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 px-3.5 text-xs font-semibold"
                     onClick={applyDates}
                     disabled={!dirty || !isValidRange(draftFrom, draftTo) || historyQuery.isFetching}
                   >
                     ຄົ້ນຫາ
-                  </button>
+                  </Button>
                   {!isToday && (
-                    <button
+                    <Button
                       type="button"
-                      className="filter-clear text-xs"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 text-xs text-primary"
                       onClick={resetDates}
                     >
                       ລ້າງວັນທີ
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
-                <span className="filter-select-label">ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້</span>
+                <span className="text-xs font-medium text-muted-foreground">
+                  ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້
+                </span>
               )}
 
-              <span className="hidden sm:inline-block h-6 w-px bg-line" aria-hidden="true" />
+              <span className="hidden h-6 w-px bg-border sm:inline-block" aria-hidden="true" />
 
               <label className="flex items-center gap-2">
-                <span className="filter-select-label">ປະເພດ</span>
+                <span className="text-xs font-medium text-muted-foreground">ປະເພດ</span>
                 <select
-                  className="filter-date"
+                  className={FILTER_SELECT_CLS}
                   aria-label="ກັ່ນຕອງຕາມປະເພດ"
                   value={typeFilter}
                   onChange={(e) => {
@@ -210,9 +232,9 @@ export function ApprovalHistoryTab() {
               </label>
 
               <label className="flex items-center gap-2">
-                <span className="filter-select-label">ສະຖານະ</span>
+                <span className="text-xs font-medium text-muted-foreground">ສະຖານະ</span>
                 <select
-                  className="filter-date"
+                  className={FILTER_SELECT_CLS}
                   aria-label="ກັ່ນຕອງຕາມສະຖານະ"
                   value={statusFilter}
                   onChange={(e) => {
@@ -231,24 +253,13 @@ export function ApprovalHistoryTab() {
 
             <div className="flex w-full items-center gap-2 xl:w-auto xl:min-w-[300px] xl:max-w-[380px]">
               <div className="relative flex-1">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--gold-icon)]"
                   aria-hidden="true"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-                <input
+                />
+                <Input
                   type="search"
-                  className="filter-date w-full pl-9 pr-3"
+                  className="h-9 w-full pl-9 pr-3 text-xs"
                   placeholder="ຄົ້ນຫາ ລະຫັດ / ເບີໂທ / ຜູ້ສ້າງ / ຜູ້ Approve..."
                   aria-label="ຄົ້ນຫາ ລະຫັດ / ເບີໂທ / ຜູ້ສ້າງ / ຜູ້ Approve"
                   value={searchTerm}
@@ -259,43 +270,46 @@ export function ApprovalHistoryTab() {
                 />
               </div>
               {hasFilters && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear text-xs shrink-0"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 shrink-0 text-xs text-primary"
                   onClick={clearFilters}
                 >
+                  <X className="h-3.5 w-3.5" />
                   ລ້າງ
-                </button>
+                </Button>
               )}
             </div>
           </div>
 
           {problem && (
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="font-medium text-warning">{problem}</span>
+              <span className="font-medium text-[var(--warning)]">{problem}</span>
             </div>
           )}
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະຫວັດ Approve">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດລາຍການ</th>
-                <th>ປະເພດ</th>
-                <th>ວັນທີ Approve/Reject</th>
-                <th>ວັນທີສ້າງ</th>
-                <th>ເບີໂທ</th>
-                <th>ລາຍລະອຽດ</th>
-                <th className="text-right">ມູນຄ່າ (LAK)</th>
-                <th>ຊ່ອງທາງ</th>
-                <th>ຜູ້ສ້າງ</th>
-                <th>ຜູ້ Approve/Reject</th>
-                <th>ສະຖານະ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ປະຫວັດ Approve">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດລາຍການ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead>ວັນທີ Approve/Reject</TableHead>
+                <TableHead>ວັນທີສ້າງ</TableHead>
+                <TableHead>ເບີໂທ</TableHead>
+                <TableHead>ລາຍລະອຽດ</TableHead>
+                <TableHead className="text-right">ມູນຄ່າ (LAK)</TableHead>
+                <TableHead>ຊ່ອງທາງ</TableHead>
+                <TableHead>ຜູ້ສ້າງ</TableHead>
+                <TableHead>ຜູ້ Approve/Reject</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={12}
                 isLoading={historyQuery.isLoading}
@@ -322,29 +336,33 @@ export function ApprovalHistoryTab() {
                 const exchDir = item.type === 'EXCHANGE' ? exchangeDirectionLabel(amountNum) : null;
 
                 return (
-                  <tr key={`${item.type}:${item.id}`}>
-                    <td>
-                      <div className="font-mono text-xs font-medium text-fg-strong">{item.code}</div>
+                  <TableRow key={`${item.type}:${item.id}`}>
+                    <TableCell>
+                      <div className="font-mono text-xs font-medium text-foreground">{item.code}</div>
                       {(subBadge || (item.lineCount ?? 0) > 1) && (
-                        <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] text-muted">
+                        <div className="mt-0.5 flex flex-wrap gap-1 text-[11px] text-muted-foreground">
                           {subBadge && <span>{subBadge}</span>}
                           {(item.lineCount ?? 0) > 1 && <span>· {item.lineCount} ແຖວ</span>}
                         </div>
                       )}
-                    </td>
-                    <td>
-                      <span className="badge recessed text-fg">
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
                         {MODULE_LABEL[item.type] ?? item.type}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap">{item.approvedAt ? formatDateTime(item.approvedAt) : '—'}</td>
-                    <td className="whitespace-nowrap text-muted">{formatDateTime(item.createdAt)}</td>
-                    <td className="num">{item.customerPhone}</td>
-                    <td className="max-w-[260px] truncate" title={item.detailSummary}>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {item.approvedAt ? formatDateTime(item.approvedAt) : '—'}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-muted-foreground">
+                      {formatDateTime(item.createdAt)}
+                    </TableCell>
+                    <TableCell className="num tabular-nums">{item.customerPhone}</TableCell>
+                    <TableCell className="max-w-[260px] truncate" title={item.detailSummary}>
                       {item.detailSummary}
-                    </td>
-                    <td className="num text-right">
-                      <div className="font-medium text-fg-strong">
+                    </TableCell>
+                    <TableCell className="num tabular-nums text-right">
+                      <div className="font-medium text-foreground">
                         {item.type === 'EXCHANGE'
                           ? formatLak(String(Math.abs(amountNum)))
                           : formatLak(item.amountLak)}
@@ -353,70 +371,61 @@ export function ApprovalHistoryTab() {
                         <div className={`text-[11px] ${exchDir.toneClass}`}>{exchDir.text}</div>
                       )}
                       {item.type === 'BUYBACK' && Number(item.outstandingAmount ?? 0) > 0 && (
-                        <div className="text-[11px] text-danger">
+                        <div className="text-[11px] text-[var(--danger)]">
                           ຄ້າງ {formatLak(item.outstandingAmount)}
                         </div>
                       )}
                       {item.type === 'CREDIT' && (
-                        <div className="text-[11px] text-muted">
+                        <div className="text-[11px] text-muted-foreground">
                           ດາວ {formatLak(item.downPayment)} · ຄ້າງ {formatLak(item.outstanding)}
                         </div>
                       )}
-                    </td>
+                    </TableCell>
                     <PaymentLegsCell legs={item.legs} />
-                    <td className="text-muted">{item.createdBy}</td>
-                    <td>{item.updatedBy}</td>
-                    <td>
+                    <TableCell className="text-muted-foreground">{item.createdBy}</TableCell>
+                    <TableCell>{item.updatedBy}</TableCell>
+                    <TableCell>
                       <div className="flex flex-col items-start gap-1">
-                        <span className={statusClass(item.status)}>
+                        <Badge variant={statusBadgeVariant(item.status)}>
                           {statusLabelFor(item.type, item.status)}
-                        </span>
+                        </Badge>
                         {item.confirmedAt && (
-                          <span className="num text-[11px] text-muted">
+                          <span className="num tabular-nums text-[11px] text-muted-foreground">
                             ຢືນຢັນ {formatDateTime(item.confirmedAt)}
                           </span>
                         )}
                         {item.settledAt && (
-                          <span className="num text-[11px] text-success">
+                          <span className="num tabular-nums text-[11px] text-[var(--success)]">
                             ຊຳລະຄົບ {formatDateTime(item.settledAt)}
                           </span>
                         )}
                         {item.status === 'REJECTED' && item.rejectReason && (
-                          <span className="max-w-[200px] truncate text-xs text-danger" title={item.rejectReason}>
+                          <span
+                            className="max-w-[200px] truncate text-xs text-[var(--danger)]"
+                            title={item.rejectReason}
+                          >
                             ເຫດຜົນ: {item.rejectReason}
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="text-right">
-                      <button
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
                         type="button"
-                        className="btn-ghost inline-flex cursor-pointer items-center gap-1.5 px-3"
+                        variant="ghost"
+                        size="sm"
                         aria-label={`ເບິ່ງ ${item.code}`}
                         onClick={() => setViewing(item)}
                       >
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
+                        <Eye className="h-3.5 w-3.5" />
                         ເບິ່ງ
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
 
         <Pagination
@@ -432,7 +441,7 @@ export function ApprovalHistoryTab() {
             setPage(1);
           }}
         />
-      </div>
+      </Card>
 
       <Dialog
         open={Boolean(viewing)}
@@ -441,9 +450,9 @@ export function ApprovalHistoryTab() {
         subtitle={viewing ? `${MODULE_LABEL[viewing.type]} · ປະຫວັດ Approve` : undefined}
         size="xl"
         footer={
-          <button type="button" className="btn-secondary cursor-pointer" onClick={() => setViewing(null)}>
+          <Button type="button" variant="secondary" onClick={() => setViewing(null)}>
             ປິດ
-          </button>
+          </Button>
         }
       >
         {viewing && (

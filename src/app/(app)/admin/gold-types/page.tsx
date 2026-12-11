@@ -8,6 +8,20 @@ import { api, ApiError } from '@/lib/api';
 import { PageHead } from '@/components/page-head';
 import { TableStateRow } from '@/components/query-state';
 import { Tooltip } from '@/components/tooltip';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface GoldType {
   id: string;
@@ -34,9 +48,9 @@ interface DeleteCatalogResult {
 
 function StatusBadge({ isActive }: { isActive: boolean }) {
   return (
-    <span className={isActive ? 'status-success' : 'badge recessed text-muted'}>
+    <Badge variant={isActive ? 'success' : 'secondary'}>
       {isActive ? 'ໃຊ້ງານຢູ່' : 'ປິດການນຳໃຊ້'}
-    </span>
+    </Badge>
   );
 }
 
@@ -294,47 +308,47 @@ function GoldTypePanel() {
   });
 
   return (
-    <div data-fade className="card">
-      <div className="card-header flex-wrap gap-2">
-        <h2 className="card-title">ປະເພດຄຳ</h2>
-        <span className="badge recessed text-xs num">
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+        <h2 className="text-sm font-semibold text-foreground">ປະເພດຄຳ</h2>
+        <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
           ໃຊ້ງານ {activeCount} / {rows.length} ລາຍການ
-        </span>
+        </Badge>
       </div>
 
-      <div className="space-y-3 border-b border-line p-5">
+      <div className="space-y-3 border-b border-border p-5">
         <div className="grid gap-3">
-          <div>
-            <label className="label" htmlFor="gt-name">ຊື່ປະເພດຄຳ</label>
-            <input id="gt-name" className="input" aria-describedby={error ? 'gt-error' : undefined} placeholder="ຄຳດີ" value={nameLo}
+          <div className="space-y-1.5">
+            <Label htmlFor="gt-name">ຊື່ປະເພດຄຳ</Label>
+            <Input id="gt-name" aria-describedby={error ? 'gt-error' : undefined} placeholder="ຄຳດີ" value={nameLo}
               onChange={(e) => setNameLo(e.target.value)} />
           </div>
         </div>
-        <label className="flex min-h-[42px] items-center gap-2 text-sm text-fg">
+        <label className="flex min-h-[42px] cursor-pointer items-center gap-2 text-sm text-foreground">
           <input type="checkbox" className="h-4 w-4 accent-[var(--gold)]" checked={isStockType}
             onChange={(e) => setIsStockType(e.target.checked)} />
           ໃຊ້ເປັນໝວດຂອງ Stock (OLD)
         </label>
-        {error && <div id="gt-error" role="alert" className="notice status-danger">{error}</div>}
-        <button className="btn-primary" disabled={!nameLo || create.isPending}
+        {error && <Alert id="gt-error" variant="destructive">{error}</Alert>}
+        <Button variant="default" disabled={!nameLo || create.isPending}
           onClick={() => create.mutate()}>
           {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມປະເພດຄຳ'}
-        </button>
+        </Button>
       </div>
 
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="ປະເພດຄຳ">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ລະຫັດ</th>
-              <th>ຊື່ປະເພດຄຳ</th>
-              <th>ສາງຄຳເກົ່າ</th>
-              <th>ສະຖານະ</th>
-              <th>ຜູ້ບັນທຶກ</th>
-              <th className="text-right">ຈັດການ</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div tabIndex={0} role="region" aria-label="ປະເພດຄຳ">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ລະຫັດ</TableHead>
+              <TableHead>ຊື່ປະເພດຄຳ</TableHead>
+              <TableHead>ສາງຄຳເກົ່າ</TableHead>
+              <TableHead>ສະຖານະ</TableHead>
+              <TableHead>ຜູ້ບັນທຶກ</TableHead>
+              <TableHead className="text-right">ຈັດການ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={6}
               isError={rowsFailed}
@@ -348,19 +362,19 @@ function GoldTypePanel() {
               const isThisEditing = editing === row.id;
 
               return (
-                <tr key={row.id}>
-                  <td className="font-mono text-xs text-muted">{row.code}</td>
-                  <td className="font-medium">
+                <TableRow key={row.id}>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                  <TableCell className="font-medium">
                     {isThisEditing ? (
-                      <input className="input" value={editName} aria-label="ຊື່ປະເພດຄຳ"
+                      <Input className="h-8 text-xs" value={editName} aria-label="ຊື່ປະເພດຄຳ"
                         onChange={(e) => setEditName(e.target.value)} />
                     ) : (
-                      <span className={isActive ? undefined : 'text-muted'}>{row.nameLo}</span>
+                      <span className={isActive ? undefined : 'text-muted-foreground'}>{row.nameLo}</span>
                     )}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {isThisEditing ? (
-                      <label className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-fg">
+                      <label className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-foreground">
                         <input
                           type="checkbox"
                           className="h-4 w-4 accent-[var(--gold)]"
@@ -383,23 +397,23 @@ function GoldTypePanel() {
                           disabled={update.isPending || remove.isPending}
                           aria-pressed={row.isStockType}
                           aria-label={`ປ່ຽນສະຖານະສາງຄຳເກົ່າ ${row.nameLo}`}
-                          className={`cursor-pointer whitespace-nowrap transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50 ${
-                            row.isStockType ? 'status-approved' : 'badge recessed text-muted'
-                          }`}
+                          className="cursor-pointer whitespace-nowrap transition hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
                           onClick={() =>
                             update.mutate({ id: row.id, patch: { isStockType: !row.isStockType } })
                           }
                         >
-                          {row.isStockType ? 'ແມ່ນ' : '—'}
+                          <Badge variant={row.isStockType ? 'gold' : 'secondary'}>
+                            {row.isStockType ? 'ແມ່ນ' : '—'}
+                          </Badge>
                         </button>
                       </Tooltip>
                     )}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge isActive={isActive} />
-                  </td>
-                  <td className="text-muted">{row.createdBy}</td>
-                  <td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                  <TableCell className="text-right">
                     <CatalogRowActions
                       id={row.id}
                       label={row.nameLo}
@@ -427,19 +441,19 @@ function GoldTypePanel() {
                       onAskDelete={() => { setEditing(null); setConfirming(row.id); }}
                       onDelete={() => remove.mutate(row.id)}
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <Pagination {...pager} />
-      <p className="border-t border-line px-5 py-3 text-xs text-muted">
+      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
         ປະເພດຄຳທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນລາຍການເລືອກ ແລະ ສາງຄຳເກົ່າ. ລາຍການທີ່ຖືກໃຊ້ໃນທຸລະກຳແລ້ວ
         ຫາກກົດລຶບ ລະບົບຈະປ່ຽນສະຖານະເປັນ ປິດການນຳໃຊ້ (Active = false) ແທນເພື່ອຮັກສາປະຫວັດ.
       </p>
-    </div>
+    </Card>
   );
 }
 
@@ -508,41 +522,41 @@ function GoldItemPanel() {
   });
 
   return (
-    <div data-fade className="card">
-      <div className="card-header flex-wrap gap-2">
-        <h2 className="card-title">ລາຍການຄຳ</h2>
-        <span className="badge recessed text-xs num">
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+        <h2 className="text-sm font-semibold text-foreground">ລາຍການຄຳ</h2>
+        <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
           ໃຊ້ງານ {activeCount} / {rows.length} ລາຍການ
-        </span>
+        </Badge>
       </div>
 
-      <div className="space-y-3 border-b border-line p-5">
+      <div className="space-y-3 border-b border-border p-5">
         <div className="grid gap-3">
-          <div>
-            <label className="label" htmlFor="gi-name">ຊື່ລາຍການຄຳ</label>
-            <input id="gi-name" className="input" aria-describedby={error ? 'gi-error' : undefined} placeholder="ສາຍແຂນ" value={nameLo}
+          <div className="space-y-1.5">
+            <Label htmlFor="gi-name">ຊື່ລາຍການຄຳ</Label>
+            <Input id="gi-name" aria-describedby={error ? 'gi-error' : undefined} placeholder="ສາຍແຂນ" value={nameLo}
               onChange={(e) => setNameLo(e.target.value)} />
           </div>
         </div>
-        {error && <div id="gi-error" role="alert" className="notice status-danger">{error}</div>}
-        <button className="btn-primary" disabled={!nameLo || create.isPending}
+        {error && <Alert id="gi-error" variant="destructive">{error}</Alert>}
+        <Button variant="default" disabled={!nameLo || create.isPending}
           onClick={() => create.mutate()}>
           {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມລາຍການຄຳ'}
-        </button>
+        </Button>
       </div>
 
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການຄຳ">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ລະຫັດ</th>
-              <th>ຊື່ລາຍການຄຳ</th>
-              <th>ສະຖານະ</th>
-              <th>ຜູ້ບັນທຶກ</th>
-              <th className="text-right">ຈັດການ</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div tabIndex={0} role="region" aria-label="ລາຍການຄຳ">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ລະຫັດ</TableHead>
+              <TableHead>ຊື່ລາຍການຄຳ</TableHead>
+              <TableHead>ສະຖານະ</TableHead>
+              <TableHead>ຜູ້ບັນທຶກ</TableHead>
+              <TableHead className="text-right">ຈັດການ</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             <TableStateRow
               colSpan={5}
               isError={rowsFailed}
@@ -556,21 +570,21 @@ function GoldItemPanel() {
               const isThisEditing = editing === row.id;
 
               return (
-                <tr key={row.id}>
-                  <td className="font-mono text-xs text-muted">{row.code}</td>
-                  <td className="font-medium">
+                <TableRow key={row.id}>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                  <TableCell className="font-medium">
                     {isThisEditing ? (
-                      <input className="input" value={editName} aria-label="ຊື່ລາຍການຄຳ"
+                      <Input className="h-8 text-xs" value={editName} aria-label="ຊື່ລາຍການຄຳ"
                         onChange={(e) => setEditName(e.target.value)} />
                     ) : (
-                      <span className={isActive ? undefined : 'text-muted'}>{row.nameLo}</span>
+                      <span className={isActive ? undefined : 'text-muted-foreground'}>{row.nameLo}</span>
                     )}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge isActive={isActive} />
-                  </td>
-                  <td className="text-muted">{row.createdBy}</td>
-                  <td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                  <TableCell className="text-right">
                     <CatalogRowActions
                       id={row.id}
                       label={row.nameLo}
@@ -588,18 +602,18 @@ function GoldItemPanel() {
                       onAskDelete={() => { setEditing(null); setConfirming(row.id); }}
                       onDelete={() => remove.mutate(row.id)}
                     />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       <Pagination {...itemPager} />
-      <p className="border-t border-line px-5 py-3 text-xs text-muted">
+      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
         ລາຍການຄຳທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນ dropdown ເລືອກສິນຄ້າ. ລາຍການທີ່ຖືກໃຊ້ໃນທຸລະກຳແລ້ວ
         ຫາກກົດລຶບ ລະບົບຈະປ່ຽນສະຖານະເປັນ ປິດການນຳໃຊ້ (Active = false) ແທນເພື່ອຮັກສາປະຫວັດ.
       </p>
-    </div>
+    </Card>
   );
 }

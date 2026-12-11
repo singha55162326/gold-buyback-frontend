@@ -8,14 +8,21 @@ export function PageHead({
   actions?: React.ReactNode;
 }) {
   return (
-    <div data-fade className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+    <div
+      data-fade
+      className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-b border-border pb-4"
+    >
       <div className="min-w-0">
-        <h1 className="text-gold-gradient font-serif text-[26px] font-bold leading-[1.5] sm:text-[34px]">
+        <h1 className="font-serif text-[24px] font-bold leading-[1.45] text-foreground sm:text-[28px]">
           {title}
         </h1>
-        {subtitle && <p className="mt-0.5 text-sm font-light text-muted">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-1 text-sm font-normal text-muted-foreground">{subtitle}</p>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
+      )}
     </div>
   );
 }

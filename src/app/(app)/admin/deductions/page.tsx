@@ -9,6 +9,19 @@ import { TableStateRow } from '@/components/query-state';
 import { formatLak, formatWeight } from '@/lib/format';
 import { AuditView } from '@/components/audit-view';
 import { isDecimal, isPercent } from '@/lib/validate';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Deduction {
   id: string;
@@ -96,37 +109,37 @@ export default function DeductionsPage() {
       />
 
       {error && (
-        <div id="deduction-error" role="alert" className="notice status-danger">
+        <Alert id="deduction-error" variant="destructive">
           {error}
-        </div>
+        </Alert>
       )}
 
-      <div data-fade className="card">
-        <div className="card-header">
-          <h2 className="card-title">ຄ່າຫັກປັດຈຸບັນ</h2>
-          <button className="btn-secondary" disabled={refresh.isPending}
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ຄ່າຫັກປັດຈຸບັນ</h2>
+          <Button variant="secondary" size="sm" disabled={refresh.isPending}
             onClick={() => refresh.mutate()}>
             {refresh.isPending ? 'ກຳລັງຄຳນວນ...' : '↻ Refresh ລາຄາ'}
-          </button>
+          </Button>
         </div>
-        <p className="border-b border-line px-5 py-3 text-xs text-muted">
-          ແກ້ຄ່າຫັກແລ້ວ <strong>ລາຄາຊື້ຄືນຢູ່ ຈັດການ Products ຈະປ່ຽນໃຫ້ທັນທີ</strong> —
+        <p className="border-b border-border bg-secondary/40 px-5 py-3 text-xs text-muted-foreground">
+          ແກ້ຄ່າຫັກແລ້ວ <strong className="text-foreground">ລາຄາຊື້ຄືນຢູ່ ຈັດການ Products ຈະປ່ຽນໃຫ້ທັນທີ</strong> —
           ທັງຄ່າຫັກ ແລະ ລາຄາ ເກັບເປັນປະຫວັດແຍກແຖວ ບໍ່ມີການທັບແຖວເກົ່າ.
           ປຸ່ມ Refresh ໃຊ້ເມື່ອຢາກຄຳນວນຄືນໂດຍບໍ່ໄດ້ແກ້ຫຍັງ.
         </p>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ຄ່າຫັກປັດຈຸບັນ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ນ້ຳໜັກ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th>ວິທີຫັກ</th>
-                <th className="text-right">ຄ່າ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ຄ່າຫັກປັດຈຸບັນ">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ນ້ຳໜັກ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead>ວິທີຫັກ</TableHead>
+                <TableHead className="text-right">ຄ່າ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isError={rowsFailed}
@@ -136,28 +149,22 @@ export default function DeductionsPage() {
                 onRetry={() => void refetchRows()}
               />
               {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className="font-medium">{row.tier.labelLo}</td>
-                  <td className="num text-right text-muted">
+                <TableRow key={row.id}>
+                  <TableCell className="font-medium">{row.tier.labelLo}</TableCell>
+                  <TableCell className="num tabular-nums text-right text-muted-foreground">
                     {formatWeight(row.tier.displayWeightG)}
-                  </td>
-                  <td>
-                    <span
-                      className={
-                        row.kind === 'PERCENT'
-                          ? 'badge recessed text-gold'
-                          : 'badge recessed text-fg'
-                      }
-                    >
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={row.kind === 'PERCENT' ? 'gold' : 'secondary'}>
                       {row.kind === 'PERCENT' ? 'ຫັກອອກ (%)' : 'ລາຄາລົບອອກ (ກີບ)'}
-                    </span>
-                  </td>
-                  <td className="num text-right">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">
                     {editing === row.id ? (
-                      <input
+                      <Input
                         aria-label={`${row.tier.labelLo} — ຄ່າ`}
                         aria-describedby={error ? 'deduction-error' : undefined}
-                        className="input num w-32 text-right"
+                        className="num tabular-nums ml-auto h-8 w-32 text-right"
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                         autoFocus
@@ -167,47 +174,50 @@ export default function DeductionsPage() {
                     ) : (
                       formatLak(row.value)
                     )}
-                  </td>
-                  <td className="text-muted">{row.createdBy}</td>
-                  <td className="text-right">
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{row.createdBy}</TableCell>
+                  <TableCell className="text-right">
                     {editing === row.id ? (
                       <div className="flex justify-end gap-2">
-                        <button
-                          className="btn-primary"
+                        <Button
+                          variant="default"
+                          size="sm"
                           onClick={() => save.mutate(row)}
                           disabled={save.isPending || !valueOk(row.kind)}
                         >
                           ບັນທຶກ
-                        </button>
-                        <button
-                          className="btn-secondary"
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setEditing(null)}
                         >
                           ຍົກເລີກ
-                        </button>
+                        </Button>
                       </div>
                     ) : (
-                      <button
-                        className="btn-ghost"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => {
                           setEditing(row.id);
                           setValue(row.value);
                         }}
                       >
                         ແກ້ໄຂ
-                      </button>
+                      </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       <AuditView entity="BuybackDeductionRule" />
 
-      <p data-fade className="text-sm text-muted">
+      <p data-fade className="text-sm text-muted-foreground">
         ຕາຕະລາງນີ້ເປັນແບບ append-only — ການແກ້ໄຂຈະສ້າງແຖວໃໝ່ ແລະ ຮັກສາປະຫວັດເກົ່າໄວ້
         ເພື່ອໃຫ້ລາຄາທີ່ຄິດໄລ່ໃນອະດີດຍັງກວດສອບຄືນໄດ້.
       </p>

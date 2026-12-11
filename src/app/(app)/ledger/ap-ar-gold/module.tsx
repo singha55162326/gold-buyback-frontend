@@ -14,6 +14,19 @@ import {
   SupplierGoldSummaryDashboard,
   type GoldPartnerSummaryRow,
 } from './supplier-summary-dashboard';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 interface Summary { side: 'AP' | 'AR'; startG: string; netMovementG: string; totalG: string; totalBaht: string }
 type PartnerRow = GoldPartnerSummaryRow;
@@ -123,9 +136,10 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
         title={SIDE_LABEL[side]}
         subtitle={`ຕິດຕາມພັນທະຄຳກັບຄູ່ຄ້າ — EASY / FACTORY / ຊ່າງນອກ / ອື່ນໆ (TOR ${side === 'AP' ? '§8.2' : '§8.3'})`}
         actions={
-          <button
+          <Button
             type="button"
-            className="btn-secondary btn-sm h-8 py-0 px-3 text-xs cursor-pointer"
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void refetchSummary();
               void refetchPartners();
@@ -133,7 +147,7 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
             }}
           >
             ໂຫຼດຂໍ້ມູນຄືນ (Refresh)
-          </button>
+          </Button>
         }
       />
 
@@ -141,30 +155,33 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
           no posting rule feeding it. Saying so is kinder than letting a row of
           zeros read as a broken report. */}
       {side === 'AR' && (
-        <div data-fade className="notice status-warning">
+        <Alert data-fade variant="warning">
           <div>
             ຕາມທີ່ຕົກລົງກັບລູກຄ້າ — ທຸກການເໜັງຕີງຄຳລົງບັນຊີຢູ່ <strong>AP (GOLD)</strong> ໝົດ
             (TOR §8.4 ແລະ §7.4): ຮັບເຂົ້າ = AP (+), ສົ່ງອອກ = AP (−).
             ໜ້ານີ້ຈຶ່ງບໍ່ມີລາຍການ ແລະ ຍອດເປັນ 0 — ບໍ່ແມ່ນລະບົບຜິດພາດ.
             ຖ້າຕ້ອງການໃຫ້ຄຳສົ່ງອອກລົງເປັນ AR ແທນ ແກ້ໄດ້ທີ່ຕາຕະລາງກົດ AP/AR (GOLD) ໂດຍບໍ່ຕ້ອງແກ້ໂຄ້ດ.
           </div>
-        </div>
+        </Alert>
       )}
 
-      <div data-fade className="card">
-        <div className="card-header"><h2 className="card-title">ຍອດລວມ {side} (GOLD)</h2></div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={`ຍອດລວມ ${side} (GOLD)`}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ປະເພດ</th>
-                <th className="text-right">ຍອດຕັ້ງຕົ້ນ (g)</th>
-                <th className="text-right">ຍອດເຄື່ອນໄຫວ (g)</th>
-                <th className="text-right">ຍອດສຸດທິ (g)</th>
-                <th className="text-right">ບາດຄຳ</th>
-              </tr>
-            </thead>
-            <tbody>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ຍອດລວມ {side} (GOLD)</h2>
+          <Badge variant="gold" className="text-[11px]">{side} Gold</Badge>
+        </div>
+        <div tabIndex={0} role="region" aria-label={`ຍອດລວມ ${side} (GOLD)`}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead className="text-right">ຍອດຕັ້ງຕົ້ນ (g)</TableHead>
+                <TableHead className="text-right">ຍອດເຄື່ອນໄຫວ (g)</TableHead>
+                <TableHead className="text-right">ຍອດສຸດທິ (g)</TableHead>
+                <TableHead className="text-right">ບາດຄຳ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={5}
                 dense
@@ -176,18 +193,18 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
                 onRetry={() => void refetchSummary()}
               />
               {summary.filter((r) => r.side === side).map((row) => (
-                <tr key={row.side}>
-                  <td className="font-medium">{SIDE_LABEL[row.side]}</td>
-                  <td className="num text-right">{formatGrams(row.startG, 2)}</td>
-                  <td className="num text-right">{formatGrams(row.netMovementG, 2)}</td>
-                  <td className="num text-right font-semibold">{formatGrams(row.totalG, 2)}</td>
-                  <td className="num text-right">{formatGrams(row.totalBaht, 2)}</td>
-                </tr>
+                <TableRow key={row.side}>
+                  <TableCell className="font-medium">{SIDE_LABEL[row.side]}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatGrams(row.startG, 2)}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatGrams(row.netMovementG, 2)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-bold text-[var(--gold-text)]">{formatGrams(row.totalG, 2)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">{formatGrams(row.totalBaht, 2)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {partnersFailed && (
         <QueryErrorNotice error={partnersError} onRetry={() => void refetchPartners()} />
@@ -277,11 +294,11 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
       </div>
       */}
 
-      <div data-fade className="card">
-        <div className="card-header flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <h2 className="card-title">ປະຫວັດ AP-AR (GOLD)</h2>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <h2 className="text-sm font-semibold text-foreground">ປະຫວັດ AP-AR (GOLD)</h2>
           <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-            <label htmlFor="partner-filter" className="text-xs font-medium text-muted">
+            <label htmlFor="partner-filter" className="text-xs font-medium text-muted-foreground">
               ແຫຼ່ງ/ຄູ່ຄ້າ:
             </label>
             <select
@@ -298,14 +315,16 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
               ))}
             </select>
             {selectedPartnerId && (
-              <button
+              <Button
                 type="button"
-                className="filter-clear cursor-pointer"
+                variant="ghost"
+                size="sm"
+                className="h-9 text-primary"
                 onClick={() => setSelectedPartnerId('')}
                 title="ລ້າງການເລືອກແຫຼ່ງ"
               >
                 ລ້າງ
-              </button>
+              </Button>
             )}
             <div className="relative min-w-[200px] flex-1 sm:w-64">
               <svg
@@ -317,15 +336,15 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               >
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <input
+              <Input
                 type="search"
-                className="filter-date h-9 w-full pl-9 text-xs"
+                className="h-9 w-full pl-9 text-xs"
                 placeholder="ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ໝາຍເຫດ..."
                 aria-label="ຄົ້ນຫາ ແຫຼ່ງ / ປະເພດ / ໝາຍເຫດ"
                 value={timeSearch.searchTerm}
@@ -333,34 +352,36 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
               />
             </div>
             {timeSearch.searchTerm && (
-              <button
+              <Button
                 type="button"
-                className="filter-clear cursor-pointer"
+                variant="ghost"
+                size="sm"
+                className="h-9 text-primary"
                 onClick={timeSearch.clearSearch}
               >
                 ລ້າງ
-              </button>
+              </Button>
             )}
           </div>
         </div>
         <DateRangeFilter history={historyRange} />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={`ປະຫວັດ AP-AR (GOLD)`}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ວັນທີ</th>
-                <th>ແຫຼ່ງ</th>
-                <th>ປະເພດ</th>
-                <th className="text-right">ຄຳເຂົ້າ (g)</th>
-                <th className="text-right">ຄຳອອກ (g)</th>
-                <th className="text-right" title="ຍອດສະສົມຄຳຂອງຄູ່ຄ້ານີ້">ຍອດສະສົມ (g)</th>
-                <th className="text-right">ຕົ້ນທຶນເຂົ້າ</th>
-                <th className="text-right">ຕົ້ນທຶນອອກ</th>
-                <th className="text-right" title="ຕົ້ນທຶນສະສົມຂອງຄູ່ຄ້ານີ້">ຕົ້ນທຶນສະສົມ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label={`ປະຫວັດ AP-AR (GOLD)`}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ແຫຼ່ງ</TableHead>
+                <TableHead>ປະເພດ</TableHead>
+                <TableHead className="text-right">ຄຳເຂົ້າ (g)</TableHead>
+                <TableHead className="text-right">ຄຳອອກ (g)</TableHead>
+                <TableHead className="text-right" title="ຍອດສະສົມຄຳຂອງຄູ່ຄ້ານີ້">ຍອດສະສົມ (g)</TableHead>
+                <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າ</TableHead>
+                <TableHead className="text-right">ຕົ້ນທຶນອອກ</TableHead>
+                <TableHead className="text-right" title="ຕົ້ນທຶນສະສົມຂອງຄູ່ຄ້ານີ້">ຕົ້ນທຶນສະສົມ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={10}
                 dense
@@ -377,54 +398,54 @@ export function ApArGoldModule({ side }: { side: 'AP' | 'AR' }) {
                 const hasOut = isPositiveWeight(row.goldOutG);
 
                 return (
-                  <tr key={row.id}>
-                    <td className="align-top">
+                  <TableRow key={row.id}>
+                    <TableCell className="align-top">
                       <div className="flex flex-col leading-tight">
-                        <span className="num font-medium text-fg-strong">
+                        <span className="num tabular-nums font-medium text-foreground">
                           {formatDate(row.businessDate)}
                         </span>
                         {createdTime && (
-                          <span className="num mt-0.5 text-[11px] text-muted">
+                          <span className="num tabular-nums mt-0.5 text-[11px] text-muted-foreground">
                             {createdTime}
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="align-top font-medium text-fg-strong">{row.partner.nameLo}</td>
-                    <td className="align-top text-muted">
+                    </TableCell>
+                    <TableCell className="align-top font-medium text-foreground">{row.partner.nameLo}</TableCell>
+                    <TableCell className="align-top text-muted-foreground">
                       <div>{row.typeLabel}</div>
                       {row.note && (
                         <div
-                          className="mt-0.5 max-w-[260px] truncate text-xs text-muted/80 italic"
+                          className="mt-0.5 max-w-[260px] truncate text-xs italic text-muted-foreground/80"
                           title={row.note}
                         >
                           {row.note}
                         </div>
                       )}
-                    </td>
-                    <td className={`align-top num text-right ${hasIn ? 'font-medium text-success' : 'text-muted'}`}>
+                    </TableCell>
+                    <TableCell className={`align-top num tabular-nums text-right ${hasIn ? 'font-medium text-[var(--success)]' : 'text-muted-foreground'}`}>
                       {formatGrams(row.goldInG, 2)}
-                    </td>
-                    <td className={`align-top num text-right ${hasOut ? 'font-medium text-danger' : 'text-muted'}`}>
+                    </TableCell>
+                    <TableCell className={`align-top num tabular-nums text-right ${hasOut ? 'font-medium text-[var(--danger)]' : 'text-muted-foreground'}`}>
                       {formatGrams(row.goldOutG, 2)}
-                    </td>
-                    <td className="align-top num text-right font-semibold text-fg-strong">
+                    </TableCell>
+                    <TableCell className="align-top num tabular-nums text-right font-semibold text-[var(--gold-text)]">
                       {formatGrams(row.weightG, 2)}
-                    </td>
-                    <td className="align-top num text-right">{formatLak(row.priceIn)}</td>
-                    <td className="align-top num text-right">{formatLak(row.priceOut)}</td>
-                    <td className="align-top num text-right font-semibold text-fg-strong">
+                    </TableCell>
+                    <TableCell className="align-top num tabular-nums text-right">{formatLak(row.priceIn)}</TableCell>
+                    <TableCell className="align-top num tabular-nums text-right">{formatLak(row.priceOut)}</TableCell>
+                    <TableCell className="align-top num tabular-nums text-right font-semibold text-foreground">
                       {formatLak(row.cost)}
-                    </td>
-                    <td className="align-top text-muted">{row.createdBy}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="align-top text-muted-foreground">{row.createdBy}</TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-      </div>
+      </Card>
     </div>
   );
 }

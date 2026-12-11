@@ -1,7 +1,11 @@
 'use client';
 
+import { Check, Pencil, ToggleLeft, ToggleRight, Trash2, X } from 'lucide-react';
 import type { useToast } from '@/components/toast';
 import { Tooltip } from '@/components/tooltip';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export interface DeleteCatalogResult {
   softDeactivated?: boolean;
@@ -10,9 +14,16 @@ export interface DeleteCatalogResult {
 
 export function CatalogStatusBadge({ isActive }: { isActive: boolean }) {
   return (
-    <span className={isActive ? 'status-success' : 'badge recessed text-muted'}>
+    <Badge variant={isActive ? 'success' : 'secondary'}>
+      <span
+        className={cn(
+          'h-1.5 w-1.5 rounded-full',
+          isActive ? 'bg-[var(--success-dot)]' : 'bg-muted-foreground',
+        )}
+        aria-hidden="true"
+      />
       {isActive ? 'ໃຊ້ງານຢູ່' : 'ປິດການນຳໃຊ້'}
-    </span>
+    </Badge>
   );
 }
 
@@ -32,8 +43,6 @@ export function notifyCatalogDeleteResult(
   }
   toast.success('ລຶບແລ້ວ');
 }
-
-const iconBtn = '!min-h-[36px] !px-0 h-9 w-9';
 
 export function CatalogRowActions({
   id,
@@ -68,29 +77,26 @@ export function CatalogRowActions({
     return (
       <div className="flex flex-nowrap items-center justify-end gap-1.5">
         <Tooltip content="ບັນທຶກ">
-          <button
+          <Button
             type="button"
-            className={`btn-primary ${iconBtn}`}
+            size="icon"
             disabled={busy || !canSave}
             aria-label={`ບັນທຶກ ${label}`}
             onClick={onSave}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          </button>
+            <Check className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </Tooltip>
         <Tooltip content="ຍົກເລີກ">
-          <button
+          <Button
             type="button"
-            className={`btn-secondary ${iconBtn}`}
+            size="icon"
+            variant="secondary"
             aria-label={`ຍົກເລີກ ${label}`}
             onClick={onCancel}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </Tooltip>
       </div>
     );
@@ -100,29 +106,27 @@ export function CatalogRowActions({
     return (
       <div className="flex flex-nowrap items-center justify-end gap-1.5">
         <Tooltip content="ຢືນຢັນລຶບ (ປິດໃຊ້ງານຖ້າມີປະຫວັດແລ້ວ)">
-          <button
+          <Button
             type="button"
-            className={`btn-danger ${iconBtn}`}
+            size="icon"
+            variant="destructive"
             disabled={busy}
             aria-label={`ຢືນຢັນລຶບ ${label}`}
             onClick={onDelete}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          </button>
+            <Check className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </Tooltip>
         <Tooltip content="ຍົກເລີກ">
-          <button
+          <Button
             type="button"
-            className={`btn-secondary ${iconBtn}`}
+            size="icon"
+            variant="secondary"
             aria-label={`ຍົກເລີກ ${label}`}
             onClick={onCancel}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+            <X className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </Tooltip>
       </div>
     );
@@ -131,51 +135,48 @@ export function CatalogRowActions({
   return (
     <div className="flex flex-nowrap items-center justify-end gap-1">
       <Tooltip content={isActive ? 'ປິດການນຳໃຊ້ (Active = false)' : 'ເປີດການນຳໃຊ້ (Active = true)'}>
-        <button
+        <Button
           type="button"
+          size="icon"
+          variant="ghost"
           role="switch"
           aria-checked={isActive}
-          className={`btn-ghost ${iconBtn} ${isActive ? 'text-success' : 'text-muted'}`}
+          className={isActive ? 'text-success hover:text-success' : 'text-muted-foreground'}
           disabled={busy}
           aria-label={`${isActive ? 'ປິດການນຳໃຊ້' : 'ເປີດການນຳໃຊ້'} ${label}`}
           onClick={onToggleActive}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="2" y="6" width="20" height="12" rx="6" />
-            <circle cx={isActive ? 16 : 8} cy="12" r="3" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
+          {isActive ? (
+            <ToggleRight className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <ToggleLeft className="h-5 w-5" aria-hidden="true" />
+          )}
+        </Button>
       </Tooltip>
       <Tooltip content="ແກ້ໄຂ">
-        <button
+        <Button
           type="button"
-          className={`btn-ghost ${iconBtn}`}
+          size="icon"
+          variant="ghost"
           disabled={busy}
           aria-label={`ແກ້ໄຂ ${label}`}
           onClick={onEdit}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-            <path d="m15 5 4 4" />
-          </svg>
-        </button>
+          <Pencil className="h-4 w-4" aria-hidden="true" />
+        </Button>
       </Tooltip>
       <Tooltip content="ລຶບລາຍການ">
-        <button
+        <Button
           type="button"
-          className={`btn-ghost ${iconBtn} text-danger`}
+          size="icon"
+          variant="ghost"
+          className="text-danger hover:bg-[var(--danger-bg)] hover:text-danger"
           disabled={busy}
           aria-label={`ລຶບ ${label}`}
           onClick={onAskDelete}
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 6h18" />
-            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            <line x1="10" x2="10" y1="11" y2="17" />
-            <line x1="14" x2="14" y1="11" y2="17" />
-          </svg>
-        </button>
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        </Button>
       </Tooltip>
     </div>
   );

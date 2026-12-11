@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Calendar, Search } from 'lucide-react';
 import { api, getStoredUser } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 /** What every paginated history endpoint returns. */
 export interface PagedResult<T> {
@@ -25,27 +27,14 @@ export function today(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/**
- * A Valuer only ever sees the current day. The API enforces that — hiding a
- * control is not a permission — but showing a date picker that silently does
- * nothing is worse than showing none.
- */
 export function canPickDates(): boolean {
   return getStoredUser()?.role !== 'VALUER';
 }
 
-/**
- * ຊ່ວງວັນທີທີ່ຍິງໄດ້: ກອກຄົບທັງສອງຂອບ ແລະ ບໍ່ກັບຫົວກັບທ້າຍ.
- *
- * ຢູ່ບ່ອນດຽວເພາະໜ້າທີ່ບໍ່ໄດ້ໃຊ້ `useHistoryRange` ກໍ່ຕ້ອງການກົດອັນດຽວກັນ —
- * ຊ່ອງ `<input type="date">` ລ້າງອອກໄດ້ດ້ວຍແປ້ນພິມ ແລະ ພິມເອງກໍ່ຂ້າມ
- * `min`/`max` ໄດ້. ສະຕຣິງ `YYYY-MM-DD` ປຽບທຽບດ້ວຍ `<=` ໄດ້ໂດຍກົງ.
- */
 export function isValidRange(from: string, to: string): boolean {
   return Boolean(from) && Boolean(to) && from <= to;
 }
 
-/** ເຫດຜົນເປັນພາສາລາວ ວ່າເປັນຫຍັງຊ່ວງນີ້ຍິງບໍ່ໄດ້ (null = ຍິງໄດ້). */
 export function rangeProblem(from: string, to: string): string | null {
   if (!from || !to) return 'ກອກທັງ ຈາກວັນທີ ແລະ ຫາວັນທີ';
   if (from > to) return 'ຈາກວັນທີ ຕ້ອງບໍ່ຫຼັງ ຫາວັນທີ';
@@ -53,39 +42,17 @@ export function rangeProblem(from: string, to: string): string | null {
 }
 
 interface Options {
-  /** Extra query params merged into the request, e.g. `{ status: 'HELD' }`. */
   params?: Record<string, string | number | undefined>;
   enabled?: boolean;
-  /**
-   * ໂຫຼດຄືນເອງທຸກໆ N ມິລລິວິນາທີ.
-   *
-   * ສຳລັບໜ້າຄິວທີ່ແຖວໃໝ່ມາຈາກຄົນອື່ນ (ຜູ້ອະນຸມັດ, ສາງ) ບໍ່ແມ່ນຈາກຜູ້ທີ່ກຳລັງ
-   * ເບິ່ງຢູ່. ຕັ້ງຄ່ານີ້ແລ້ວຈະເປີດການໂຫຼດຄືນຕອນກັບມາທີ່ໜ້າຕ່າງນຳ, ແລະ ຢຸດ
-   * ການໂຫຼດເມື່ອ tab ຖືກເຊື່ອງ — ເຄື່ອງ counter ບໍ່ຄວນຍິງຄຳຂໍຖິ້ມລ້າໆ.
-   */
   refetchInterval?: number;
 }
 
-/**
- * Loads one date range of a history endpoint, whole.
- *
- * Paging is left to the client on purpose. The range is already the limit —
- * that is the point of the ຈາກວັນທີ–ຫາວັນທີ filter — and a day of counter
- * activity is a small list. Fetching it once keeps the search box and the
- * pager instant, where server paging would make the search box filter only
- * the page you happen to be looking at, which reads as a bug.
- *
- * The server caps the response, and `truncated` says so rather than quietly
- * showing a partial ledger as if it were the whole thing.
- */
 export function useHistoryRange<T>(queryKey: readonly unknown[], path: string, options: Options = {}) {
   const { params = {}, enabled = true, refetchInterval } = options;
   const live = refetchInterval !== undefined;
 
   const [draftFrom, setDraftFrom] = useState(today());
   const [draftTo, setDraftTo] = useState(today());
-  // Applied values lag the inputs: a range is two fields, and firing between
-  // them would request a window nobody asked for.
   const [applied, setApplied] = useState({ from: today(), to: today() });
 
   const startTimeParam = params.start_time !== undefined ? String(params.start_time) : '';
@@ -99,8 +66,6 @@ export function useHistoryRange<T>(queryKey: readonly unknown[], path: string, o
       startTimeParam > endTimeParam,
   );
 
-  // ສົ່ງສະເພາະຂອບທີ່ມີຄ່າ: `?from_date=` ວ່າງເປັນ 400 ຢູ່ server ແລະ ຈະເຮັດໃຫ້
-  // ຕາຕະລາງຫວ່າງເປົ່າພ້ອມຂໍ້ຜິດພາດ ແທນທີ່ຈະສະແດງຊ່ວງເລີ່ມຕົ້ນ (= ມື້ນີ້).
   const search = new URLSearchParams({ all: 'true' });
   if (applied.from) search.set('from_date', applied.from);
   if (applied.to) search.set('to_date', applied.to);
@@ -114,10 +79,8 @@ export function useHistoryRange<T>(queryKey: readonly unknown[], path: string, o
     enabled: enabled && !hasInvalidSameDayTime,
     placeholderData: keepPreviousData,
     refetchInterval,
-    // ບໍ່ຍິງຄຳຂໍເມື່ອ tab ຖືກເຊື່ອງ; ກັບມາເບິ່ງເມື່ອໃດກໍ່ໂຫຼດຄືນໃຫ້ທັນທີ.
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: live,
-    // `staleTime` ລວມ 30 ວິນາທີ ຈະກືນການໂຫຼດຄືນຂອງໜ້າຄິວ.
     ...(live ? { staleTime: 0 } : {}),
   });
 
@@ -126,19 +89,12 @@ export function useHistoryRange<T>(queryKey: readonly unknown[], path: string, o
 
   return {
     rows,
-    /**
-     * The whole response. Some endpoints carry more than the page — ຝາກສິນຄ້າ
-     * returns `totals` for the range alongside the rows — and those readers
-     * need the envelope, not just what is inside it.
-     */
     data,
     total: data?.total ?? 0,
     truncated: (data?.total ?? 0) > rows.length,
     maxRows: MAX_ROWS,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
-    // Surfaced for <TableStateRow>, which tells a failed GET apart from
-    // "no rows in this range".
     isError: query.isError,
     error: query.error,
     refetch: () => void query.refetch(),
@@ -149,7 +105,6 @@ export function useHistoryRange<T>(queryKey: readonly unknown[], path: string, o
     draftTo,
     setDraftFrom,
     setDraftTo,
-    /** ຊ່ວງທີ່ກອກບໍ່ຄົບ ຫຼື ກັບຫົວກັບທ້າຍ ຍິງບໍ່ໄດ້ — ເບິ່ງ `isValidRange`. */
     canApply: isValidRange(draftFrom, draftTo),
     problem: rangeProblem(draftFrom, draftTo),
     apply: () => {
@@ -167,10 +122,6 @@ export function useHistoryRange<T>(queryKey: readonly unknown[], path: string, o
 
 export type HistoryRangeState<T> = ReturnType<typeof useHistoryRange<T>>;
 
-/**
- * ຈາກວັນທີ – ຫາວັນທີ, applied with an explicit ຄົ້ນຫາ button because each
- * apply is a request.
- */
 export function DateRangeFilter<T>({
   history,
   labelLo = 'ວັນທີ',
@@ -191,7 +142,10 @@ export function DateRangeFilter<T>({
   return (
     <div className="filter-bar">
       <div className="filter-dates">
-        <span className="filter-select-label">{labelLo}</span>
+        <span className="filter-select-label inline-flex items-center gap-1.5">
+          <Calendar className="h-3.5 w-3.5 text-[var(--gold)]" aria-hidden="true" />
+          <span>{labelLo}</span>
+        </span>
         <input
           className="filter-date"
           type="date"
@@ -209,14 +163,17 @@ export function DateRangeFilter<T>({
           onChange={(e) => history.setDraftTo(e.target.value)}
           aria-label="ຫາວັນທີ"
         />
-        <button
+        <Button
           type="button"
-          className="btn-secondary h-9 py-0"
+          size="sm"
+          variant="outline"
+          className="h-9"
           onClick={history.apply}
           disabled={!dirty || !history.canApply || history.isFetching}
         >
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
           ຄົ້ນຫາ
-        </button>
+        </Button>
         {!history.isToday && (
           <button type="button" className="filter-clear" onClick={history.reset}>
             ລ້າງ

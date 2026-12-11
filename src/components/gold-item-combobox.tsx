@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Check, ChevronDown, Gem, Plus, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 export interface GoldItemOption {
   id: string;
@@ -384,7 +386,7 @@ function BaseGoldItemCombobox({
     return (
       <>
         {before}
-        <mark className="bg-transparent font-semibold text-gold underline decoration-gold/50 underline-offset-2">
+        <mark className="bg-transparent font-semibold text-[var(--gold-text)] underline decoration-[var(--gold)]/50 underline-offset-2">
           {match}
         </mark>
         {after}
@@ -401,19 +403,7 @@ function BaseGoldItemCombobox({
           aria-hidden="true"
           className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--gold-icon)]"
         >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M6 3h12l4 6-10 13L2 9z" />
-            <path d="M2 9h20" />
-            <path d="M12 22 9 9l3-6 3 6z" />
-          </svg>
+          <Gem className="h-3.5 w-3.5" />
         </span>
       )}
 
@@ -446,8 +436,8 @@ function BaseGoldItemCombobox({
           if (!open) setOpen(true);
         }}
         onKeyDown={handleInputKeyDown}
-        className={`input w-full ${showIcon ? 'pl-8 ' : ''}${showClear ? 'pr-14' : 'pr-8'} ${
-          open ? 'border-[var(--border-active)]' : ''
+        className={`flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-50 ${showIcon ? 'pl-8 ' : ''}${showClear ? 'pr-14' : 'pr-8'} ${
+          open ? 'border-ring ring-2 ring-ring/20' : ''
         } ${className}`}
       />
 
@@ -464,18 +454,9 @@ function BaseGoldItemCombobox({
             openMenu(false);
             inputRef.current?.focus();
           }}
-          className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted transition-colors duration-150 hover:bg-[var(--row-hover)] hover:text-fg"
+          className="absolute right-7 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
         >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <X className="h-3.5 w-3.5" />
         </button>
       )}
 
@@ -494,19 +475,11 @@ function BaseGoldItemCombobox({
             inputRef.current?.focus();
           }
         }}
-        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--gold-icon)] transition-transform duration-150 hover:bg-[var(--row-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--gold-icon)] transition-colors duration-150 hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <svg
+        <ChevronDown
           className={`h-4 w-4 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.9"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </button>
 
       {/* Portal dropdown menu so table/dialog overflow never clips it */}
@@ -524,17 +497,17 @@ function BaseGoldItemCombobox({
                 ? { bottom: `${coords.bottom}px` }
                 : { top: `${coords.top}px` }),
             }}
-            className="menu-panel z-[70] overflow-hidden rounded-2xl shadow-2xl"
+            className="z-[70] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
           >
             {/* Compact header strip */}
-            <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-[11px] text-muted">
-              <span className="inline-flex items-center gap-1.5 font-medium text-gold">
-                <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/50 px-3 py-1.5 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--gold-text)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--gold)]" aria-hidden="true" />
                 {isFiltering && trimmedQuery
                   ? `ພົບ ${filteredOptions.length} ລາຍການ`
                   : `ລາຍການສິນຄ້າ (${options.length})`}
               </span>
-              <span className="hidden sm:inline text-[10px] text-muted">↑↓ ເລືອກ · Enter</span>
+              <span className="hidden text-[10px] text-muted-foreground sm:inline">↑↓ ເລືອກ · Enter</span>
             </div>
 
             {/* Scrollable options */}
@@ -544,14 +517,14 @@ function BaseGoldItemCombobox({
               role="listbox"
               aria-label={ariaLabel}
               style={{ maxHeight: `${coords.maxHeight}px` }}
-              className="nav-scroll overflow-y-auto p-1.5 space-y-0.5"
+              className="nav-scroll space-y-0.5 overflow-y-auto p-1.5"
             >
               {loading && options.length === 0 ? (
-                <div className="px-3 py-4 text-center text-xs text-muted">
+                <div className="px-3 py-4 text-center text-xs text-muted-foreground">
                   ກຳລັງໂຫຼດລາຍການສິນຄ້າ...
                 </div>
               ) : filteredOptions.length === 0 && !showCustomOption ? (
-                <div className="px-3 py-4 text-center text-xs text-muted">
+                <div className="px-3 py-4 text-center text-xs text-muted-foreground">
                   ບໍ່ພົບລາຍການສິນຄ້າ
                 </div>
               ) : (
@@ -574,12 +547,12 @@ function BaseGoldItemCombobox({
                           e.preventDefault();
                           selectOption(opt);
                         }}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors duration-150 ${
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors duration-150 ${
                           isSelected
-                            ? 'bg-gold-tint font-semibold text-gold'
+                            ? 'bg-accent font-semibold text-accent-foreground'
                             : isActive
-                              ? 'bg-[var(--row-hover)] text-fg'
-                              : 'text-fg hover:bg-[var(--row-hover)]'
+                              ? 'bg-secondary text-foreground'
+                              : 'text-foreground hover:bg-secondary/70'
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2">
@@ -587,27 +560,16 @@ function BaseGoldItemCombobox({
                             aria-hidden="true"
                             className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
                               isSelected
-                                ? 'bg-gold'
+                                ? 'bg-[var(--gold)]'
                                 : isActive
                                   ? 'bg-[var(--gold-icon)]'
-                                  : 'bg-line'
+                                  : 'bg-border'
                             }`}
                           />
                           <span className="truncate">{renderHighlightedLabel(opt.nameLo)}</span>
                         </span>
                         {isSelected && (
-                          <svg
-                            className="h-4 w-4 shrink-0 text-gold"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="m5 12 5 5L20 7" />
-                          </svg>
+                          <Check className="h-4 w-4 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                         )}
                       </button>
                     );
@@ -625,30 +587,21 @@ function BaseGoldItemCombobox({
                         e.preventDefault();
                         selectOption(null, trimmedQuery);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-line px-2.5 py-2 text-left text-xs transition-colors duration-150 ${
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-dashed border-border px-2.5 py-2 text-left text-xs transition-colors duration-150 ${
                         activeIndex === filteredOptions.length
-                          ? 'bg-gold-tint text-fg'
-                          : 'text-muted hover:bg-[var(--row-hover)] hover:text-fg'
+                          ? 'bg-accent text-foreground'
+                          : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <svg
-                          className="h-3.5 w-3.5 shrink-0 text-gold"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                        >
-                          <path d="M12 5v14M5 12h14" />
-                        </svg>
+                        <Plus className="h-3.5 w-3.5 shrink-0 text-[var(--gold-text)]" aria-hidden="true" />
                         <span className="truncate">
-                          ໃຊ້ຊື່: <strong className="font-semibold text-fg">&ldquo;{trimmedQuery}&rdquo;</strong>
+                          ໃຊ້ຊື່: <strong className="font-semibold text-foreground">&ldquo;{trimmedQuery}&rdquo;</strong>
                         </span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-gold-tint px-2 py-0.5 text-[10px] font-medium text-gold">
+                      <Badge variant="gold" className="shrink-0 px-2 py-0 text-[10px]">
                         ກຳນົດເອງ
-                      </span>
+                      </Badge>
                     </button>
                   )}
                 </>

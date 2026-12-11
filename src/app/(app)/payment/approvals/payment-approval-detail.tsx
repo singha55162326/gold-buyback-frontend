@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dec } from '@kpv/domain';
+import { AlertCircle, CreditCard, Gem, Package, PlusCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
   formatByCurrency,
@@ -12,9 +13,19 @@ import {
   formatWeight,
   gramsToBaht,
 } from '@/lib/format';
-import { statusClass } from '@/lib/status';
 import { BuybackTimeline, type BuybackAuditItem } from '@/components/buyback-timeline';
 import { creditApi, creditKeys, type CreditDetail, type CreditRow } from '@/services/credit.service';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 export type ApprovalCurrency = 'LAK' | 'THB' | 'USD';
 export type ApprovalModule = 'BUYBACK' | 'EXCHANGE' | 'CREDIT';
@@ -189,6 +200,26 @@ export const EXCHANGE_TYPE_LABEL: Record<string, string> = {
   FREE_EXCHANGE: 'ປ່ຽນຟຣີ',
 };
 
+export function statusBadgeVariant(status: string): BadgeProps['variant'] {
+  switch (status) {
+    case 'PENDING':
+      return 'warning';
+    case 'APPROVED':
+    case 'AWAITING_PICKUP':
+      return 'gold';
+    case 'COMPLETED':
+    case 'DONE':
+    case 'PAID':
+    case 'RETURNED':
+      return 'success';
+    case 'REJECTED':
+    case 'FAILED':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
+}
+
 export function statusLabelFor(type: ApprovalModule, status: string): string {
   if (status === 'PENDING') return 'ລໍຖ້າອະນຸມັດ';
   if (status === 'APPROVED') {
@@ -201,9 +232,9 @@ export function statusLabelFor(type: ApprovalModule, status: string): string {
 }
 
 export function exchangeDirectionLabel(payableNum: number): { text: string; toneClass: string } {
-  if (payableNum > 0) return { text: 'ຮ້ານຈ່າຍໃຫ້ລູກຄ້າ', toneClass: 'text-gold' };
-  if (payableNum < 0) return { text: 'ລູກຄ້າຈ່າຍເພີ່ມ', toneClass: 'text-success' };
-  return { text: 'ບໍ່ມີສ່ວນຕ່າງເງິນ', toneClass: 'text-muted' };
+  if (payableNum > 0) return { text: 'ຮ້ານຈ່າຍໃຫ້ລູກຄ້າ', toneClass: 'text-[var(--gold-text)]' };
+  if (payableNum < 0) return { text: 'ລູກຄ້າຈ່າຍເພີ່ມ', toneClass: 'text-[var(--success)]' };
+  return { text: 'ບໍ່ມີສ່ວນຕ່າງເງິນ', toneClass: 'text-muted-foreground' };
 }
 
 export interface SummaryLeg {
@@ -235,30 +266,32 @@ export function formatLegsSummary(legs: SummaryLeg[]): string {
 export function PaymentLegsCell({ legs }: { legs: SummaryLeg[] }) {
   const totalChangeLak = legs.reduce((s, l) => s + Number(l.changeLak ?? 0), 0);
   return (
-    <td className="max-w-[240px] text-xs" title={formatLegsSummary(legs)}>
+    <TableCell className="max-w-[240px] text-xs" title={formatLegsSummary(legs)}>
       {legs.length === 0 ? (
-        <span className="text-muted">—</span>
+        <span className="text-muted-foreground">—</span>
       ) : (
         <div className="flex flex-col gap-0.5">
           {legs.slice(0, 2).map((leg) => (
-            <span key={leg.id} className="num truncate">
-              <span className="font-medium text-fg">
+            <span key={leg.id} className="num tabular-nums truncate">
+              <span className="font-medium text-foreground">
                 {leg.method === 'CASH' ? 'ສົດ' : `ໂອນ ${legBankName(leg)}`.trim()}
               </span>{' '}
               {formatByCurrency(leg.amount, leg.currency)} {leg.currency}
             </span>
           ))}
           {legs.length > 2 && (
-            <span className="text-[11px] text-gold">+{legs.length - 2} ຊ່ອງທາງ</span>
+            <span className="text-[11px] font-medium text-[var(--gold-text)]">
+              +{legs.length - 2} ຊ່ອງທາງ
+            </span>
           )}
           {totalChangeLak > 0 && (
-            <span className="num text-[11px] text-muted">
+            <span className="num tabular-nums text-[11px] text-muted-foreground">
               ທອນ {formatLak(String(totalChangeLak))} ກີບ
             </span>
           )}
         </div>
       )}
-    </td>
+    </TableCell>
   );
 }
 
@@ -285,15 +318,15 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-2.5 rounded-xl border border-line bg-recessed/40 p-4">
+    <section className="space-y-2.5 rounded-xl border border-border bg-secondary/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-gold">
-          <span className="text-[var(--gold-icon)] shrink-0" aria-hidden="true">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--gold-text)]">
+          <span className="shrink-0 text-[var(--gold-icon)]" aria-hidden="true">
             {icon}
           </span>
           <h3>{title}</h3>
         </div>
-        {meta && <div className="num text-xs text-muted">{meta}</div>}
+        {meta && <div className="num tabular-nums text-xs text-muted-foreground">{meta}</div>}
       </div>
       {children}
     </section>
@@ -313,24 +346,24 @@ function KpiCard({
 }) {
   const containerTone =
     tone === 'gold'
-      ? 'border-[var(--border-active)] bg-[var(--gold-tint)]'
-      : 'border-line bg-recessed/60';
+      ? 'border-[var(--gold)]/40 bg-accent/60'
+      : 'border-border bg-card';
   const valueTone =
     tone === 'gold'
-      ? 'text-gold'
+      ? 'text-[var(--gold-text)]'
       : tone === 'success'
-        ? 'text-success'
+        ? 'text-[var(--success)]'
         : tone === 'danger'
-          ? 'text-danger'
+          ? 'text-[var(--danger)]'
           : tone === 'warning'
-            ? 'text-warning'
-            : 'text-fg-strong';
+            ? 'text-[var(--warning)]'
+            : 'text-foreground';
 
   return (
-    <div className={`rounded-xl border p-3.5 ${containerTone}`}>
-      <div className="text-[11px] font-medium text-muted">{label}</div>
-      <div className={`num mt-1 text-base font-bold sm:text-lg ${valueTone}`}>{value}</div>
-      {sub && <div className="num mt-0.5 text-[11px] text-muted">{sub}</div>}
+    <div className={`rounded-xl border p-3.5 shadow-sm ${containerTone}`}>
+      <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
+      <div className={`num tabular-nums mt-1 text-base font-bold sm:text-lg ${valueTone}`}>{value}</div>
+      {sub && <div className="num tabular-nums mt-0.5 text-[11px] text-muted-foreground">{sub}</div>}
     </div>
   );
 }
@@ -368,52 +401,52 @@ function HeaderMetaStrip({
 }) {
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-line bg-recessed p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+      <div className="rounded-xl border border-border bg-secondary/60 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="badge bg-[var(--gold-tint)] border-[var(--border-active)] text-gold font-semibold">
+            <Badge variant="gold" className="font-semibold">
               {MODULE_LABEL[moduleType]}
-            </span>
+            </Badge>
             {subBadges}
             {isRefreshing && (
-              <span className="text-[11px] text-muted">ກຳລັງໂຫຼດຂໍ້ມູນລະອຽດ...</span>
+              <span className="text-[11px] text-muted-foreground">ກຳລັງໂຫຼດຂໍ້ມູນລະອຽດ...</span>
             )}
           </div>
-          <span className={statusClass(status)}>{statusLabelFor(moduleType, status)}</span>
+          <Badge variant={statusBadgeVariant(status)}>{statusLabelFor(moduleType, status)}</Badge>
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
-            <div className="text-[11px] text-muted">ເບີໂທລູກຄ້າ</div>
-            <div className="num mt-0.5 text-sm font-semibold text-fg-strong">{customerPhone}</div>
+            <div className="text-[11px] text-muted-foreground">ເບີໂທລູກຄ້າ</div>
+            <div className="num tabular-nums mt-0.5 text-sm font-semibold text-foreground">{customerPhone}</div>
           </div>
           <div>
-            <div className="text-[11px] text-muted">ນ້ຳໜັກ / ຈຳນວນ</div>
-            <div className="num mt-0.5 text-sm font-semibold text-fg-strong">{weightPrimary}</div>
-            {weightSub && <div className="num text-[11px] text-muted">{weightSub}</div>}
+            <div className="text-[11px] text-muted-foreground">ນ້ຳໜັກ / ຈຳນວນ</div>
+            <div className="num tabular-nums mt-0.5 text-sm font-semibold text-foreground">{weightPrimary}</div>
+            {weightSub && <div className="num tabular-nums text-[11px] text-muted-foreground">{weightSub}</div>}
           </div>
           <div>
-            <div className="text-[11px] text-muted">ຜູ້ສ້າງລາຍການ</div>
-            <div className="mt-0.5 text-xs font-semibold text-fg-strong">{createdBy || '—'}</div>
-            <div className="num text-[11px] text-muted">{formatDateTime(createdAt)}</div>
+            <div className="text-[11px] text-muted-foreground">ຜູ້ສ້າງລາຍການ</div>
+            <div className="mt-0.5 text-xs font-semibold text-foreground">{createdBy || '—'}</div>
+            <div className="num tabular-nums text-[11px] text-muted-foreground">{formatDateTime(createdAt)}</div>
           </div>
           <div>
-            <div className="text-[11px] text-muted">
+            <div className="text-[11px] text-muted-foreground">
               {status === 'REJECTED' ? 'ຜູ້ປະຕິເສດ' : 'ຜູ້ Approve'}
             </div>
-            <div className="mt-0.5 text-xs font-semibold text-fg-strong">
+            <div className="mt-0.5 text-xs font-semibold text-foreground">
               {status === 'PENDING' ? 'ລໍຖ້າອະນຸມັດ' : approvedBy || '—'}
             </div>
-            <div className="num text-[11px] text-muted">
+            <div className="num tabular-nums text-[11px] text-muted-foreground">
               {approvedAt ? formatDateTime(approvedAt) : status === 'PENDING' ? 'ຍັງບໍ່ທັນກວດ' : '—'}
             </div>
             {confirmedAt && (
-              <div className="num text-[11px] text-success">
+              <div className="num tabular-nums text-[11px] text-[var(--success)]">
                 ຢືນຢັນ: {formatDateTime(confirmedAt)}
               </div>
             )}
             {settledAt && (
-              <div className="num text-[11px] text-success">
+              <div className="num tabular-nums text-[11px] text-[var(--success)]">
                 ຊຳລະຄົບ: {formatDateTime(settledAt)}
               </div>
             )}
@@ -422,9 +455,12 @@ function HeaderMetaStrip({
       </div>
 
       {rejectReason && (
-        <div role="alert" className="notice status-danger text-xs">
-          ເຫດຜົນປະຕິເສດ / ຍົກເລີກ: <b>{rejectReason}</b>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription className="text-xs">
+            ເຫດຜົນປະຕິເສດ / ຍົກເລີກ: <b>{rejectReason}</b>
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );
@@ -464,119 +500,99 @@ function PaymentLegsTable({
     <SectionCard
       title={title}
       meta={`${legs.length} ຊ່ອງທາງ`}
-      icon={
-        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <line x1="2" y1="10" x2="22" y2="10" />
-        </svg>
-      }
+      icon={<CreditCard className="h-4 w-4" />}
     >
-      <div className="table-wrap rounded-lg border border-line bg-surface">
-        <table className="table text-xs">
-          <thead>
-            <tr>
-              <th className="w-9">#</th>
-              {showKind && <th>ປະເພດ</th>}
-              <th>ຮູບແບບ / ທະນາຄານ</th>
-              <th>ສະກຸນ</th>
-              <th className="text-right">ຈຳນວນ</th>
-              {showRate && <th className="text-right">ອັດຕາ (Rate)</th>}
-              <th className="text-right">= LAK</th>
-              <th className="text-right">ເງິນທອນ (LAK)</th>
-              {showDate && <th>ວັນທີ</th>}
-            </tr>
-          </thead>
-          <tbody>
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-9">#</TableHead>
+              {showKind && <TableHead>ປະເພດ</TableHead>}
+              <TableHead>ຮູບແບບ / ທະນາຄານ</TableHead>
+              <TableHead>ສະກຸນ</TableHead>
+              <TableHead className="text-right">ຈຳນວນ</TableHead>
+              {showRate && <TableHead className="text-right">ອັດຕາ (Rate)</TableHead>}
+              <TableHead className="text-right">= LAK</TableHead>
+              <TableHead className="text-right">ເງິນທອນ (LAK)</TableHead>
+              {showDate && <TableHead>ວັນທີ</TableHead>}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {legs.length === 0 ? (
-              <tr>
-                <td colSpan={6 + (showKind ? 1 : 0) + (showRate ? 1 : 0) + (showDate ? 1 : 0)} className="py-4 text-center text-muted">
+              <TableRow>
+                <TableCell
+                  colSpan={6 + (showKind ? 1 : 0) + (showRate ? 1 : 0) + (showDate ? 1 : 0)}
+                  className="py-4 text-center text-muted-foreground"
+                >
                   {emptyText}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               legs.map((leg, idx) => (
-                <tr key={leg.id}>
-                  <td className="num text-muted">{idx + 1}</td>
-                  {showKind && <td className="font-medium text-fg">{leg.label ?? '—'}</td>}
-                  <td>
-                    <span className="font-medium text-fg-strong">
+                <TableRow key={leg.id}>
+                  <TableCell className="num tabular-nums text-muted-foreground">{idx + 1}</TableCell>
+                  {showKind && <TableCell className="font-medium text-foreground">{leg.label ?? '—'}</TableCell>}
+                  <TableCell>
+                    <span className="font-medium text-foreground">
                       {leg.method === 'CASH' ? 'ເງິນສົດ' : 'ໂອນຜ່ານທະນາຄານ'}
                     </span>
                     {leg.method === 'BANK' && leg.bankName && (
-                      <span className="text-muted"> — {leg.bankName}</span>
+                      <span className="text-muted-foreground"> — {leg.bankName}</span>
                     )}
-                  </td>
-                  <td>
-                    <span className="inline-flex rounded border border-line bg-recessed px-2 py-0.5 text-[11px] font-semibold text-fg">
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className="font-mono text-[11px]">
                       {leg.currency}
-                    </span>
-                  </td>
-                  <td className="num text-right font-medium text-fg-strong">
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right font-medium text-foreground">
                     {formatByCurrency(leg.amount, leg.currency)}
-                  </td>
+                  </TableCell>
                   {showRate && (
-                    <td className="num text-right text-muted">
+                    <TableCell className="num tabular-nums text-right text-muted-foreground">
                       {leg.currency === 'LAK' || !leg.rate ? '1' : formatRate(leg.rate)}
-                    </td>
+                    </TableCell>
                   )}
-                  <td className="num text-right font-medium text-fg-strong">
+                  <TableCell className="num tabular-nums text-right font-medium text-foreground">
                     {leg.amountLak ? formatLak(leg.amountLak) : leg.currency === 'LAK' ? formatLak(leg.amount) : '—'}
-                  </td>
-                  <td className="num text-right">
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right">
                     {Number(leg.changeLak ?? 0) > 0 ? (
-                      <span className="text-warning font-medium">{formatLak(leg.changeLak)}</span>
+                      <span className="font-medium text-[var(--warning)]">{formatLak(leg.changeLak)}</span>
                     ) : (
-                      <span className="text-muted">0</span>
+                      <span className="text-muted-foreground">0</span>
                     )}
-                  </td>
+                  </TableCell>
                   {showDate && (
-                    <td className="num text-muted whitespace-nowrap">
+                    <TableCell className="num tabular-nums whitespace-nowrap text-muted-foreground">
                       {leg.createdAt ? formatDateTime(leg.createdAt) : '—'}
-                    </td>
+                    </TableCell>
                   )}
-                </tr>
+                </TableRow>
               ))
             )}
-          </tbody>
+          </TableBody>
           {legs.length > 0 && (
-            <tfoot>
-              <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                <td colSpan={4 + (showKind ? 1 : 0) + (showRate ? 1 : 0)} className="border-b-0">
+            <TableFooter>
+              <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                <TableCell colSpan={4 + (showKind ? 1 : 0) + (showRate ? 1 : 0)}>
                   ລວມທັງໝົດ
-                </td>
-                <td className="num border-b-0 text-right">{formatLak(totalLak)} LAK</td>
-                <td className="num border-b-0 text-right">{formatLak(totalChangeLak)} LAK</td>
-                {showDate && <td className="border-b-0" />}
-              </tr>
-            </tfoot>
+                </TableCell>
+                <TableCell className="num tabular-nums text-right">{formatLak(totalLak)} LAK</TableCell>
+                <TableCell className="num tabular-nums text-right">{formatLak(totalChangeLak)} LAK</TableCell>
+                {showDate && <TableCell />}
+              </TableRow>
+            </TableFooter>
           )}
-        </table>
+        </Table>
       </div>
     </SectionCard>
   );
 }
 
-const GoldSectionIcon = (
-  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 3h12l4 6-10 13L2 9z" />
-    <path d="M2 9h20" />
-  </svg>
-);
-
-const BoxSectionIcon = (
-  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-    <path d="m3.3 7 8.7 5 8.7-5" />
-    <path d="M12 22V12" />
-  </svg>
-);
-
-const RemainingSectionIcon = (
-  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 8v8M8 12h8" />
-  </svg>
-);
+const GoldSectionIcon = <Gem className="h-4 w-4" />;
+const BoxSectionIcon = <Package className="h-4 w-4" />;
+const RemainingSectionIcon = <PlusCircle className="h-4 w-4" />;
 
 export type ApprovalDetailSource =
   | { kind: 'buyback'; id: string; historyItem?: ApprovalHistoryItem; pendingRow?: PendingBuybackDetail }
@@ -750,18 +766,14 @@ export function PaymentApprovalDetail({
           subBadges={
             <>
               {goldSource && (
-                <span
-                  className={`badge ${
-                    goldSource === 'OTHER_SHOP'
-                      ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-warning'
-                      : 'recessed text-fg'
-                  }`}
-                >
+                <Badge variant={goldSource === 'OTHER_SHOP' ? 'warning' : 'secondary'}>
                   {goldSource === 'OTHER_SHOP' ? 'ຄຳຮ້ານອື່ນ (ຄຳຕົ້ມ)' : 'ຄຳຮ້ານ KPV'}
-                </span>
+                </Badge>
               )}
               {goldPercent && Number(goldPercent) > 0 && (
-                <span className="badge recessed num text-fg">{formatWeight(goldPercent)}%</span>
+                <Badge variant="secondary" className="num tabular-nums">
+                  {formatWeight(goldPercent)}%
+                </Badge>
               )}
             </>
           }
@@ -804,81 +816,83 @@ export function PaymentApprovalDetail({
           meta={`${fallbackLines.length} ແຖວ · ${formatWeight(weightG)} g`}
           icon={GoldSectionIcon}
         >
-          <div className="table-wrap rounded-lg border border-line bg-surface">
-            <table className="table text-xs">
-              <thead>
-                <tr>
-                  <th className="w-9">#</th>
-                  <th>ປະເພດ / ລາຍການຄຳ</th>
-                  <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                  <th className="text-right">ຈຳນວນ</th>
-                  <th className="text-right">ລວມ (g)</th>
-                  <th className="text-right">% ຄຳ</th>
-                  <th className="text-right">
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Table className="text-xs">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-9">#</TableHead>
+                  <TableHead>ປະເພດ / ລາຍການຄຳ</TableHead>
+                  <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                  <TableHead className="text-right">ຈຳນວນ</TableHead>
+                  <TableHead className="text-right">ລວມ (g)</TableHead>
+                  <TableHead className="text-right">% ຄຳ</TableHead>
+                  <TableHead className="text-right">
                     {isOtherShop ? 'ລາຄາອ້າງອີງ (1 ບາດ)' : 'ລາຄາໜ້າຮ້ານ/ຊິ້ນ'}
-                  </th>
-                  <th className="text-right">ຄ່າຫັກລວມ</th>
-                  <th className="text-right">ຕ້ອງຈ່າຍ (LAK)</th>
-                  <th>ສູດ</th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                  <TableHead className="text-right">ຄ່າຫັກລວມ</TableHead>
+                  <TableHead className="text-right">ຕ້ອງຈ່າຍ (LAK)</TableHead>
+                  <TableHead>ສູດ</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {fallbackLines.map((line, idx) => {
                   const rowQty = line.quantity || 1;
                   const rowWeightTotal = dec(line.weightG).mul(rowQty);
                   const rowDeductionTotal = dec(line.deduction ?? 0).mul(rowQty);
                   return (
-                    <tr key={line.id}>
-                      <td className="num text-muted">{idx + 1}</td>
-                      <td>
-                        <div className="font-medium text-fg-strong">
+                    <TableRow key={line.id}>
+                      <TableCell className="num tabular-nums text-muted-foreground">{idx + 1}</TableCell>
+                      <TableCell>
+                        <div className="font-medium text-foreground">
                           {line.goldType?.nameLo ?? 'ຄຳເກົ່າ'}
                         </div>
                         {line.goldItem?.nameLo && (
-                          <div className="text-[11px] text-muted">{line.goldItem.nameLo}</div>
+                          <div className="text-[11px] text-muted-foreground">{line.goldItem.nameLo}</div>
                         )}
-                      </td>
-                      <td className="num text-right">{formatWeight(line.weightG)}</td>
-                      <td className="num text-right">{rowQty}</td>
-                      <td className="num text-right font-medium text-fg-strong">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatWeight(line.weightG)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{rowQty}</TableCell>
+                      <TableCell className="num tabular-nums text-right font-medium text-foreground">
                         {formatWeight(rowWeightTotal)}
-                      </td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {line.goldPercent ? `${formatWeight(line.goldPercent)}%` : '—'}
-                      </td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {line.shopBuybackPrice ? formatLak(line.shopBuybackPrice) : '—'}
-                      </td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {rowDeductionTotal.gt(0) ? (
-                          <span className="text-danger">−{formatLak(rowDeductionTotal)}</span>
+                          <span className="text-[var(--danger)]">−{formatLak(rowDeductionTotal)}</span>
                         ) : (
-                          <span className="text-muted">0</span>
+                          <span className="text-muted-foreground">0</span>
                         )}
-                      </td>
-                      <td className="num text-right font-semibold text-fg-strong">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold text-foreground">
                         {line.payableAmount ? formatLak(line.payableAmount) : '—'}
-                      </td>
-                      <td className="text-muted">{line.branch ?? '—'}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">{line.branch ?? '—'}</TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                  <td colSpan={3} className="border-b-0">ລວມທັງໝົດ</td>
-                  <td className="num border-b-0 text-right">{qty}</td>
-                  <td className="num border-b-0 text-right">{formatWeight(weightG)} g</td>
-                  <td className="border-b-0 text-right">—</td>
-                  <td className="border-b-0 text-right">—</td>
-                  <td className="num border-b-0 text-right">
+              </TableBody>
+              <TableFooter>
+                <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                  <TableCell colSpan={3}>ລວມທັງໝົດ</TableCell>
+                  <TableCell className="num tabular-nums text-right">{qty}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatWeight(weightG)} g</TableCell>
+                  <TableCell className="text-right">—</TableCell>
+                  <TableCell className="text-right">—</TableCell>
+                  <TableCell className="num tabular-nums text-right">
                     {totalDeductionDec.gt(0) ? `−${formatLak(totalDeductionDec)}` : '0'}
-                  </td>
-                  <td className="num border-b-0 text-right text-gold">{formatLak(payableStr)}</td>
-                  <td className="border-b-0" />
-                </tr>
-              </tfoot>
-            </table>
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right text-[var(--gold-text)]">
+                    {formatLak(payableStr)}
+                  </TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableFooter>
+            </Table>
           </div>
         </SectionCard>
 
@@ -1010,20 +1024,14 @@ export function PaymentApprovalDetail({
           subBadges={
             <>
               {txnType && (
-                <span className="badge recessed text-fg">
+                <Badge variant="secondary">
                   {EXCHANGE_TYPE_LABEL[txnType] ?? txnType}
-                </span>
+                </Badge>
               )}
               {shapeCondition && (
-                <span
-                  className={`badge ${
-                    shapeCondition === 'DAMAGED'
-                      ? 'border-[var(--warning-border)] bg-[var(--warning-bg)] text-warning'
-                      : 'recessed text-muted'
-                  }`}
-                >
+                <Badge variant={shapeCondition === 'DAMAGED' ? 'warning' : 'outline'}>
                   {SHAPE_LABEL[shapeCondition] ?? shapeCondition}
-                </span>
+                </Badge>
               )}
             </>
           }
@@ -1064,34 +1072,34 @@ export function PaymentApprovalDetail({
         </div>
 
         {feesTotal.gt(0) && (
-          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-recessed/50 p-3 text-xs sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-border bg-secondary/60 p-3 text-xs sm:grid-cols-5">
             <div>
-              <span className="block text-[11px] text-muted">ຄ່າອ່ອນ</span>
-              <strong className="num mt-0.5 block font-semibold text-fg-strong">
+              <span className="block text-[11px] text-muted-foreground">ຄ່າອ່ອນ</span>
+              <strong className="num tabular-nums mt-0.5 block font-semibold text-foreground">
                 {formatLak(softFee)} LAK
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">ຄ່າຫຍຸບ</span>
-              <strong className="num mt-0.5 block font-semibold text-fg-strong">
+              <span className="block text-[11px] text-muted-foreground">ຄ່າຫຍຸບ</span>
+              <strong className="num tabular-nums mt-0.5 block font-semibold text-foreground">
                 {formatLak(humpTotal)} LAK
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">ຄ່າປ່ຽນຄຳແທ່ງ</span>
-              <strong className="num mt-0.5 block font-semibold text-fg-strong">
+              <span className="block text-[11px] text-muted-foreground">ຄ່າປ່ຽນຄຳແທ່ງ</span>
+              <strong className="num tabular-nums mt-0.5 block font-semibold text-foreground">
                 {formatLak(barTotal)} LAK
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">ຄ່າລາຍ</span>
-              <strong className="num mt-0.5 block font-semibold text-fg-strong">
+              <span className="block text-[11px] text-muted-foreground">ຄ່າລາຍ</span>
+              <strong className="num tabular-nums mt-0.5 block font-semibold text-foreground">
                 {formatLak(patternTotal)} LAK
               </strong>
             </div>
             <div>
-              <span className="block text-[11px] text-muted">ມູນຄ່າຄຳເກົ່າຄົງເຫຼືອ</span>
-              <strong className="num mt-0.5 block font-semibold text-gold">
+              <span className="block text-[11px] text-muted-foreground">ມູນຄ່າຄຳເກົ່າຄົງເຫຼືອ</span>
+              <strong className="num tabular-nums mt-0.5 block font-semibold text-[var(--gold-text)]">
                 {formatLak(remValueTotal)} LAK
               </strong>
             </div>
@@ -1104,48 +1112,54 @@ export function PaymentApprovalDetail({
             meta={`${oldLines.length} ແຖວ · ຈິງ ${formatWeight(oldSum.weight)} g`}
             icon={GoldSectionIcon}
           >
-            <div className="table-wrap rounded-lg border border-line bg-surface">
-              <table className="table text-xs">
-                <thead>
-                  <tr>
-                    <th className="w-9">#</th>
-                    <th>ປະເພດຄຳ</th>
-                    <th>ລາຍການຄຳ</th>
-                    <th className="text-right">ນ້ຳໜັກຈິງ (g)</th>
-                    <th className="text-right">ເກນ standard (g)</th>
-                    <th className="text-right">ຈຳນວນ</th>
-                    <th className="text-right">ລວມຈິງ (g)</th>
-                    <th className="text-right">ລວມ standard (g)</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <Table className="text-xs">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-9">#</TableHead>
+                    <TableHead>ປະເພດຄຳ</TableHead>
+                    <TableHead>ລາຍການຄຳ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກຈິງ (g)</TableHead>
+                    <TableHead className="text-right">ເກນ standard (g)</TableHead>
+                    <TableHead className="text-right">ຈຳນວນ</TableHead>
+                    <TableHead className="text-right">ລວມຈິງ (g)</TableHead>
+                    <TableHead className="text-right">ລວມ standard (g)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {oldLines.map((l, idx) => {
                     const stdW = l.standardWeightG ?? l.weightG;
                     const rowActual = dec(l.weightG).mul(l.quantity || 1);
                     const rowStd = dec(stdW).mul(l.quantity || 1);
                     return (
-                      <tr key={l.id}>
-                        <td className="num text-muted">{idx + 1}</td>
-                        <td className="font-medium text-fg-strong">{l.goldType?.nameLo ?? 'ຄຳເກົ່າ'}</td>
-                        <td>{l.goldItem?.nameLo ?? '—'}</td>
-                        <td className="num text-right">{formatWeight(l.weightG)}</td>
-                        <td className="num text-right">{formatWeight(stdW)}</td>
-                        <td className="num text-right">{l.quantity}</td>
-                        <td className="num text-right font-medium text-fg-strong">{formatWeight(rowActual)}</td>
-                        <td className="num text-right font-medium text-fg-strong">{formatWeight(rowStd)}</td>
-                      </tr>
+                      <TableRow key={l.id}>
+                        <TableCell className="num tabular-nums text-muted-foreground">{idx + 1}</TableCell>
+                        <TableCell className="font-medium text-foreground">
+                          {l.goldType?.nameLo ?? 'ຄຳເກົ່າ'}
+                        </TableCell>
+                        <TableCell>{l.goldItem?.nameLo ?? '—'}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{formatWeight(l.weightG)}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{formatWeight(stdW)}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{l.quantity}</TableCell>
+                        <TableCell className="num tabular-nums text-right font-medium text-foreground">
+                          {formatWeight(rowActual)}
+                        </TableCell>
+                        <TableCell className="num tabular-nums text-right font-medium text-foreground">
+                          {formatWeight(rowStd)}
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                    <td colSpan={5} className="border-b-0">ລວມຄຳເກົ່າ</td>
-                    <td className="num border-b-0 text-right">{oldSum.qty}</td>
-                    <td className="num border-b-0 text-right">{formatWeight(oldSum.weight)} g</td>
-                    <td className="num border-b-0 text-right">{formatWeight(oldStdTotal)} g</td>
-                  </tr>
-                </tfoot>
-              </table>
+                </TableBody>
+                <TableFooter>
+                  <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                    <TableCell colSpan={5}>ລວມຄຳເກົ່າ</TableCell>
+                    <TableCell className="num tabular-nums text-right">{oldSum.qty}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatWeight(oldSum.weight)} g</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatWeight(oldStdTotal)} g</TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
             </div>
           </SectionCard>
         ) : (
@@ -1156,17 +1170,17 @@ export function PaymentApprovalDetail({
               meta={`${hist.lines.length} ແຖວ`}
               icon={GoldSectionIcon}
             >
-              <div className="recessed rounded-lg p-3 space-y-1.5 text-xs">
+              <div className="space-y-1.5 rounded-lg border border-border bg-secondary/60 p-3 text-xs">
                 {hist.lines.map((l) => (
                   <div key={l.id} className="flex justify-between gap-2">
                     <span>
                       {l.label}{' '}
-                      <span className="num text-muted">
+                      <span className="num tabular-nums text-muted-foreground">
                         ({formatWeight(l.weightG)} g × {l.quantity})
                       </span>
                     </span>
                     {l.amountLak !== null && (
-                      <span className="num font-medium">{formatLak(l.amountLak)} LAK</span>
+                      <span className="num tabular-nums font-medium">{formatLak(l.amountLak)} LAK</span>
                     )}
                   </div>
                 ))}
@@ -1181,29 +1195,29 @@ export function PaymentApprovalDetail({
             meta={`${newLines.length} ແຖວ · ${formatWeight(newSum.weight)} g`}
             icon={BoxSectionIcon}
           >
-            <div className="table-wrap rounded-lg border border-line bg-surface">
-              <table className="table text-xs">
-                <thead>
-                  <tr>
-                    <th className="w-9">#</th>
-                    <th>ລາຍການ (SKU)</th>
-                    <th>ຕູ້ເຄື່ອງ</th>
-                    <th className="text-right">ນ້ຳໜັກ (g)</th>
-                    <th className="text-right">ຈຳນວນ</th>
-                    <th className="text-right">ລວມ (g)</th>
-                    <th className="text-right">ຄ່າຫຍຸບ</th>
-                    <th className="text-right">ຄ່າປ່ຽນແທ່ງ</th>
-                    <th className="text-right">ຄ່າລາຍ</th>
-                    <th className="text-right">ລວມຄ່າປ່ຽນ</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <Table className="text-xs">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-9">#</TableHead>
+                    <TableHead>ລາຍການ (SKU)</TableHead>
+                    <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                    <TableHead className="text-right">ຈຳນວນ</TableHead>
+                    <TableHead className="text-right">ລວມ (g)</TableHead>
+                    <TableHead className="text-right">ຄ່າຫຍຸບ</TableHead>
+                    <TableHead className="text-right">ຄ່າປ່ຽນແທ່ງ</TableHead>
+                    <TableHead className="text-right">ຄ່າລາຍ</TableHead>
+                    <TableHead className="text-right">ລວມຄ່າປ່ຽນ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {newLines.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} className="py-4 text-center text-muted">
+                    <TableRow>
+                      <TableCell colSpan={10} className="py-4 text-center text-muted-foreground">
                         ບໍ່ມີລາຍການຄຳໃໝ່ (ປ່ຽນຄຳເກົ່າເປັນເງິນທັງໝົດ)
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     newLines.map((l, idx) => {
                       const rowW = dec(l.weightG).mul(l.quantity || 1);
@@ -1212,40 +1226,44 @@ export function PaymentApprovalDetail({
                       const rPattern = dec(l.patternFee ?? 0).mul(l.quantity || 1);
                       const rTotal = rHump.plus(rBar).plus(rPattern);
                       return (
-                        <tr key={l.id}>
-                          <td className="num text-muted">{idx + 1}</td>
-                          <td className="font-medium text-fg-strong">
+                        <TableRow key={l.id}>
+                          <TableCell className="num tabular-nums text-muted-foreground">{idx + 1}</TableCell>
+                          <TableCell className="font-medium text-foreground">
                             {l.goldSku?.fullSkuName ?? 'ຄຳໃໝ່'}
-                          </td>
-                          <td>{l.cabinet?.nameLo ?? '—'}</td>
-                          <td className="num text-right">{formatWeight(l.weightG)}</td>
-                          <td className="num text-right">{l.quantity}</td>
-                          <td className="num text-right font-medium text-fg-strong">{formatWeight(rowW)}</td>
-                          <td className="num text-right">{formatLak(rHump)}</td>
-                          <td className="num text-right">{formatLak(rBar)}</td>
-                          <td className="num text-right">{formatLak(rPattern)}</td>
-                          <td className="num text-right font-medium text-fg-strong">{formatLak(rTotal)}</td>
-                        </tr>
+                          </TableCell>
+                          <TableCell>{l.cabinet?.nameLo ?? '—'}</TableCell>
+                          <TableCell className="num tabular-nums text-right">{formatWeight(l.weightG)}</TableCell>
+                          <TableCell className="num tabular-nums text-right">{l.quantity}</TableCell>
+                          <TableCell className="num tabular-nums text-right font-medium text-foreground">
+                            {formatWeight(rowW)}
+                          </TableCell>
+                          <TableCell className="num tabular-nums text-right">{formatLak(rHump)}</TableCell>
+                          <TableCell className="num tabular-nums text-right">{formatLak(rBar)}</TableCell>
+                          <TableCell className="num tabular-nums text-right">{formatLak(rPattern)}</TableCell>
+                          <TableCell className="num tabular-nums text-right font-medium text-foreground">
+                            {formatLak(rTotal)}
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
-                </tbody>
+                </TableBody>
                 {newLines.length > 0 && (
-                  <tfoot>
-                    <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                      <td colSpan={4} className="border-b-0">ລວມຄຳໃໝ່</td>
-                      <td className="num border-b-0 text-right">{newSum.qty}</td>
-                      <td className="num border-b-0 text-right">{formatWeight(newSum.weight)} g</td>
-                      <td className="num border-b-0 text-right">{formatLak(humpTotal)}</td>
-                      <td className="num border-b-0 text-right">{formatLak(barTotal)}</td>
-                      <td className="num border-b-0 text-right">{formatLak(patternTotal)}</td>
-                      <td className="num border-b-0 text-right">
+                  <TableFooter>
+                    <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                      <TableCell colSpan={4}>ລວມຄຳໃໝ່</TableCell>
+                      <TableCell className="num tabular-nums text-right">{newSum.qty}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatWeight(newSum.weight)} g</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatLak(humpTotal)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatLak(barTotal)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatLak(patternTotal)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {formatLak(humpTotal.plus(barTotal).plus(patternTotal))} LAK
-                      </td>
-                    </tr>
-                  </tfoot>
+                      </TableCell>
+                    </TableRow>
+                  </TableFooter>
                 )}
-              </table>
+              </Table>
             </div>
           </SectionCard>
         )}
@@ -1256,41 +1274,43 @@ export function PaymentApprovalDetail({
             meta={`${remainingLines.length} ແຖວ · ${formatWeight(remSum.weight)} g`}
             icon={RemainingSectionIcon}
           >
-            <div className="table-wrap rounded-lg border border-line bg-surface">
-              <table className="table text-xs">
-                <thead>
-                  <tr>
-                    <th className="w-9">#</th>
-                    <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                    <th className="text-right">ຈຳນວນ</th>
-                    <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
-                    <th className="text-right">ມູນຄ່າຊື້ຄືນ (LAK)</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <Table className="text-xs">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-9">#</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                    <TableHead className="text-right">ຈຳນວນ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກລວມ (g)</TableHead>
+                    <TableHead className="text-right">ມູນຄ່າຊື້ຄືນ (LAK)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {remainingLines.map((l, idx) => (
-                    <tr key={l.id}>
-                      <td className="num text-muted">{idx + 1}</td>
-                      <td className="num text-right">{formatWeight(l.weightG)}</td>
-                      <td className="num text-right">{l.quantity}</td>
-                      <td className="num text-right font-medium text-fg-strong">
+                    <TableRow key={l.id}>
+                      <TableCell className="num tabular-nums text-muted-foreground">{idx + 1}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatWeight(l.weightG)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{l.quantity}</TableCell>
+                      <TableCell className="num tabular-nums text-right font-medium text-foreground">
                         {formatWeight(dec(l.weightG).mul(l.quantity || 1))}
-                      </td>
-                      <td className="num text-right font-medium text-gold">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-medium text-[var(--gold-text)]">
                         {l.shopBuybackPrice ? formatLak(l.shopBuybackPrice) : '—'}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                    <td colSpan={2} className="border-b-0">ລວມຄຳເກົ່າຄົງເຫຼືອ</td>
-                    <td className="num border-b-0 text-right">{remSum.qty}</td>
-                    <td className="num border-b-0 text-right">{formatWeight(remSum.weight)} g</td>
-                    <td className="num border-b-0 text-right text-gold">{formatLak(remValueTotal)} LAK</td>
-                  </tr>
-                </tfoot>
-              </table>
+                </TableBody>
+                <TableFooter>
+                  <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                    <TableCell colSpan={2}>ລວມຄຳເກົ່າຄົງເຫຼືອ</TableCell>
+                    <TableCell className="num tabular-nums text-right">{remSum.qty}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatWeight(remSum.weight)} g</TableCell>
+                    <TableCell className="num tabular-nums text-right text-[var(--gold-text)]">
+                      {formatLak(remValueTotal)} LAK
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
             </div>
           </SectionCard>
         )}
@@ -1426,7 +1446,7 @@ export function PaymentApprovalDetail({
         isRefreshing={fetchFull && !detail && creditQuery.isFetching}
         subBadges={
           settledAt || (status === 'COMPLETED' && outstandingDec.lte(0)) ? (
-            <span className="status-success">ຊຳລະຄົບແລ້ວ</span>
+            <Badge variant="success">ຊຳລະຄົບແລ້ວ</Badge>
           ) : undefined
         }
       />
@@ -1455,53 +1475,55 @@ export function PaymentApprovalDetail({
         meta={`${creditLines.length} ແຖວ · ${formatWeight(weightG)} g`}
         icon={GoldSectionIcon}
       >
-        <div className="table-wrap rounded-lg border border-line bg-surface">
-          <table className="table text-xs">
-            <thead>
-              <tr>
-                <th className="w-9">#</th>
-                <th>ລາຍການຄຳ</th>
-                <th>ຕູ້ເຄື່ອງ</th>
-                <th className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</th>
-                <th className="text-right">ຈຳນວນ</th>
-                <th className="text-right">ນ້ຳໜັກລວມ (g)</th>
-                <th className="text-right">ຄ່າລາຍລວມ (LAK)</th>
-                <th className="text-right">ລາຄາຂາຍ (LAK)</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-9">#</TableHead>
+                <TableHead>ລາຍການຄຳ</TableHead>
+                <TableHead>ຕູ້ເຄື່ອງ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ/ຊິ້ນ (g)</TableHead>
+                <TableHead className="text-right">ຈຳນວນ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກລວມ (g)</TableHead>
+                <TableHead className="text-right">ຄ່າລາຍລວມ (LAK)</TableHead>
+                <TableHead className="text-right">ລາຄາຂາຍ (LAK)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {creditLines.map((l, idx) => {
                 const rowQty = l.quantity || 1;
                 const rowWeightTotal = dec(l.weightG).mul(rowQty);
                 const rowPatternTotal = dec(l.patternFee).mul(rowQty);
                 return (
-                  <tr key={l.id}>
-                    <td className="num text-muted">{idx + 1}</td>
-                    <td className="font-medium text-fg-strong">{l.name}</td>
-                    <td>{l.cabinet ?? '—'}</td>
-                    <td className="num text-right">{formatWeight(l.weightG)}</td>
-                    <td className="num text-right">{rowQty}</td>
-                    <td className="num text-right font-medium text-fg-strong">
+                  <TableRow key={l.id}>
+                    <TableCell className="num tabular-nums text-muted-foreground">{idx + 1}</TableCell>
+                    <TableCell className="font-medium text-foreground">{l.name}</TableCell>
+                    <TableCell>{l.cabinet ?? '—'}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatWeight(l.weightG)}</TableCell>
+                    <TableCell className="num tabular-nums text-right">{rowQty}</TableCell>
+                    <TableCell className="num tabular-nums text-right font-medium text-foreground">
                       {formatWeight(rowWeightTotal)}
-                    </td>
-                    <td className="num text-right">
+                    </TableCell>
+                    <TableCell className="num tabular-nums text-right">
                       {rowPatternTotal.gt(0) ? formatLak(rowPatternTotal) : '0'}
-                    </td>
-                    <td className="num sell-price text-right font-semibold">{formatLak(l.sellPrice)}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="num tabular-nums sell-price text-right font-semibold">
+                      {formatLak(l.sellPrice)}
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-line bg-recessed/60 font-semibold text-fg-strong">
-                <td colSpan={4} className="border-b-0">ລວມທັງໝົດ</td>
-                <td className="num border-b-0 text-right">{qty}</td>
-                <td className="num border-b-0 text-right">{formatWeight(weightG)} g</td>
-                <td className="num border-b-0 text-right">{formatLak(patternFee)}</td>
-                <td className="num sell-price border-b-0 text-right">{formatLak(sellPrice)}</td>
-              </tr>
-            </tfoot>
-          </table>
+            </TableBody>
+            <TableFooter>
+              <TableRow className="font-semibold text-foreground hover:bg-transparent">
+                <TableCell colSpan={4}>ລວມທັງໝົດ</TableCell>
+                <TableCell className="num tabular-nums text-right">{qty}</TableCell>
+                <TableCell className="num tabular-nums text-right">{formatWeight(weightG)} g</TableCell>
+                <TableCell className="num tabular-nums text-right">{formatLak(patternFee)}</TableCell>
+                <TableCell className="num tabular-nums sell-price text-right">{formatLak(sellPrice)}</TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
       </SectionCard>
 

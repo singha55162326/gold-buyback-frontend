@@ -19,7 +19,15 @@ import {
   today,
   type PagedResult,
 } from '@/components/date-range';
-import { statusClass } from '@/lib/status';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeftRight,
+  Info,
+  Plus,
+  Printer,
+  X,
+} from 'lucide-react';
 import { useRealtimeInvalidate } from '@/lib/realtime';
 import {
   oldGoldApi,
@@ -31,6 +39,21 @@ import {
   type OldGoldTransferRow,
   type PendingItem,
 } from '@/services/old-gold.service';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const STATUS: Record<HandoverStatus, { lo: string }> = {
   PENDING: { lo: 'ລໍຖ້າສາງຢືນຢັນ' },
@@ -39,6 +62,30 @@ const STATUS: Record<HandoverStatus, { lo: string }> = {
   COMPLETED: { lo: 'ສຳເລັດ' },
   CANCELLED: { lo: 'ຍົກເລີກ' },
 };
+
+function statusBadgeVariant(status: string): BadgeProps['variant'] {
+  switch (status) {
+    case 'PENDING':
+      return 'warning';
+    case 'APPROVED':
+      return 'gold';
+    case 'COMPLETED':
+      return 'success';
+    case 'REJECTED':
+      return 'destructive';
+    default:
+      return 'secondary';
+  }
+}
+
+const FILTER_SELECT_CLS =
+  'h-9 rounded-md border border-input bg-card px-2.5 text-xs text-foreground shadow-sm transition-colors hover:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer';
+
+const FORM_SELECT_CLS =
+  'flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors hover:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer';
+
+const NUM_INPUT_CLS =
+  'flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 num';
 
 /** ຄຳຕົ້ມ ມອບເປັນລາຍການ; ປະເພດອື່ນ ຊັ່ງເປັນຮອບ. */
 const BOILED = 'BOILED';
@@ -91,7 +138,11 @@ const shortfallOf = (r: {
 
 /** ຕົວເລກທີ່ອາດຕິດລົບ: ສະແດງເຄື່ອງໝາຍ ແລະ ສີໃຫ້ເຫັນທັນທີ. */
 function Delta({ value }: { value: Decimal }) {
-  const cls = value.lt(0) ? 'text-danger' : value.gt(0) ? 'text-success' : 'text-muted';
+  const cls = value.lt(0)
+    ? 'text-[var(--danger)]'
+    : value.gt(0)
+      ? 'text-[var(--success)]'
+      : 'text-muted-foreground';
   return (
     <span className={cls}>
       {value.lt(0) ? '−' : ''}
@@ -911,20 +962,37 @@ export default function OldGoldPage() {
         subtitle="ຄຳເກົ່າທີ່ຮັບມາຈາກຜູ້ປະເມີນ ແລະ ການມອບຄຳລະຫວ່າງມື້ເຂົ້າສາງຄຳເກົ່າ (TOR §4.2)"
         actions={
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" onClick={() => { setMode('ROUND'); setError(null); }}>
-              + ມອບຄຳລະຫວ່າງມື້ — ຄຳດີ / ຄຳຫຍຸບ / ແທ່ງ
-            </button>
-            <button className="btn-secondary" onClick={() => { setMode('BOILED'); setError(null); }}>
-              + ມອບຄຳລະຫວ່າງມື້ — ຄຳຕົ້ມ
-            </button>
-            <button
+            <Button
               type="button"
-              className="btn-secondary"
+              variant="default"
+              onClick={() => {
+                setMode('ROUND');
+                setError(null);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              ມອບຄຳລະຫວ່າງມື້ — ຄຳດີ / ຄຳຫຍຸບ / ແທ່ງ
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setMode('BOILED');
+                setError(null);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              ມອບຄຳລະຫວ່າງມື້ — ຄຳຕົ້ມ
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
               disabled={transferTypes.length < 2}
               onClick={openTransferModal}
             >
-              ⇄ ປ່ຽນປະເພດຄຳ (Transfer)
-            </button>
+              <ArrowLeftRight className="h-4 w-4" />
+              ປ່ຽນປະເພດຄຳ (Transfer)
+            </Button>
           </div>
         }
       />
@@ -933,30 +1001,32 @@ export default function OldGoldPage() {
       {/* ═══ 1. ສະຫຼຸບປະເພດຄຳ ═══ */}
       <section className="space-y-3" aria-labelledby="h-summary">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="h-summary" className="section-label text-sm">ສະຫຼຸບປະເພດຄຳ</h2>
-          <span className="text-xs text-muted">ຂໍ້ມູນວັນທີ {formatDate(new Date())}</span>
+          <h2 id="h-summary" className="text-sm font-semibold text-[var(--gold-text)]">
+            ສະຫຼຸບປະເພດຄຳ
+          </h2>
+          <span className="text-xs text-muted-foreground">ຂໍ້ມູນວັນທີ {formatDate(new Date())}</span>
         </div>
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <div data-fade className="card">
-            <div className="card-header">
-              <div>
-                <h3 className="card-title">① ຮັບມາຈາກຜູ້ປະເມີນ</h3>
-                <p className="text-xs text-muted">ຍອດທີ່ຮັບມາຈາກຜູ້ປະເມີນ (ກ່ອນມອບເຂົ້າສາງ)</p>
-              </div>
-            </div>
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="ຮັບມາຈາກຜູ້ປະເມີນ">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ປະເພດຄຳ</th>
-                    <th className="text-right">ນ້ຳໜັກ (g)</th>
-                    <th className="text-right">ຕົ້ນທຶນ</th>
-                    <th className="text-right">ສະເລ່ຍ / g</th>
-                    <th className="text-right">ສະເລ່ຍ / ບາດ</th>
-                  </tr>
-                </thead>
-                <tbody>
+          <Card data-fade className="overflow-hidden rounded-xl">
+            <CardHeader className="space-y-0.5 border-b border-border py-4">
+              <CardTitle>① ຮັບມາຈາກຜູ້ປະເມີນ</CardTitle>
+              <CardDescription className="text-xs">
+                ຍອດທີ່ຮັບມາຈາກຜູ້ປະເມີນ (ກ່ອນມອບເຂົ້າສາງ)
+              </CardDescription>
+            </CardHeader>
+            <div tabIndex={0} role="region" aria-label="ຮັບມາຈາກຜູ້ປະເມີນ">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>ປະເພດຄຳ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                    <TableHead className="text-right">ຕົ້ນທຶນ</TableHead>
+                    <TableHead className="text-right">ສະເລ່ຍ / g</TableHead>
+                    <TableHead className="text-right">ສະເລ່ຍ / ບາດ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   <TableStateRow
                     colSpan={5}
                     isError={summaryFailed}
@@ -966,63 +1036,67 @@ export default function OldGoldPage() {
                     onRetry={() => void refetchSummary()}
                   />
                   {summary.map((row) => (
-                    <tr key={row.goldTypeId}>
-                      <td className="font-medium">
+                    <TableRow key={row.goldTypeId}>
+                      <TableCell className="font-medium">
                         <TypeName code={row.goldTypeCode} nameLo={row.goldTypeNameLo} />
                         {(d(row.carriedInG).gt(0) || d(row.carriedInPaid).gt(0)) && (
-                          <div className="mt-0.5 text-xs font-normal text-muted num">
+                          <div className="num tabular-nums mt-0.5 text-xs font-normal text-muted-foreground">
                             ຍົກມາຈາກກະກ່ອນ {formatWeight(row.carriedInG)} g
                             {d(row.carriedInPaid).gt(0) ? ` · ${formatLak(row.carriedInPaid)} LAK` : ''}
                           </div>
                         )}
-                      </td>
-                      <td className="num text-right">{formatWeight(row.receivedG)}</td>
-                      <td className="num text-right">{formatLak(row.receivedPaid)}</td>
-                      <td className="num text-right" title={row.receivedAverageMessageLo ?? ''}>
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatWeight(row.receivedG)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatLak(row.receivedPaid)}</TableCell>
+                      <TableCell className="num tabular-nums text-right" title={row.receivedAverageMessageLo ?? ''}>
                         {row.receivedAveragePerGram ? formatLak(row.receivedAveragePerGram) : '—'}
-                      </td>
-                      <td className="num text-right" title={row.receivedAverageMessageLo ?? ''}>
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right" title={row.receivedAverageMessageLo ?? ''}>
                         {row.receivedAveragePerBaht ? formatLak(row.receivedAveragePerBaht) : '—'}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
                 {summary.length > 0 && (
-                  <tfoot>
-                    <tr>
-                      <td className="font-medium">ລວມ</td>
-                      <td className="num text-right">{formatWeight(sumDec(summary.map((r) => r.receivedG)))}</td>
-                      <td className="num text-right">{formatLak(sumDec(summary.map((r) => r.receivedPaid)))}</td>
-                      <td className="text-right text-muted">—</td>
-                      <td className="text-right text-muted">—</td>
-                    </tr>
-                  </tfoot>
+                  <TableFooter>
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell className="font-semibold">ລວມ</TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
+                        {formatWeight(sumDec(summary.map((r) => r.receivedG)))}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
+                        {formatLak(sumDec(summary.map((r) => r.receivedPaid)))}
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground">—</TableCell>
+                      <TableCell className="text-right text-muted-foreground">—</TableCell>
+                    </TableRow>
+                  </TableFooter>
                 )}
-              </table>
+              </Table>
             </div>
-          </div>
+          </Card>
 
-          <div data-fade className="card">
-            <div className="card-header">
-              <div>
-                <h3 className="card-title">② ຫຼັງສົ່ງມອບເຂົ້າສາງແລ້ວ</h3>
-                <p className="text-xs text-muted">ຍອດຄົງເຫຼືອ ຫຼັງຫັກນ້ຳໜັກ ແລະ ຕົ້ນທຶນທີ່ມອບເຂົ້າສາງຄຳເກົ່າ</p>
-              </div>
-            </div>
-            <div className="table-wrap" tabIndex={0} role="region" aria-label="ຫຼັງສົ່ງມອບເຂົ້າສາງແລ້ວ">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>ປະເພດຄຳ</th>
-                    <th className="text-right">ມອບແລ້ວ (g)</th>
-                    <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</th>
-                    <th className="text-right">ນ້ຳໜັກຄົງເຫຼືອ (g)</th>
-                    <th className="text-right">ຕົ້ນທຶນຄົງເຫຼືອ</th>
-                    <th className="text-right">ສະເລ່ຍ / g</th>
-                    <th className="text-right">ສະເລ່ຍ / ບາດ</th>
-                  </tr>
-                </thead>
-                <tbody>
+          <Card data-fade className="overflow-hidden rounded-xl">
+            <CardHeader className="space-y-0.5 border-b border-border py-4">
+              <CardTitle>② ຫຼັງສົ່ງມອບເຂົ້າສາງແລ້ວ</CardTitle>
+              <CardDescription className="text-xs">
+                ຍອດຄົງເຫຼືອ ຫຼັງຫັກນ້ຳໜັກ ແລະ ຕົ້ນທຶນທີ່ມອບເຂົ້າສາງຄຳເກົ່າ
+              </CardDescription>
+            </CardHeader>
+            <div tabIndex={0} role="region" aria-label="ຫຼັງສົ່ງມອບເຂົ້າສາງແລ້ວ">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>ປະເພດຄຳ</TableHead>
+                    <TableHead className="text-right">ມອບແລ້ວ (g)</TableHead>
+                    <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກຄົງເຫຼືອ (g)</TableHead>
+                    <TableHead className="text-right">ຕົ້ນທຶນຄົງເຫຼືອ</TableHead>
+                    <TableHead className="text-right">ສະເລ່ຍ / g</TableHead>
+                    <TableHead className="text-right">ສະເລ່ຍ / ບາດ</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   <TableStateRow
                     colSpan={7}
                     isError={summaryFailed}
@@ -1032,57 +1106,69 @@ export default function OldGoldPage() {
                     onRetry={() => void refetchSummary()}
                   />
                   {summary.map((row) => (
-                    <tr key={row.goldTypeId}>
-                      <td className="font-medium">
+                    <TableRow key={row.goldTypeId}>
+                      <TableCell className="font-medium">
                         <TypeName code={row.goldTypeCode} nameLo={row.goldTypeNameLo} />
-                      </td>
-                      <td className="num text-right">
-                        {d(row.handedG).gt(0)
-                          ? <span className="text-danger">−{formatWeight(row.handedG)}</span>
-                          : <span className="text-muted">0.00</span>}
-                      </td>
-                      <td className="num text-right">
-                        {d(row.handedPaid).gt(0)
-                          ? <span className="text-danger">−{formatLak(row.handedPaid)}</span>
-                          : <span className="text-muted">0</span>}
-                      </td>
-                      <td className="num text-right font-semibold">{formatWeight(row.weightG)}</td>
-                      <td className="num text-right font-semibold">{formatLak(row.totalPaid)}</td>
-                      <td className="num text-right" title={row.averageMessageLo ?? ''}>
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
+                        {d(row.handedG).gt(0) ? (
+                          <span className="text-[var(--danger)]">−{formatWeight(row.handedG)}</span>
+                        ) : (
+                          <span className="text-muted-foreground">0.00</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
+                        {d(row.handedPaid).gt(0) ? (
+                          <span className="text-[var(--danger)]">−{formatLak(row.handedPaid)}</span>
+                        ) : (
+                          <span className="text-muted-foreground">0</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">
+                        {formatWeight(row.weightG)}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
+                        {formatLak(row.totalPaid)}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right" title={row.averageMessageLo ?? ''}>
                         {row.averagePerGram ? formatLak(row.averagePerGram) : '—'}
-                      </td>
-                      <td className="num text-right" title={row.averageMessageLo ?? ''}>
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right" title={row.averageMessageLo ?? ''}>
                         {row.averagePerBaht ? formatLak(row.averagePerBaht) : '—'}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
+                </TableBody>
                 {summary.length > 0 && (
-                  <tfoot>
-                    <tr>
-                      <td className="font-medium">ລວມ</td>
-                      <td className="num text-right">
+                  <TableFooter>
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell className="font-semibold">ລວມ</TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
                         {sumDec(summary.map((r) => r.handedG)).gt(0) ? '−' : ''}
                         {formatWeight(sumDec(summary.map((r) => r.handedG)))}
-                      </td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
                         {sumDec(summary.map((r) => r.handedPaid)).gt(0) ? '−' : ''}
                         {formatLak(sumDec(summary.map((r) => r.handedPaid)))}
-                      </td>
-                      <td className="num text-right">{formatWeight(sumDec(summary.map((r) => r.weightG)))}</td>
-                      <td className="num text-right">{formatLak(sumDec(summary.map((r) => r.totalPaid)))}</td>
-                      <td className="text-right text-muted">—</td>
-                      <td className="text-right text-muted">—</td>
-                    </tr>
-                  </tfoot>
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">
+                        {formatWeight(sumDec(summary.map((r) => r.weightG)))}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
+                        {formatLak(sumDec(summary.map((r) => r.totalPaid)))}
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground">—</TableCell>
+                      <TableCell className="text-right text-muted-foreground">—</TableCell>
+                    </TableRow>
+                  </TableFooter>
                 )}
-              </table>
+              </Table>
             </div>
-          </div>
+          </Card>
         </div>
 
-        <details className="card p-4 text-xs text-muted">
-          <summary className="cursor-pointer text-sm font-medium text-gold">ວິທີຄິດໄລ່</summary>
+        <details className="rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground shadow-sm">
+          <summary className="cursor-pointer text-sm font-medium text-[var(--gold-text)]">ວິທີຄິດໄລ່</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>ນ້ຳໜັກຮັບມາ (①) = ນ້ຳໜັກ Buyback + ນ້ຳໜັກຄຳເກົ່າທັງໝົດຈາກການປ່ຽນເປັນເງິນ</li>
             <li>ຕົ້ນທຶນ (①) = ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK) ຈາກ Buyback + ຕົ້ນທຶນຄຳເກົ່າຈາກການປ່ຽນເປັນເງິນ (ຄຳດີ/ຄຳຫຍຸບ = ນ້ຳໜັກຄຳເກົ່າ ÷ 15 × ລາຄາຊື້ຄືນຮູບປະພັນ 1 ບາດ; ຄຳແທ່ງ = ນ້ຳໜັກຄຳເກົ່າ ÷ 15 × ລາຄາຊື້ຄືນຄຳແທ່ງ 1 ບາດ) ± ຍອດປ່ຽນປະເພດຄຳ ແລະ ຍອດຍົກມາ</li>
@@ -1097,66 +1183,79 @@ export default function OldGoldPage() {
       {/* ═══ 2. ຕາຕະລາງມອບຄຳເຂົ້າສາງ (ໃບພິມ) ═══ */}
       <section className="no-print space-y-3" aria-labelledby="h-delivery">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="h-delivery" className="section-label text-sm">
-            ຕາຕະລາງມອບຄຳເຂົ້າສາງ <span className="badge recessed ml-1 text-gold">ໃບພິມ</span>
+          <h2 id="h-delivery" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--gold-text)]">
+            ຕາຕະລາງມອບຄຳເຂົ້າສາງ
+            <Badge variant="gold">ໃບພິມ</Badge>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             {canPickDates() && (
               <>
                 <div className="flex gap-1" role="group" aria-label="ຊ່ວງວັນທີ">
                   {([['today', 'ມື້ນີ້'], ['7d', '7 ມື້'], ['month', 'ເດືອນນີ້']] as const).map(([k, lo]) => (
-                    <button
+                    <Button
                       key={k}
                       type="button"
-                      className={chip === k ? 'btn-primary h-9 py-0' : 'btn-secondary h-9 py-0'}
+                      size="sm"
+                      variant={chip === k ? 'default' : 'outline'}
+                      className="h-9"
                       onClick={() => setRange(k)}
                     >
                       {lo}
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 <input
-                  className="filter-date"
+                  className="filter-date h-9 text-xs"
                   type="date"
                   aria-label="ຈາກວັນທີ"
                   value={dlFrom}
                   max={dlTo}
-                  onChange={(e) => { setDlFrom(e.target.value); setChip(null); }}
+                  onChange={(e) => {
+                    setDlFrom(e.target.value);
+                    setChip(null);
+                  }}
                 />
-                <span className="filter-sep">–</span>
+                <span className="text-xs text-muted-foreground">–</span>
                 <input
-                  className="filter-date"
+                  className="filter-date h-9 text-xs"
                   type="date"
                   aria-label="ຫາວັນທີ"
                   value={dlTo}
                   min={dlFrom}
-                  onChange={(e) => { setDlTo(e.target.value); setChip(null); }}
+                  onChange={(e) => {
+                    setDlTo(e.target.value);
+                    setChip(null);
+                  }}
                 />
-                {dlProblem && <span className="text-xs font-medium text-warning">{dlProblem}</span>}
+                {dlProblem && <span className="text-xs font-medium text-[var(--warning)]">{dlProblem}</span>}
               </>
             )}
-            <button type="button" className="btn-secondary h-9 py-0" onClick={() => setPreview(true)}>
+            <Button type="button" variant="outline" size="sm" className="h-9" onClick={() => setPreview(true)}>
+              <Printer className="h-3.5 w-3.5" />
               ພິມຕາຕະລາງ
-            </button>
+            </Button>
           </div>
         </div>
 
         {deliveryTruncated && (
-          <div className="notice status-warning text-xs">
-            ຂໍ້ມູນເກີນ {(delivery.data?.pageSize ?? 5000).toLocaleString('en-US')} ແຖວ — ກະລຸນາແຄບຊ່ວງວັນທີລົງເພື່ອໃຫ້ໃບພິມຄົບຖ້ວນ
-          </div>
+          <Alert variant="warning">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription className="text-xs">
+              ຂໍ້ມູນເກີນ {(delivery.data?.pageSize ?? 5000).toLocaleString('en-US')} ແຖວ — ກະລຸນາແຄບຊ່ວງວັນທີລົງເພື່ອໃຫ້ໃບພິມຄົບຖ້ວນ
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div data-fade className="card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">ຄຳດີ · ຄຳຫຍຸບ · ຄຳແທ່ງ</h3>
-              <p className="text-xs text-muted">
+        <Card data-fade className="overflow-hidden rounded-xl">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border py-4">
+            <div className="space-y-0.5">
+              <CardTitle>ຄຳດີ · ຄຳຫຍຸບ · ຄຳແທ່ງ</CardTitle>
+              <CardDescription className="text-xs">
                 ບັນທຶກເປັນຮອບ — ນ້ຳໜັກເນື້ອລ້ວນ + ມີແກ້ວ ຕ້ອງບໍ່ນ້ອຍກວ່ານ້ຳໜັກລວມອອກ (ບໍ່ນັບລາຍການທີ່ຖືກປະຕິເສດ/ຍົກເລີກ)
-              </p>
+              </CardDescription>
             </div>
-            <span className="num text-xs text-muted">{rounds.length} ຮອບ</span>
-          </div>
+            <span className="num tabular-nums text-xs text-muted-foreground">{rounds.length} ຮອບ</span>
+          </CardHeader>
           <RoundTable
             rounds={rounds}
             multiDay={multiDay}
@@ -1164,18 +1263,18 @@ export default function OldGoldPage() {
             error={delivery.error}
             onRetry={() => void delivery.refetch()}
           />
-        </div>
+        </Card>
 
-        <div data-fade className="card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">ຄຳຕົ້ມ</h3>
-              <p className="text-xs text-muted">
+        <Card data-fade className="overflow-hidden rounded-xl">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border py-4">
+            <div className="space-y-0.5">
+              <CardTitle>ຄຳຕົ້ມ</CardTitle>
+              <CardDescription className="text-xs">
                 ບັນທຶກຕາມລາຍການທີ່ພະນັກງານເລືອກ (ບໍ່ແບ່ງເປັນຮອບ) — ຕົ້ນທຶນເຂົ້າສາງ = ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK) ຂອງລາຍການນັ້ນ
-              </p>
+              </CardDescription>
             </div>
-            <span className="num text-xs text-muted">{boils.length} ລາຍການ</span>
-          </div>
+            <span className="num tabular-nums text-xs text-muted-foreground">{boils.length} ລາຍການ</span>
+          </CardHeader>
           <BoilTable
             boils={boils}
             multiDay={multiDay}
@@ -1183,45 +1282,47 @@ export default function OldGoldPage() {
             error={delivery.error}
             onRetry={() => void delivery.refetch()}
           />
-        </div>
+        </Card>
       </section>
 
       {/* ═══ 3. History ຄຳເກົ່າລວມ (ມອບຄຳ · ປ່ຽນປະເພດ · ຮັບເຂົ້າ Buyback & ປ່ຽນເປັນເງິນ) ═══ */}
-      <div data-fade className="card">
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">History ຄຳເກົ່າ</h2>
-            <p className="text-xs text-muted">
-              ລວມປະຫວັດການຮັບເຂົ້າ (Buyback & ປ່ຽນເປັນເງິນ), ການປ່ຽນປະເພດຄຳ (Transfer) ແລະ ການມອບຄຳເຂົ້າສາງ
-            </p>
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-border py-4">
+          <div className="space-y-0.5">
+            <CardTitle>History ຄຳເກົ່າ</CardTitle>
+            <CardDescription className="text-xs">
+              ລວມປະຫວັດການຮັບເຂົ້າ (Buyback &amp; ປ່ຽນເປັນເງິນ), ການປ່ຽນປະເພດຄຳ (Transfer) ແລະ ການມອບຄຳເຂົ້າສາງ
+            </CardDescription>
           </div>
-          <span className="num text-xs text-muted">{unifiedHistoryRows.length} ລາຍການ</span>
-        </div>
+          <span className="num tabular-nums text-xs text-muted-foreground">{unifiedHistoryRows.length} ລາຍການ</span>
+        </CardHeader>
 
         {canPickDates() ? (
-          <div className="filter-bar">
-            <div className="filter-dates">
-              <span className="filter-select-label">ວັນທີ</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/50 px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">ວັນທີ</span>
               <input
-                className="filter-date"
+                className="filter-date h-9 text-xs"
                 type="date"
                 value={histDraftFrom}
                 max={histDraftTo || undefined}
                 onChange={(e) => setHistDraftFrom(e.target.value)}
                 aria-label="ຈາກວັນທີ History"
               />
-              <span className="filter-sep">–</span>
+              <span className="text-xs text-muted-foreground">–</span>
               <input
-                className="filter-date"
+                className="filter-date h-9 text-xs"
                 type="date"
                 value={histDraftTo}
                 min={histDraftFrom || undefined}
                 onChange={(e) => setHistDraftTo(e.target.value)}
                 aria-label="ຫາວັນທີ History"
               />
-              <button
+              <Button
                 type="button"
-                className="btn-secondary h-9 py-0"
+                variant="secondary"
+                size="sm"
+                className="h-9"
                 disabled={!histDirty || !isValidRange(histDraftFrom, histDraftTo) || histFetching}
                 onClick={() => {
                   if (!isValidRange(histDraftFrom, histDraftTo)) return;
@@ -1229,11 +1330,13 @@ export default function OldGoldPage() {
                 }}
               >
                 ຄົ້ນຫາ
-              </button>
+              </Button>
               {!histIsToday && (
-                <button
+                <Button
                   type="button"
-                  className="filter-clear"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 text-xs text-primary"
                   onClick={() => {
                     const t = today();
                     setHistDraftFrom(t);
@@ -1242,27 +1345,27 @@ export default function OldGoldPage() {
                   }}
                 >
                   ລ້າງ
-                </button>
+                </Button>
               )}
             </div>
-            <div className="filter-tail">
-              {histProblem && <span className="text-xs font-medium text-warning">{histProblem}</span>}
-              <span className="filter-note">
+            <div className="flex flex-wrap items-center gap-2">
+              {histProblem && <span className="text-xs font-medium text-[var(--warning)]">{histProblem}</span>}
+              <span className="num tabular-nums text-xs text-muted-foreground">
                 {histFetching ? 'ກຳລັງໂຫຼດ...' : `${unifiedHistoryRows.length.toLocaleString('en-US')} ລາຍການ`}
               </span>
             </div>
           </div>
         ) : (
-          <div className="filter-bar">
-            <span className="filter-select-label">ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້</span>
+          <div className="border-b border-border bg-secondary/50 px-4 py-3 sm:px-5">
+            <span className="text-xs font-medium text-muted-foreground">ສະແດງສະເພາະລາຍການພາຍໃນມື້ນີ້</span>
           </div>
         )}
 
-        <div className="filter-bar">
-          <div className="filter-dates">
-            <span className="filter-select-label">ກິດຈະກຳ</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/35 px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">ກິດຈະກຳ</span>
             <select
-              className="filter-date"
+              className={FILTER_SELECT_CLS}
               aria-label="ກິດຈະກຳ"
               value={historyKind}
               onChange={(e) =>
@@ -1275,9 +1378,9 @@ export default function OldGoldPage() {
               <option value="BUYBACK">ຮັບເຂົ້າ — Buyback</option>
               <option value="EXCHANGE">ຮັບເຂົ້າ — ປ່ຽນເປັນເງິນ</option>
             </select>
-            <span className="filter-select-label">ປະເພດຄຳ</span>
+            <span className="text-xs font-medium text-muted-foreground">ປະເພດຄຳ</span>
             <select
-              className="filter-date"
+              className={FILTER_SELECT_CLS}
               aria-label="ປະເພດຄຳ"
               value={historyType}
               onChange={(e) => setHistoryType(e.target.value)}
@@ -1285,9 +1388,9 @@ export default function OldGoldPage() {
               <option value="">ທຸກປະເພດ</option>
               {goldTypes.map((t) => <option key={t.id} value={t.id}>{t.nameLo}</option>)}
             </select>
-            <span className="filter-select-label">ສະຖານະ</span>
+            <span className="text-xs font-medium text-muted-foreground">ສະຖານະ</span>
             <select
-              className="filter-date"
+              className={FILTER_SELECT_CLS}
               aria-label="ສະຖານະ"
               value={historyStatus}
               onChange={(e) => setHistoryStatus(e.target.value as HandoverStatus | '')}
@@ -1297,8 +1400,8 @@ export default function OldGoldPage() {
                 <option key={s} value={s}>{STATUS[s].lo}</option>
               ))}
             </select>
-            <input
-              className="filter-date"
+            <Input
+              className="h-9 w-auto min-w-[230px] text-xs"
               type="search"
               aria-label="ຄົ້ນຫາ"
               placeholder="ຄົ້ນຫາລະຫັດ / ເບີໂທ / ລາຍການ / ຜູ້ດຳເນີນການ"
@@ -1306,11 +1409,13 @@ export default function OldGoldPage() {
               onChange={(e) => setHistoryQuery(e.target.value)}
             />
           </div>
-          <div className="filter-tail">
+          <div className="flex items-center gap-2">
             {(historyKind || historyType || historyStatus || historyQuery) && (
-              <button
+              <Button
                 type="button"
-                className="filter-clear text-xs"
+                variant="ghost"
+                size="sm"
+                className="h-9 text-xs text-primary"
                 onClick={() => {
                   setHistoryKind('');
                   setHistoryType('');
@@ -1318,28 +1423,29 @@ export default function OldGoldPage() {
                   setHistoryQuery('');
                 }}
               >
+                <X className="h-3.5 w-3.5" />
                 ລ້າງຕົວກອງ
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="History ຄຳເກົ່າ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>ລະຫັດ / ລາຍການ</th>
-                <th>ກິດຈະກຳ</th>
-                <th>ວັນທີ</th>
-                <th>ປະເພດຄຳ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th className="text-right">ຕົ້ນທຶນ (ກີບ)</th>
-                <th>ຜູ້ດຳເນີນການ</th>
-                <th>ສະຖານະ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="History ຄຳເກົ່າ">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>ລະຫັດ / ລາຍການ</TableHead>
+                <TableHead>ກິດຈະກຳ</TableHead>
+                <TableHead>ວັນທີ</TableHead>
+                <TableHead>ປະເພດຄຳ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead className="text-right">ຕົ້ນທຶນ (ກີບ)</TableHead>
+                <TableHead>ຜູ້ດຳເນີນການ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={9}
                 isLoading={histLoading}
@@ -1362,183 +1468,192 @@ export default function OldGoldPage() {
                       : d(row.weightG);
 
                   return (
-                    <tr key={entry.id}>
-                      <td>
+                    <TableRow key={entry.id}>
+                      <TableCell>
                         <div className="font-mono text-xs font-medium">
                           {item ? item.buyback.code : row.code}
                           {row.roundNo && (
-                            <span className="ml-1.5 rounded bg-recessed px-1.5 py-0.5 font-sans text-[10px] text-muted">
+                            <span className="ml-1.5 rounded bg-secondary px-1.5 py-0.5 font-sans text-[10px] text-muted-foreground">
                               ຮອບທີ {row.roundNo}
                             </span>
                           )}
                         </div>
                         {item && (
-                          <div className="mt-0.5 text-xs text-fg">
+                          <div className="mt-0.5 text-xs text-foreground">
                             {item.buyback.goldItem?.nameLo ?? '—'}{' '}
-                            <span className="text-muted">({row.code})</span>
+                            <span className="text-muted-foreground">({row.code})</span>
                           </div>
                         )}
-                      </td>
-                      <td>
-                        <span className="badge recessed text-fg">ມອບຄຳເຂົ້າສາງ</span>
-                      </td>
-                      <td className="whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
-                      <td><TypeName code={row.goldType.code} nameLo={row.goldType.nameLo} /></td>
-                      <td className="text-right">
-                        <div className="num font-semibold text-fg-strong">
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">ມອບຄຳເຂົ້າສາງ</Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{formatDateTime(row.createdAt)}</TableCell>
+                      <TableCell><TypeName code={row.goldType.code} nameLo={row.goldType.nameLo} /></TableCell>
+                      <TableCell className="text-right">
+                        <div className="num tabular-nums font-semibold text-foreground">
                           {formatWeight(item ? item.weightG : (row.grossWeightG ?? row.weightG))}
                         </div>
                         {split && (
-                          <div className="mt-0.5 text-[11px] text-muted num">
+                          <div className="num tabular-nums mt-0.5 text-[11px] text-muted-foreground">
                             ເຂົ້າສາງ {formatWeight(stockInG)} · ເນື້ອ {formatWeight(row.pureWeightG)} · ແກ້ວ {formatWeight(row.glassWeightG)} · ຂາດ <Delta value={shortfallOf(row)} />
                           </div>
                         )}
-                      </td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {item ? formatLak(item.payableAmount) : (row.warehouseCost ? formatLak(row.warehouseCost) : '—')}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <div className="text-xs font-medium">{row.shift.user.fullName}</div>
                         {row.approvedAt && row.updatedBy && (
-                          <div className="text-[11px] text-muted">ກວດ: {row.updatedBy}</div>
+                          <div className="text-[11px] text-muted-foreground">ກວດ: {row.updatedBy}</div>
                         )}
-                      </td>
-                      <td>
-                        <span className={statusClass(row.status)}>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={statusBadgeVariant(row.status)}>
                           {STATUS[row.status]?.lo ?? row.status}
-                        </span>
+                        </Badge>
                         {row.rejectReason && (
-                          <div className="mt-1 max-w-[180px] text-xs text-danger">
+                          <div className="mt-1 max-w-[180px] text-xs text-[var(--danger)]">
                             {row.rejectReason}
                           </div>
                         )}
-                      </td>
-                      <td className="text-right">
+                      </TableCell>
+                      <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <button
+                          <Button
                             type="button"
-                            className="btn-secondary h-7 px-2 py-0 text-xs"
+                            variant="outline"
+                            size="sm"
+                            className="h-7 px-2 text-xs"
                             onClick={() => setDetailId(row.id)}
                           >
                             ເບິ່ງ
-                          </button>
+                          </Button>
                           {canEditCancel && (
                             <>
-                              <button
+                              <Button
                                 type="button"
-                                className="btn-secondary h-7 px-2 py-0 text-xs"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-xs"
                                 onClick={() => openEdit(row)}
                               >
                                 ແກ້ໄຂ
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
-                                className="btn-secondary h-7 px-2 py-0 text-xs text-warning"
-                                onClick={() => { setCancellingRow(row); setCancelReason(''); }}
+                                variant="outline"
+                                size="sm"
+                                className="h-7 px-2 text-xs text-[var(--warning)]"
+                                onClick={() => {
+                                  setCancellingRow(row);
+                                  setCancelReason('');
+                                }}
                               >
                                 ຍົກເລີກ
-                              </button>
+                              </Button>
                             </>
                           )}
                           {canDelete && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn-secondary h-7 px-2 py-0 text-xs text-danger"
+                              variant="outline"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-[var(--danger)]"
                               onClick={() => setDeletingRow(row)}
                             >
                               ລຶບ
-                            </button>
+                            </Button>
                           )}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 }
 
                 if (entry.kind === 'TRANSFER') {
                   const { tf } = entry;
                   return (
-                    <tr key={entry.id}>
-                      <td>
+                    <TableRow key={entry.id}>
+                      <TableCell>
                         <div className="font-mono text-xs font-medium">{tf.code}</div>
-                        {tf.note && <div className="mt-0.5 text-xs text-muted">{tf.note}</div>}
-                      </td>
-                      <td>
-                        <span className="badge border-[var(--warning-border)] bg-[var(--warning-bg)] text-warning">
-                          ປ່ຽນປະເພດ (Transfer)
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap">{formatDateTime(tf.createdAt)}</td>
-                      <td>
+                        {tf.note && <div className="mt-0.5 text-xs text-muted-foreground">{tf.note}</div>}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="warning">ປ່ຽນປະເພດ (Transfer)</Badge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{formatDateTime(tf.createdAt)}</TableCell>
+                      <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <TypeName code={tf.fromGoldType.code} nameLo={tf.fromGoldType.nameLo} />
-                          <span className="text-muted">→</span>
+                          <span className="text-muted-foreground">→</span>
                           <TypeName code={tf.toGoldType.code} nameLo={tf.toGoldType.nameLo} />
                         </div>
-                      </td>
-                      <td className="num text-right font-semibold">{formatWeight(tf.weightG)}</td>
-                      <td className="num text-right">
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right font-semibold">
+                        {formatWeight(tf.weightG)}
+                      </TableCell>
+                      <TableCell className="num tabular-nums text-right">
                         {d(tf.cost).gt(0) ? formatLak(tf.cost) : '—'}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         <div className="text-xs font-medium">{tf.createdBy}</div>
-                      </td>
-                      <td>
-                        <span className={statusClass('COMPLETED')}>ສຳເລັດ</span>
-                      </td>
-                      <td className="text-right text-muted">—</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="success">ສຳເລັດ</Badge>
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground">—</TableCell>
+                    </TableRow>
                   );
                 }
 
                 const { rec } = entry;
                 const isBuyback = rec.sourceType === 'BUYBACK';
                 return (
-                  <tr key={entry.id}>
-                    <td>
+                  <TableRow key={entry.id}>
+                    <TableCell>
                       <div className="font-mono text-xs font-medium">{rec.code}</div>
-                      <div className="mt-0.5 text-xs text-muted">
-                        <span className="num">{rec.customerPhone}</span>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        <span className="num tabular-nums">{rec.customerPhone}</span>
                         {rec.goldItem?.nameLo && <> · {rec.goldItem.nameLo}</>}
                         {rec.goldPercent && <> · {Number(rec.goldPercent)}%</>}
                       </div>
-                    </td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          isBuyback
-                            ? 'border-[var(--border-active)] bg-[var(--gold-tint)] text-gold'
-                            : 'border-[var(--success-border)] bg-[var(--success-bg)] text-success'
-                        }`}
-                      >
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={isBuyback ? 'gold' : 'success'}>
                         {isBuyback ? 'ຮັບເຂົ້າ · Buyback' : 'ຮັບເຂົ້າ · ປ່ຽນເປັນເງິນ'}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap">{formatDateTime(rec.receivedAt)}</td>
-                    <td><TypeName code={rec.goldType.code} nameLo={rec.goldType.nameLo} /></td>
-                    <td className="text-right">
-                      <div className="num font-semibold text-success">+{formatWeight(rec.weightG)}</div>
-                      <div className="num mt-0.5 text-[11px] text-muted">{rec.quantity} ຊິ້ນ</div>
-                    </td>
-                    <td className="num text-right">{formatLak(rec.costLak)}</td>
-                    <td>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{formatDateTime(rec.receivedAt)}</TableCell>
+                    <TableCell><TypeName code={rec.goldType.code} nameLo={rec.goldType.nameLo} /></TableCell>
+                    <TableCell className="text-right">
+                      <div className="num tabular-nums font-semibold text-[var(--success)]">
+                        +{formatWeight(rec.weightG)}
+                      </div>
+                      <div className="num tabular-nums mt-0.5 text-[11px] text-muted-foreground">
+                        {rec.quantity} ຊິ້ນ
+                      </div>
+                    </TableCell>
+                    <TableCell className="num tabular-nums text-right">{formatLak(rec.costLak)}</TableCell>
+                    <TableCell>
                       <div className="text-xs font-medium">{rec.createdBy}</div>
                       {rec.updatedBy && rec.updatedBy !== rec.createdBy && (
-                        <div className="text-[11px] text-muted">Approve: {rec.updatedBy}</div>
+                        <div className="text-[11px] text-muted-foreground">Approve: {rec.updatedBy}</div>
                       )}
-                    </td>
-                    <td>
-                      <span className={statusClass('COMPLETED')}>ສຳເລັດ</span>
-                    </td>
-                    <td className="text-right text-muted">—</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="success">ສຳເລັດ</Badge>
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">—</TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...historyPager} />
-      </div>
+      </Card>
 
       {/* ── ຟອມ: ປ່ຽນປະເພດຄຳເກົ່າ (Transfer) ── */}
       <Dialog
@@ -1548,36 +1663,42 @@ export default function OldGoldPage() {
         size="md"
         footer={
           <>
-            <button type="button" className="btn-secondary" onClick={closeTransferModal}>
+            <Button type="button" variant="secondary" onClick={closeTransferModal}>
               ຍົກເລີກ
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="btn-primary"
+              variant="default"
               disabled={shiftKnownClosed || !transferCheck.ready || transferMutation.isPending}
               onClick={() => transferMutation.mutate()}
             >
               {transferMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ຢືນຢັນປ່ຽນປະເພດ'}
-            </button>
+            </Button>
           </>
         }
       >
         <div className="space-y-4">
           {shiftKnownClosed && (
-            <div role="alert" className="notice status-warning text-xs">
-              ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນປ່ຽນປະເພດຄຳ
-            </div>
+            <Alert variant="warning">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription className="text-xs">
+                ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນປ່ຽນປະເພດຄຳ
+              </AlertDescription>
+            </Alert>
           )}
-          <p className="notice recessed text-xs">
-            ປ່ຽນນ້ຳໜັກຄຳເກົ່າຄົງເຫຼືອລະຫວ່າງ ຄຳດີ ແລະ ຄຳຫຍຸບ ກ່ອນມອບເຂົ້າສາງ (ບໍ່ສາມາດປ່ຽນເກີນຍອດຄົງເຫຼືອໄດ້).
-          </p>
+          <Alert variant="default" className="bg-secondary/60">
+            <Info className="h-4 w-4" />
+            <AlertDescription className="text-xs">
+              ປ່ຽນນ້ຳໜັກຄຳເກົ່າຄົງເຫຼືອລະຫວ່າງ ຄຳດີ ແລະ ຄຳຫຍຸບ ກ່ອນມອບເຂົ້າສາງ (ບໍ່ສາມາດປ່ຽນເກີນຍອດຄົງເຫຼືອໄດ້).
+            </AlertDescription>
+          </Alert>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="transfer-from">ຈາກປະເພດຄຳ</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="transfer-from">ຈາກປະເພດຄຳ</Label>
               <select
                 id="transfer-from"
-                className="input"
+                className={FORM_SELECT_CLS}
                 value={transferFromId}
                 onChange={(e) => {
                   const nextFrom = e.target.value;
@@ -1597,11 +1718,11 @@ export default function OldGoldPage() {
               </select>
             </div>
 
-            <div>
-              <label className="label" htmlFor="transfer-to">ເປັນປະເພດຄຳ</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="transfer-to">ເປັນປະເພດຄຳ</Label>
               <select
                 id="transfer-to"
-                className="input"
+                className={FORM_SELECT_CLS}
                 value={transferToId}
                 onChange={(e) => {
                   setTransferToId(e.target.value);
@@ -1619,13 +1740,13 @@ export default function OldGoldPage() {
             </div>
           </div>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label className="label mb-0" htmlFor="transfer-weight">ນ້ຳໜັກທີ່ຕ້ອງການປ່ຽນ (g)</label>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="transfer-weight">ນ້ຳໜັກທີ່ຕ້ອງການປ່ຽນ (g)</Label>
               {transferFromRemaining.gt(0) && (
                 <button
                   type="button"
-                  className="text-xs font-medium text-gold hover:underline cursor-pointer"
+                  className="cursor-pointer text-xs font-medium text-[var(--gold-text)] hover:underline"
                   onClick={() => setTransferWeight(transferFromRemaining.toDecimalPlaces(4).toFixed())}
                 >
                   ໃຊ້ທັງໝົດ ({formatWeight(transferFromRemaining)} g)
@@ -1635,7 +1756,7 @@ export default function OldGoldPage() {
             <NumberInput
               id="transfer-weight"
               decimals={4}
-              className="input num font-semibold"
+              className={`${NUM_INPUT_CLS} font-semibold`}
               placeholder="0.00"
               value={transferWeight}
               onValueChange={(v) => {
@@ -1646,35 +1767,36 @@ export default function OldGoldPage() {
           </div>
 
           {transferFromId && transferToId && (
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-recessed p-3 text-xs">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-secondary/60 p-3 text-xs">
               <div>
-                <div className="text-muted">
+                <div className="text-muted-foreground">
                   {transferFromType?.nameLo ?? 'ຕົ້ນທາງ'} ຫຼັງປ່ຽນ
                 </div>
                 <div
-                  className={`num mt-0.5 text-sm font-semibold ${
-                    transferFromRemaining.minus(transferWeightDec).lt(0) ? 'text-danger' : 'text-fg-strong'
+                  className={`num tabular-nums mt-0.5 text-sm font-semibold ${
+                    transferFromRemaining.minus(transferWeightDec).lt(0)
+                      ? 'text-[var(--danger)]'
+                      : 'text-foreground'
                   }`}
                 >
                   {formatWeight(transferFromRemaining.minus(transferWeightDec))} g
                 </div>
               </div>
               <div>
-                <div className="text-muted">
+                <div className="text-muted-foreground">
                   {transferToType?.nameLo ?? 'ປາຍທາງ'} ຫຼັງປ່ຽນ
                 </div>
-                <div className="num mt-0.5 text-sm font-semibold text-success">
+                <div className="num tabular-nums mt-0.5 text-sm font-semibold text-[var(--success)]">
                   {formatWeight(transferToRemaining.plus(transferWeightDec))} g
                 </div>
               </div>
             </div>
           )}
 
-          <div>
-            <label className="label" htmlFor="transfer-note">ໝາຍເຫດ (ທາງເລືອກ)</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="transfer-note">ໝາຍເຫດ (ທາງເລືອກ)</Label>
+            <Input
               id="transfer-note"
-              className="input"
               maxLength={500}
               placeholder="ເຊັ່ນ: ຄັດແຍກຄຳດີທີ່ມີຕຳໜິເປັນຄຳຫຍຸບ"
               value={transferNote}
@@ -1683,14 +1805,16 @@ export default function OldGoldPage() {
           </div>
 
           {transferCheck.message && (
-            <div role="alert" className="notice status-danger text-xs">
-              {transferCheck.message}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-xs">{transferCheck.message}</AlertDescription>
+            </Alert>
           )}
           {transferError && !transferCheck.message && (
-            <div role="alert" className="notice status-danger text-xs">
-              {transferError}
-            </div>
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-xs">{transferError}</AlertDescription>
+            </Alert>
           )}
         </div>
       </Dialog>
@@ -1703,37 +1827,46 @@ export default function OldGoldPage() {
         size="lg"
         footer={
           <>
-            <div className="mr-auto text-xs text-muted">
-              ລວມຮອບນີ້: <b className="text-fg">{formatWeight(roundTotalG)} g</b> ·
-              {' '}ຕົ້ນທຶນ <b className="text-fg">{formatLak(roundTotalCost)} ກີບ</b>
+            <div className="num tabular-nums mr-auto text-xs text-muted-foreground">
+              ລວມຮອບນີ້: <b className="text-foreground">{formatWeight(roundTotalG)} g</b> ·
+              {' '}ຕົ້ນທຶນ <b className="text-foreground">{formatLak(roundTotalCost)} ກີບ</b>
             </div>
-            <button className="btn-secondary" onClick={closeForm}>ຍົກເລີກ</button>
-            <button
-              className="btn-primary"
+            <Button type="button" variant="secondary" onClick={closeForm}>ຍົກເລີກ</Button>
+            <Button
+              type="button"
+              variant="default"
               disabled={!roundReady || create.isPending}
               onClick={() => create.mutate()}
             >
               {create.isPending ? 'ກຳລັງສົ່ງ...' : 'ບັນທຶກການມອບ'}
-            </button>
+            </Button>
           </>
         }
       >
         {shiftKnownClosed && (
-          <div role="alert" className="notice status-warning mb-3 text-xs">
-            ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນບັນທຶກການມອບຄຳ
-          </div>
+          <Alert variant="warning" className="mb-3">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription className="text-xs">
+              ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນບັນທຶກການມອບຄຳ
+            </AlertDescription>
+          </Alert>
         )}
-        <p className="notice recessed mb-3 text-xs">
-          ເລືອກປະເພດຄຳທີ່ມອບໃນຮອບນີ້ — ເລືອກພ້ອມກັນໄດ້ຫຼາຍປະເພດ ແລະ ທັງໝົດຈະຢູ່ຮອບດຽວກັນ.
-          ຄຳດີ ແລະ ຄຳຫຍຸບ ມີຫ້ອງປ້ອນ ເນື້ອລ້ວນ ແລະ ມີແກ້ວ.
-        </p>
+        <Alert variant="default" className="mb-3 bg-secondary/60">
+          <Info className="h-4 w-4" />
+          <AlertDescription className="text-xs">
+            ເລືອກປະເພດຄຳທີ່ມອບໃນຮອບນີ້ — ເລືອກພ້ອມກັນໄດ້ຫຼາຍປະເພດ ແລະ ທັງໝົດຈະຢູ່ຮອບດຽວກັນ.
+            ຄຳດີ ແລະ ຄຳຫຍຸບ ມີຫ້ອງປ້ອນ ເນື້ອລ້ວນ ແລະ ມີແກ້ວ.
+          </AlertDescription>
+        </Alert>
 
         <div className="flex flex-wrap gap-2">
           {roundTypes.map((type) => (
             <label
               key={type.id}
-              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
-                selected[type.id] ? 'border-gold bg-gold-tint' : 'border-line'
+              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                selected[type.id]
+                  ? 'border-[var(--gold)] bg-accent/60'
+                  : 'border-border bg-card hover:bg-secondary/40'
               }`}
             >
               <input
@@ -1743,7 +1876,7 @@ export default function OldGoldPage() {
                 onChange={(e) => setSelected((prev) => ({ ...prev, [type.id]: e.target.checked }))}
               />
               <TypeName code={type.code} nameLo={type.nameLo} />
-              <small className="text-muted">
+              <small className="num tabular-nums text-muted-foreground">
                 ຄົງເຫຼືອ {formatWeight(remainingByType.get(type.id) ?? dec(0))} g
               </small>
             </label>
@@ -1752,7 +1885,7 @@ export default function OldGoldPage() {
 
         <div className="mt-4 space-y-3">
           {chosenTypes.length === 0 && (
-            <p className="recessed rounded-xl p-4 text-center text-sm text-muted">
+            <p className="rounded-xl border border-border bg-secondary/60 p-4 text-center text-sm text-muted-foreground">
               ເລືອກຢ່າງໜ້ອຍ 1 ປະເພດຄຳ
             </p>
           )}
@@ -1771,22 +1904,22 @@ export default function OldGoldPage() {
             const remaining = remainingByType.get(type.id) ?? dec(0);
 
             return (
-              <fieldset key={type.id} className="rounded-xl border border-line p-4">
+              <fieldset key={type.id} className="rounded-xl border border-border bg-card p-4">
                 <legend className="px-1 text-sm font-medium">
                   <TypeName code={type.code} nameLo={type.nameLo} />
-                  <span className="ml-2 text-xs text-muted">
+                  <span className="num tabular-nums ml-2 text-xs text-muted-foreground">
                     · ສະເລ່ຍ {formatLak(averageByType.get(type.id) ?? dec(0))} ກີບ/g
                   </span>
                 </legend>
                 <div className={`grid gap-3 ${split ? 'sm:grid-cols-3' : 'sm:grid-cols-1'}`}>
-                  <div>
-                    <label className="label" htmlFor={`out-${type.id}`}>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`out-${type.id}`}>
                       {split ? 'ນ້ຳໜັກລວມອອກ (g)' : 'ນ້ຳໜັກ (g)'}
-                    </label>
+                    </Label>
                     <NumberInput
                       decimals={4}
                       id={`out-${type.id}`}
-                      className="input num"
+                      className={NUM_INPUT_CLS}
                       placeholder="0.00"
                       value={current.out}
                       onValueChange={(v) => setLine(type.id, { out: v })}
@@ -1794,23 +1927,23 @@ export default function OldGoldPage() {
                   </div>
                   {split && (
                     <>
-                      <div>
-                        <label className="label" htmlFor={`pure-${type.id}`}>ເນື້ອລ້ວນ (g)</label>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`pure-${type.id}`}>ເນື້ອລ້ວນ (g)</Label>
                         <NumberInput
                           decimals={4}
                           id={`pure-${type.id}`}
-                          className="input num"
+                          className={NUM_INPUT_CLS}
                           placeholder="0.00"
                           value={current.pure}
                           onValueChange={(v) => setLine(type.id, { pure: v })}
                         />
                       </div>
-                      <div>
-                        <label className="label" htmlFor={`glass-${type.id}`}>ມີແກ້ວ (g)</label>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`glass-${type.id}`}>ມີແກ້ວ (g)</Label>
                         <NumberInput
                           decimals={4}
                           id={`glass-${type.id}`}
-                          className="input num"
+                          className={NUM_INPUT_CLS}
                           placeholder="0.00"
                           value={current.glass}
                           onValueChange={(v) => setLine(type.id, { glass: v })}
@@ -1819,40 +1952,51 @@ export default function OldGoldPage() {
                     </>
                   )}
                 </div>
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+                <div className="num tabular-nums mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
                   {split && (
                     <>
                       <span>
                         ນ້ຳໜັກເຂົ້າ Stock (OLD):{' '}
-                        <b className="text-fg">
+                        <b className="text-foreground">
                           {pureOk && glassOk
                             ? `${formatWeight(d(current.pure).plus(d(current.glass)))} g`
                             : '—'}
                         </b>
                       </span>
-                      <span>ນ້ຳໜັກຂາດດຸ: <b className="text-fg">{diff === null ? '—' : <Delta value={diff} />}</b></span>
+                      <span>ນ້ຳໜັກຂາດດຸ: <b className="text-foreground">{diff === null ? '—' : <Delta value={diff} />}</b></span>
                     </>
                   )}
-                  <span>ຕົ້ນທຶນເຂົ້າສາງ: <b className="text-fg">{o.gt(0) ? formatLak(cost) : '—'} ກີບ</b></span>
-                  <span>ຄົງເຫຼືອຫຼັງມອບ: <b className="text-fg">{formatWeight(remaining.minus(o))} g</b></span>
+                  <span>ຕົ້ນທຶນເຂົ້າສາງ: <b className="text-foreground">{o.gt(0) ? formatLak(cost) : '—'} ກີບ</b></span>
+                  <span>ຄົງເຫຼືອຫຼັງມອບ: <b className="text-foreground">{formatWeight(remaining.minus(o))} g</b></span>
                 </div>
                 {check.warning && !check.message && (
-                  <div className="notice status-warning mt-2 text-xs">{check.warning}</div>
+                  <Alert variant="warning" className="mt-2">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription className="text-xs">{check.warning}</AlertDescription>
+                  </Alert>
                 )}
                 {check.message && (
-                  <div role="alert" className="notice status-danger mt-2 text-xs">{check.message}</div>
+                  <Alert variant="destructive" className="mt-2">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="text-xs">{check.message}</AlertDescription>
+                  </Alert>
                 )}
               </fieldset>
             );
           })}
         </div>
 
-        <div className="mt-4">
-          <label className="label" htmlFor="note-round">ໝາຍເຫດ</label>
-          <input id="note-round" className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="mt-4 space-y-1.5">
+          <Label htmlFor="note-round">ໝາຍເຫດ</Label>
+          <Input id="note-round" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
-        {error && <div role="alert" className="notice status-danger mt-3">{error}</div>}
-        <p className="mt-2 text-xs text-muted">ຮອບທີ ອອກໃຫ້ອັດຕະໂນມັດຕາມມື້ການຄ້າ · ສົ່ງໃຫ້ສາງກົດຢືນຢັນ</p>
+        {error && (
+          <Alert variant="destructive" className="mt-3">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="text-xs">{error}</AlertDescription>
+          </Alert>
+        )}
+        <p className="mt-2 text-xs text-muted-foreground">ຮອບທີ ອອກໃຫ້ອັດຕະໂນມັດຕາມມື້ການຄ້າ · ສົ່ງໃຫ້ສາງກົດຢືນຢັນ</p>
       </Dialog>
 
       {/* ── ຟອມ: ຄຳຕົ້ມ (ເລືອກລາຍການ) ── */}
@@ -1863,61 +2007,74 @@ export default function OldGoldPage() {
         size="lg"
         footer={
           <>
-            <div className="mr-auto text-xs text-muted">
-              ເລືອກ <b className="text-fg">{picked.length}</b> ລາຍການ ·
-              {' '}<b className="text-fg">{formatWeight(pickedWeight)} g</b> ·
-              {' '}ຕົ້ນທຶນ <b className="text-fg">{formatLak(pickedPaid)} ກີບ</b>
+            <div className="num tabular-nums mr-auto text-xs text-muted-foreground">
+              ເລືອກ <b className="text-foreground">{picked.length}</b> ລາຍການ ·
+              {' '}<b className="text-foreground">{formatWeight(pickedWeight)} g</b> ·
+              {' '}ຕົ້ນທຶນ <b className="text-foreground">{formatLak(pickedPaid)} ກີບ</b>
             </div>
-            <button className="btn-secondary" onClick={closeForm}>ຍົກເລີກ</button>
-            <button
-              className="btn-primary"
+            <Button type="button" variant="secondary" onClick={closeForm}>ຍົກເລີກ</Button>
+            <Button
+              type="button"
+              variant="default"
               disabled={shiftKnownClosed || picked.length === 0 || !boiledType || create.isPending}
               onClick={() => create.mutate()}
             >
               {create.isPending ? 'ກຳລັງສົ່ງ...' : 'ບັນທຶກການມອບ'}
-            </button>
+            </Button>
           </>
         }
       >
         {shiftKnownClosed && (
-          <div role="alert" className="notice status-warning mb-3 text-xs">
-            ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນບັນທຶກການມອບຄຳ
-          </div>
+          <Alert variant="warning" className="mb-3">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription className="text-xs">
+              ກະລຸນາກົດ “ເປີດກະ” ຢູ່ແຖບດ້ານເທິງກ່ອນບັນທຶກການມອບຄຳ
+            </AlertDescription>
+          </Alert>
         )}
-        <p className="notice recessed mb-3 text-xs">
-          ເລືອກລາຍການຄຳເກົ່າທີ່ຮັບຊື້ຄືນມາ. ເລືອກໄດ້ຫຼາຍລາຍການໃນ 1 ຄັ້ງ;
-          ນ້ຳໜັກ ແລະ ລາຄາ ດຶງມາຈາກລາຍການ, ແກ້ໄຂບໍ່ໄດ້.
-        </p>
+        <Alert variant="default" className="mb-3 bg-secondary/60">
+          <Info className="h-4 w-4" />
+          <AlertDescription className="text-xs">
+            ເລືອກລາຍການຄຳເກົ່າທີ່ຮັບຊື້ຄືນມາ. ເລືອກໄດ້ຫຼາຍລາຍການໃນ 1 ຄັ້ງ;
+            ນ້ຳໜັກ ແລະ ລາຄາ ດຶງມາຈາກລາຍການ, ແກ້ໄຂບໍ່ໄດ້.
+          </AlertDescription>
+        </Alert>
         {pendingFailed && <QueryErrorNotice error={pendingError} onRetry={() => void refetchPending()} />}
-        <input
-          className="input mb-3"
+        <Input
+          className="mb-3"
           type="search"
           aria-label="ຄົ້ນຫາລາຍການ"
           placeholder="ຄົ້ນຫາລະຫັດ ຫຼື ຊື່ລາຍການ"
           value={poolQuery}
           onChange={(e) => setPoolQuery(e.target.value)}
         />
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການຄຳເກົ່າທີ່ຍັງບໍ່ໄດ້ມອບ">
-          <table className="table">
-            <thead>
-              <tr>
-                <th className="w-10">
+        <div
+          className="overflow-hidden rounded-lg border border-border bg-card"
+          tabIndex={0}
+          role="region"
+          aria-label="ລາຍການຄຳເກົ່າທີ່ຍັງບໍ່ໄດ້ມອບ"
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-10">
                   <input
                     type="checkbox"
+                    className="h-4 w-4 accent-[var(--gold)]"
                     aria-label="ເລືອກທັງໝົດ"
                     checked={poolRows.length > 0 && poolRows.every((p) => picked.includes(p.id))}
                     onChange={(e) => setPicked(e.target.checked ? poolRows.map((p) => p.id) : [])}
                   />
-                </th>
-                <th>ລະຫັດລາຍການ</th>
-                <th>ລາຍການຄຳ</th>
-                <th className="text-right">ນ້ຳໜັກ (g)</th>
-                <th className="text-right">ຈຳນວນ</th>
-                <th className="text-right">% ຄຳ</th>
-                <th className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK)</th>
-              </tr>
-            </thead>
-            <tbody>
+                </TableHead>
+                <TableHead>ລະຫັດລາຍການ</TableHead>
+                <TableHead>ລາຍການຄຳ</TableHead>
+                <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                <TableHead className="text-right">ຈຳນວນ</TableHead>
+                <TableHead className="text-right">% ຄຳ</TableHead>
+                <TableHead className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={7}
                 isError={pendingFailed}
@@ -1927,10 +2084,14 @@ export default function OldGoldPage() {
                 onRetry={() => void refetchPending()}
               />
               {poolRows.map((row) => (
-                <tr key={row.id} className={picked.includes(row.id) ? 'bg-gold-tint' : undefined}>
-                  <td>
+                <TableRow
+                  key={row.id}
+                  data-state={picked.includes(row.id) ? 'selected' : undefined}
+                >
+                  <TableCell>
                     <input
                       type="checkbox"
+                      className="h-4 w-4 accent-[var(--gold)]"
                       aria-label={`ເລືອກ ${row.code}`}
                       checked={picked.includes(row.id)}
                       onChange={(e) =>
@@ -1938,23 +2099,30 @@ export default function OldGoldPage() {
                           e.target.checked ? [...prev, row.id] : prev.filter((id) => id !== row.id),
                         )}
                     />
-                  </td>
-                  <td className="font-mono text-xs">{row.code}</td>
-                  <td>{row.goldItem?.nameLo ?? '—'}</td>
-                  <td className="num text-right">{formatWeight(row.weightG)}</td>
-                  <td className="num text-right">{row.quantity}</td>
-                  <td className="num text-right">{row.goldPercent ? formatWeight(row.goldPercent, 2) : '—'}</td>
-                  <td className="num text-right">{formatLak(row.payableAmount)}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{row.code}</TableCell>
+                  <TableCell>{row.goldItem?.nameLo ?? '—'}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatWeight(row.weightG)}</TableCell>
+                  <TableCell className="num tabular-nums text-right">{row.quantity}</TableCell>
+                  <TableCell className="num tabular-nums text-right">
+                    {row.goldPercent ? formatWeight(row.goldPercent, 2) : '—'}
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right">{formatLak(row.payableAmount)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-        <div className="mt-4">
-          <label className="label" htmlFor="note-boiled">ໝາຍເຫດ</label>
-          <input id="note-boiled" className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="mt-4 space-y-1.5">
+          <Label htmlFor="note-boiled">ໝາຍເຫດ</Label>
+          <Input id="note-boiled" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
-        {error && <div role="alert" className="notice status-danger mt-3">{error}</div>}
+        {error && (
+          <Alert variant="destructive" className="mt-3">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="text-xs">{error}</AlertDescription>
+          </Alert>
+        )}
       </Dialog>
 
       {/* ── ລາຍລະອຽດໃບມອບຄຳ ── */}
@@ -1963,37 +2131,37 @@ export default function OldGoldPage() {
         onClose={() => setDetailId(null)}
         title={`ລາຍລະອຽດໃບມອບຄຳ ${detailQ.data?.code ?? ''}`}
         size="lg"
-        footer={<button className="btn-secondary" onClick={() => setDetailId(null)}>ປິດ</button>}
+        footer={<Button type="button" variant="secondary" onClick={() => setDetailId(null)}>ປິດ</Button>}
       >
-        {detailQ.isLoading && <div className="p-6 text-center text-sm text-muted">ກຳລັງໂຫຼດ...</div>}
+        {detailQ.isLoading && <div className="p-6 text-center text-sm text-muted-foreground">ກຳລັງໂຫຼດ...</div>}
         {detailQ.isError && <QueryErrorNotice error={detailQ.error} onRetry={() => void detailQ.refetch()} />}
         {detailQ.data && (
           <div className="space-y-4 text-sm">
-            <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-3">
+            <div className="grid gap-3 rounded-xl border border-border bg-secondary/40 p-4 sm:grid-cols-3">
               <div>
-                <div className="text-xs text-muted">ລະຫັດ / ຮອບທີ</div>
+                <div className="text-xs text-muted-foreground">ລະຫັດ / ຮອບທີ</div>
                 <div className="font-mono font-medium">
                   {detailQ.data.code} {detailQ.data.roundNo ? `(ຮອບທີ ${detailQ.data.roundNo})` : ''}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ປະເພດຄຳ</div>
+                <div className="text-xs text-muted-foreground">ປະເພດຄຳ</div>
                 <div className="font-medium">
                   <TypeName code={detailQ.data.goldType.code} nameLo={detailQ.data.goldType.nameLo} />
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ສະຖານະ</div>
-                <span className={statusClass(detailQ.data.status)}>
+                <div className="text-xs text-muted-foreground">ສະຖານະ</div>
+                <Badge variant={statusBadgeVariant(detailQ.data.status)} className="mt-0.5">
                   {STATUS[detailQ.data.status]?.lo ?? detailQ.data.status}
-                </span>
+                </Badge>
               </div>
               <div>
-                <div className="text-xs text-muted">ຜູ້ມອບ</div>
+                <div className="text-xs text-muted-foreground">ຜູ້ມອບ</div>
                 <div>{detailQ.data.createdBy} ({formatDateTime(detailQ.data.createdAt)})</div>
               </div>
               <div>
-                <div className="text-xs text-muted">ຜູ້ກວດ / ຢືນຢັນ</div>
+                <div className="text-xs text-muted-foreground">ຜູ້ກວດ / ຢືນຢັນ</div>
                 <div>
                   {detailQ.data.approvedAt
                     ? `${detailQ.data.updatedBy ?? '—'} (${formatDateTime(detailQ.data.approvedAt)})`
@@ -2001,42 +2169,42 @@ export default function OldGoldPage() {
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted">ຕົ້ນທຶນເຂົ້າສາງ</div>
-                <div className="num font-medium">
+                <div className="text-xs text-muted-foreground">ຕົ້ນທຶນເຂົ້າສາງ</div>
+                <div className="num tabular-nums font-medium">
                   {detailQ.data.warehouseCost ? `${formatLak(detailQ.data.warehouseCost)} ກີບ` : '—'}
                 </div>
               </div>
             </div>
 
             {detailQ.data.goldType.code !== BOILED && (
-              <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-5">
+              <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-5">
                 <div>
-                  <div className="text-xs text-muted">ນ້ຳໜັກອອກ</div>
-                  <div className="num font-medium">
+                  <div className="text-xs text-muted-foreground">ນ້ຳໜັກອອກ</div>
+                  <div className="num tabular-nums font-medium">
                     {formatWeight(detailQ.data.grossWeightG ?? detailQ.data.weightG)} g
                   </div>
                 </div>
                 {detailQ.data.goldType.code !== BAR && (
                   <>
                     <div>
-                      <div className="text-xs text-muted">ເນື້ອລ້ວນ</div>
-                      <div className="num">{formatWeight(detailQ.data.pureWeightG)} g</div>
+                      <div className="text-xs text-muted-foreground">ເນື້ອລ້ວນ</div>
+                      <div className="num tabular-nums">{formatWeight(detailQ.data.pureWeightG)} g</div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted">ມີແກ້ວ</div>
-                      <div className="num">{formatWeight(detailQ.data.glassWeightG)} g</div>
+                      <div className="text-xs text-muted-foreground">ມີແກ້ວ</div>
+                      <div className="num tabular-nums">{formatWeight(detailQ.data.glassWeightG)} g</div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted">ເຂົ້າ Stock (OLD)</div>
-                      <div className="num font-semibold text-gold">
+                      <div className="text-xs text-muted-foreground">ເຂົ້າ Stock (OLD)</div>
+                      <div className="num tabular-nums font-semibold text-[var(--gold-text)]">
                         {detailQ.data.pureWeightG !== null && detailQ.data.glassWeightG !== null
                           ? `${formatWeight(d(detailQ.data.pureWeightG).plus(d(detailQ.data.glassWeightG)))} g`
                           : `${formatWeight(detailQ.data.weightG)} g`}
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted">ຂາດດຸ</div>
-                      <div className="num"><Delta value={shortfallOf(detailQ.data)} /></div>
+                      <div className="text-xs text-muted-foreground">ຂາດດຸ</div>
+                      <div className="num tabular-nums"><Delta value={shortfallOf(detailQ.data)} /></div>
                     </div>
                   </>
                 )}
@@ -2044,52 +2212,57 @@ export default function OldGoldPage() {
             )}
 
             {detailQ.data.rejectReason && (
-              <div className="notice status-danger text-xs">
-                ເຫດຜົນ: {detailQ.data.rejectReason}
-              </div>
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs">
+                  ເຫດຜົນ: {detailQ.data.rejectReason}
+                </AlertDescription>
+              </Alert>
             )}
             {detailQ.data.note && (
-              <div className="recessed rounded-xl p-3 text-xs">
+              <div className="rounded-xl border border-border bg-secondary/60 p-3 text-xs">
                 ໝາຍເຫດ: {detailQ.data.note}
               </div>
             )}
 
             {detailQ.data.items.length > 0 && (
-              <div className="table-wrap">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>ລະຫັດ Buyback</th>
-                      <th>ລາຍການຄຳ</th>
-                      <th className="text-right">ນ້ຳໜັກ (g)</th>
-                      <th className="text-right">ຈຳນວນ</th>
-                      <th className="text-right">% ຄຳ</th>
-                      <th className="text-right">ຕົ້ນທຶນ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>ລະຫັດ Buyback</TableHead>
+                      <TableHead>ລາຍການຄຳ</TableHead>
+                      <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                      <TableHead className="text-right">ຈຳນວນ</TableHead>
+                      <TableHead className="text-right">% ຄຳ</TableHead>
+                      <TableHead className="text-right">ຕົ້ນທຶນ</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {detailQ.data.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="font-mono text-xs">{item.buyback.code}</td>
-                        <td>{item.buyback.goldItem?.nameLo ?? '—'}</td>
-                        <td className="num text-right">{formatWeight(item.weightG)}</td>
-                        <td className="num text-right">{item.quantity}</td>
-                        <td className="num text-right">{item.goldPercent ? formatWeight(item.goldPercent, 2) : '—'}</td>
-                        <td className="num text-right">{formatLak(item.payableAmount)}</td>
-                      </tr>
+                      <TableRow key={item.id}>
+                        <TableCell className="font-mono text-xs">{item.buyback.code}</TableCell>
+                        <TableCell>{item.buyback.goldItem?.nameLo ?? '—'}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{formatWeight(item.weightG)}</TableCell>
+                        <TableCell className="num tabular-nums text-right">{item.quantity}</TableCell>
+                        <TableCell className="num tabular-nums text-right">
+                          {item.goldPercent ? formatWeight(item.goldPercent, 2) : '—'}
+                        </TableCell>
+                        <TableCell className="num tabular-nums text-right">{formatLak(item.payableAmount)}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             )}
 
             {detailQ.data.audits && detailQ.data.audits.length > 0 && (
               <div>
-                <h4 className="mb-2 text-xs font-medium text-muted">ປະຫວັດການດຳເນີນການ</h4>
-                <ul className="space-y-1 text-xs text-muted">
+                <h4 className="mb-2 text-xs font-medium text-muted-foreground">ປະຫວັດການດຳເນີນການ</h4>
+                <ul className="space-y-1 text-xs text-muted-foreground">
                   {detailQ.data.audits.map((a) => (
                     <li key={a.id}>
-                      {formatDateTime(a.createdAt)} · <b className="text-fg">{a.actor?.fullName ?? '—'}</b> · {a.summary ?? a.action}
+                      {formatDateTime(a.createdAt)} · <b className="text-foreground">{a.actor?.fullName ?? '—'}</b> · {a.summary ?? a.action}
                     </li>
                   ))}
                 </ul>
@@ -2107,18 +2280,19 @@ export default function OldGoldPage() {
         size="lg"
         footer={
           <>
-            <button className="btn-secondary" onClick={closeEdit}>ຍົກເລີກ</button>
-            <button
-              className="btn-primary"
+            <Button type="button" variant="secondary" onClick={closeEdit}>ຍົກເລີກ</Button>
+            <Button
+              type="button"
+              variant="default"
               disabled={!editingDetail || !editCheck.ready || updateMutation.isPending}
               onClick={() => updateMutation.mutate()}
             >
               {updateMutation.isPending ? 'ກຳລັງບັນທຶກ...' : 'ບັນທຶກການແກ້ໄຂ'}
-            </button>
+            </Button>
           </>
         }
       >
-        {detailQ.isLoading && <div className="p-6 text-center text-sm text-muted">ກຳລັງໂຫຼດ...</div>}
+        {detailQ.isLoading && <div className="p-6 text-center text-sm text-muted-foreground">ກຳລັງໂຫຼດ...</div>}
         {detailQ.isError && <QueryErrorNotice error={detailQ.error} onRetry={() => void detailQ.refetch()} />}
         {editingDetail && editingDetail.goldType.code !== BOILED && (
           <div className="space-y-4">
@@ -2126,36 +2300,36 @@ export default function OldGoldPage() {
               <TypeName code={editingDetail.goldType.code} nameLo={editingDetail.goldType.nameLo} />
             </div>
             <div className={`grid gap-3 ${editingDetail.goldType.code !== BAR ? 'sm:grid-cols-3' : 'sm:grid-cols-1'}`}>
-              <div>
-                <label className="label" htmlFor="edit-out">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-out">
                   {editingDetail.goldType.code !== BAR ? 'ນ້ຳໜັກລວມອອກ (g)' : 'ນ້ຳໜັກ (g)'}
-                </label>
+                </Label>
                 <NumberInput
                   decimals={4}
                   id="edit-out"
-                  className="input num"
+                  className={NUM_INPUT_CLS}
                   value={editOut}
                   onValueChange={setEditOut}
                 />
               </div>
               {editingDetail.goldType.code !== BAR && (
                 <>
-                  <div>
-                    <label className="label" htmlFor="edit-pure">ເນື້ອລ້ວນ (g)</label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-pure">ເນື້ອລ້ວນ (g)</Label>
                     <NumberInput
                       decimals={4}
                       id="edit-pure"
-                      className="input num"
+                      className={NUM_INPUT_CLS}
                       value={editPure}
                       onValueChange={setEditPure}
                     />
                   </div>
-                  <div>
-                    <label className="label" htmlFor="edit-glass">ມີແກ້ວ (g)</label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-glass">ມີແກ້ວ (g)</Label>
                     <NumberInput
                       decimals={4}
                       id="edit-glass"
-                      className="input num"
+                      className={NUM_INPUT_CLS}
                       value={editGlass}
                       onValueChange={setEditGlass}
                     />
@@ -2164,9 +2338,9 @@ export default function OldGoldPage() {
               )}
             </div>
             {editingDetail.goldType.code !== BAR && (
-              <div className="text-xs text-muted">
+              <div className="text-xs text-muted-foreground">
                 ນ້ຳໜັກເຂົ້າ Stock (OLD):{' '}
-                <b className="num text-fg">
+                <b className="num tabular-nums text-foreground">
                   {isCompleteDecimal(editPure) && isCompleteDecimal(editGlass)
                     ? `${formatWeight(d(editPure).plus(d(editGlass)))} g`
                     : '—'}
@@ -2174,73 +2348,86 @@ export default function OldGoldPage() {
               </div>
             )}
             {editCheck.warning && !editCheck.message && (
-              <div className="notice status-warning text-xs">{editCheck.warning}</div>
+              <Alert variant="warning">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription className="text-xs">{editCheck.warning}</AlertDescription>
+              </Alert>
             )}
             {editCheck.message && (
-              <div role="alert" className="notice status-danger text-xs">{editCheck.message}</div>
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-xs">{editCheck.message}</AlertDescription>
+              </Alert>
             )}
-            <div>
-              <label className="label" htmlFor="edit-note">ໝາຍເຫດ</label>
-              <input id="edit-note" className="input" value={editNote} onChange={(e) => setEditNote(e.target.value)} />
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-note">ໝາຍເຫດ</Label>
+              <Input id="edit-note" value={editNote} onChange={(e) => setEditNote(e.target.value)} />
             </div>
           </div>
         )}
         {editingDetail && editingDetail.goldType.code === BOILED && (
           <div className="space-y-3">
             {pendingFailed && <QueryErrorNotice error={pendingError} onRetry={() => void refetchPending()} />}
-            <input
-              className="input"
+            <Input
               type="search"
               aria-label="ຄົ້ນຫາລາຍການ"
               placeholder="ຄົ້ນຫາລະຫັດ ຫຼື ຊື່ລາຍການ"
               value={editPoolQuery}
               onChange={(e) => setEditPoolQuery(e.target.value)}
             />
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th className="w-10" />
-                    <th>ລະຫັດລາຍການ</th>
-                    <th>ລາຍການຄຳ</th>
-                    <th className="text-right">ນ້ຳໜັກ (g)</th>
-                    <th className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK)</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-10" />
+                    <TableHead>ລະຫັດລາຍການ</TableHead>
+                    <TableHead>ລາຍການຄຳ</TableHead>
+                    <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+                    <TableHead className="text-right">ລວມເງິນທີ່ຕ້ອງຈ່າຍ (LAK)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredEditPool.map((item) => (
-                    <tr key={item.id} className={editPicked.includes(item.id) ? 'bg-gold-tint' : undefined}>
-                      <td>
+                    <TableRow
+                      key={item.id}
+                      data-state={editPicked.includes(item.id) ? 'selected' : undefined}
+                    >
+                      <TableCell>
                         <input
                           type="checkbox"
+                          className="h-4 w-4 accent-[var(--gold)]"
                           checked={editPicked.includes(item.id)}
                           onChange={(e) =>
                             setEditPicked((prev) =>
                               e.target.checked ? [...prev, item.id] : prev.filter((id) => id !== item.id),
                             )}
                         />
-                      </td>
-                      <td className="font-mono text-xs">{item.code}</td>
-                      <td>{item.goldItem?.nameLo ?? '—'}</td>
-                      <td className="num text-right">{formatWeight(item.weightG)}</td>
-                      <td className="num text-right">{formatLak(item.payableAmount)}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{item.code}</TableCell>
+                      <TableCell>{item.goldItem?.nameLo ?? '—'}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatWeight(item.weightG)}</TableCell>
+                      <TableCell className="num tabular-nums text-right">{formatLak(item.payableAmount)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
-            <div>
-              <label className="label" htmlFor="edit-boiled-note">ໝາຍເຫດ</label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-boiled-note">ໝາຍເຫດ</Label>
+              <Input
                 id="edit-boiled-note"
-                className="input"
                 value={editNote}
                 onChange={(e) => setEditNote(e.target.value)}
               />
             </div>
           </div>
         )}
-        {editError && <div role="alert" className="notice status-danger mt-3">{editError}</div>}
+        {editError && (
+          <Alert variant="destructive" className="mt-3">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="text-xs">{editError}</AlertDescription>
+          </Alert>
+        )}
       </Dialog>
 
       {/* ── ຢືນຢັນຍົກເລີກ ── */}
@@ -2250,28 +2437,30 @@ export default function OldGoldPage() {
         title={`ຍົກເລີກໃບມອບຄຳ ${cancellingRow?.code ?? ''}`}
         footer={
           <>
-            <button className="btn-secondary" onClick={() => setCancellingRow(null)}>ປິດ</button>
-            <button
-              className="btn-danger"
+            <Button type="button" variant="secondary" onClick={() => setCancellingRow(null)}>ປິດ</Button>
+            <Button
+              type="button"
+              variant="destructive"
               disabled={cancelMutation.isPending}
               onClick={() => cancelMutation.mutate()}
             >
               {cancelMutation.isPending ? 'ກຳລັງຍົກເລີກ...' : 'ຢືນຢັນຍົກເລີກ'}
-            </button>
+            </Button>
           </>
         }
       >
-        <p className="mb-3 text-sm text-muted">
+        <p className="mb-3 text-sm text-muted-foreground">
           ລາຍການຄຳຕົ້ມທີ່ຢູ່ໃນໃບນີ້ຈະກັບຄືນເຂົ້າຄິວລໍຖ້າມອບເພື່ອໃຫ້ມອບໃໝ່ໄດ້.
         </p>
-        <label className="label" htmlFor="cancel-reason">ເຫດຜົນ (ຖ້າມີ)</label>
-        <input
-          id="cancel-reason"
-          className="input"
-          value={cancelReason}
-          onChange={(e) => setCancelReason(e.target.value)}
-          placeholder="ເຊັ່ນ ຄีย์ນ້ຳໜັກຜິດ"
-        />
+        <div className="space-y-1.5">
+          <Label htmlFor="cancel-reason">ເຫດຜົນ (ຖ້າມີ)</Label>
+          <Input
+            id="cancel-reason"
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            placeholder="ເຊັ່ນ ຄีย์ນ້ຳໜັກຜິດ"
+          />
+        </div>
       </Dialog>
 
       {/* ── ຢືນຢັນລຶບ ── */}
@@ -2281,19 +2470,20 @@ export default function OldGoldPage() {
         title={`ລຶບໃບມອບຄຳ ${deletingRow?.code ?? ''}`}
         footer={
           <>
-            <button className="btn-secondary" onClick={() => setDeletingRow(null)}>ຍົກເລີກ</button>
-            <button
-              className="btn-danger"
+            <Button type="button" variant="secondary" onClick={() => setDeletingRow(null)}>ຍົກເລີກ</Button>
+            <Button
+              type="button"
+              variant="destructive"
               disabled={deleteMutation.isPending}
               onClick={() => deletingRow && deleteMutation.mutate(deletingRow.id)}
             >
               {deleteMutation.isPending ? 'ກຳລັງລຶບ...' : 'ຢືນຢັນລຶບ'}
-            </button>
+            </Button>
           </>
         }
       >
-        <p className="text-sm text-muted">
-          ຕ້ອງການລຶບໃບມອບຄຳ <b className="text-fg">{deletingRow?.code}</b> ຫຼື ບໍ່?
+        <p className="text-sm text-muted-foreground">
+          ຕ້ອງການລຶບໃບມອບຄຳ <b className="text-foreground">{deletingRow?.code}</b> ຫຼື ບໍ່?
         </p>
       </Dialog>
 
@@ -2333,21 +2523,25 @@ function SplitCells({ row }: { row: HandoverRow | undefined }) {
   if (!row) {
     return (
       <>
-        <td className="border-l border-line text-right text-muted">—</td>
-        <td className="text-right text-muted">—</td>
-        <td className="text-right text-muted">—</td>
-        <td className="text-right text-muted">—</td>
-        <td className="text-right text-muted">—</td>
+        <TableCell className="border-l border-border text-right text-muted-foreground">—</TableCell>
+        <TableCell className="text-right text-muted-foreground">—</TableCell>
+        <TableCell className="text-right text-muted-foreground">—</TableCell>
+        <TableCell className="text-right text-muted-foreground">—</TableCell>
+        <TableCell className="text-right text-muted-foreground">—</TableCell>
       </>
     );
   }
   return (
     <>
-      <td className="num border-l border-line text-right">{formatWeight(row.grossWeightG ?? row.weightG)}</td>
-      <td className="num text-right">{formatWeight(row.pureWeightG)}</td>
-      <td className="num text-right">{formatWeight(row.glassWeightG)}</td>
-      <td className="num text-right"><Delta value={shortfallOf(row)} /></td>
-      <td className="num text-right">{row.warehouseCost ? formatLak(row.warehouseCost) : '—'}</td>
+      <TableCell className="num tabular-nums border-l border-border text-right">
+        {formatWeight(row.grossWeightG ?? row.weightG)}
+      </TableCell>
+      <TableCell className="num tabular-nums text-right">{formatWeight(row.pureWeightG)}</TableCell>
+      <TableCell className="num tabular-nums text-right">{formatWeight(row.glassWeightG)}</TableCell>
+      <TableCell className="num tabular-nums text-right"><Delta value={shortfallOf(row)} /></TableCell>
+      <TableCell className="num tabular-nums text-right">
+        {row.warehouseCost ? formatLak(row.warehouseCost) : '—'}
+      </TableCell>
     </>
   );
 }
@@ -2380,31 +2574,31 @@ function RoundTable({
   const bar = totals('BAR');
 
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label="ຕາຕະລາງມອບຄຳ ຄຳດີ ຄຳຫຍຸບ ຄຳແທ່ງ">
-      <table className="table">
-        <thead>
-          <tr>
-            <th rowSpan={2} className="align-bottom">ລຳດັບ</th>
-            <th colSpan={5} className="border-l border-line text-center">ຄຳດີ</th>
-            <th colSpan={5} className="border-l border-line text-center">ຄຳຫຍຸບ</th>
-            <th colSpan={2} className="border-l border-line text-center">ຄຳແທ່ງ</th>
-          </tr>
-          <tr>
-            <th className="border-l border-line text-right">ນ້ຳໜັກລວມອອກ</th>
-            <th className="text-right">ເນື້ອລ້ວນ</th>
-            <th className="text-right">ມີແກ້ວ</th>
-            <th className="text-right">ຂາດດຸ</th>
-            <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</th>
-            <th className="border-l border-line text-right">ນ້ຳໜັກລວມອອກ</th>
-            <th className="text-right">ເນື້ອລ້ວນ</th>
-            <th className="text-right">ມີແກ້ວ</th>
-            <th className="text-right">ຂາດດຸ</th>
-            <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</th>
-            <th className="border-l border-line text-right">ນ້ຳໜັກ</th>
-            <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div tabIndex={0} role="region" aria-label="ຕາຕະລາງມອບຄຳ ຄຳດີ ຄຳຫຍຸບ ຄຳແທ່ງ">
+      <Table className="table">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead rowSpan={2} className="align-bottom">ລຳດັບ</TableHead>
+            <TableHead colSpan={5} className="border-l border-border text-center">ຄຳດີ</TableHead>
+            <TableHead colSpan={5} className="border-l border-border text-center">ຄຳຫຍຸບ</TableHead>
+            <TableHead colSpan={2} className="border-l border-border text-center">ຄຳແທ່ງ</TableHead>
+          </TableRow>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="border-l border-border text-right">ນ້ຳໜັກລວມອອກ</TableHead>
+            <TableHead className="text-right">ເນື້ອລ້ວນ</TableHead>
+            <TableHead className="text-right">ມີແກ້ວ</TableHead>
+            <TableHead className="text-right">ຂາດດຸ</TableHead>
+            <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</TableHead>
+            <TableHead className="border-l border-border text-right">ນ້ຳໜັກລວມອອກ</TableHead>
+            <TableHead className="text-right">ເນື້ອລ້ວນ</TableHead>
+            <TableHead className="text-right">ມີແກ້ວ</TableHead>
+            <TableHead className="text-right">ຂາດດຸ</TableHead>
+            <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</TableHead>
+            <TableHead className="border-l border-border text-right">ນ້ຳໜັກ</TableHead>
+            <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າສາງ</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           <TableStateRow
             colSpan={13}
             isError={isError}
@@ -2414,50 +2608,59 @@ function RoundTable({
             onRetry={onRetry}
           />
           {rounds.map((round) => (
-            <tr key={round.key}>
-              <td className="whitespace-nowrap font-medium">
+            <TableRow key={round.key}>
+              <TableCell className="whitespace-nowrap font-medium">
                 ຮອບທີ {round.roundNo}
-                {multiDay && <><br /><span className="text-xs text-muted">{formatDate(round.date)}</span></>}
-              </td>
+                {multiDay && (
+                  <>
+                    <br />
+                    <span className="text-xs text-muted-foreground">{formatDate(round.date)}</span>
+                  </>
+                )}
+              </TableCell>
               <SplitCells row={round.byType.GOOD} />
               <SplitCells row={round.byType.HUMP} />
               {round.byType.BAR ? (
                 <>
-                  <td className="num border-l border-line text-right">
+                  <TableCell className="num tabular-nums border-l border-border text-right">
                     {formatWeight(round.byType.BAR.grossWeightG ?? round.byType.BAR.weightG)}
-                  </td>
-                  <td className="num text-right">
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right">
                     {round.byType.BAR.warehouseCost ? formatLak(round.byType.BAR.warehouseCost) : '—'}
-                  </td>
+                  </TableCell>
                 </>
               ) : (
                 <>
-                  <td className="border-l border-line text-right text-muted">—</td>
-                  <td className="text-right text-muted">—</td>
+                  <TableCell className="border-l border-border text-right text-muted-foreground">—</TableCell>
+                  <TableCell className="text-right text-muted-foreground">—</TableCell>
                 </>
               )}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
         {rounds.length > 0 && (
-          <tfoot>
-            <tr>
-              <td className="font-medium">ລວມ</td>
+          <TableFooter>
+            <TableRow className="hover:bg-transparent">
+              <TableCell className="font-semibold">ລວມ</TableCell>
               {[good, hump].map((t, i) => (
                 <Fragment key={i}>
-                  <td className="num border-l border-line text-right">{formatWeight(t.out)}</td>
-                  <td className="num text-right">{formatWeight(t.pure)}</td>
-                  <td className="num text-right">{formatWeight(t.glass)}</td>
-                  <td className="num text-right"><Delta value={t.diff} /></td>
-                  <td className="num text-right">{formatLak(t.cost)}</td>
+                  <TableCell className="num tabular-nums border-l border-border text-right font-semibold">
+                    {formatWeight(t.out)}
+                  </TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold">{formatWeight(t.pure)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold">{formatWeight(t.glass)}</TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold"><Delta value={t.diff} /></TableCell>
+                  <TableCell className="num tabular-nums text-right font-semibold">{formatLak(t.cost)}</TableCell>
                 </Fragment>
               ))}
-              <td className="num border-l border-line text-right">{formatWeight(bar.out)}</td>
-              <td className="num text-right">{formatLak(bar.cost)}</td>
-            </tr>
-          </tfoot>
+              <TableCell className="num tabular-nums border-l border-border text-right font-semibold">
+                {formatWeight(bar.out)}
+              </TableCell>
+              <TableCell className="num tabular-nums text-right font-semibold">{formatLak(bar.cost)}</TableCell>
+            </TableRow>
+          </TableFooter>
         )}
-      </table>
+      </Table>
     </div>
   );
 }
@@ -2476,19 +2679,19 @@ function BoilTable({
   onRetry: () => void;
 }) {
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label="ຕາຕະລາງມອບຄຳ ຄຳຕົ້ມ">
-      <table className="table">
-        <thead>
-          <tr>
-            <th>ລະຫັດລາຍການ</th>
-            <th>ລາຍການຄຳ</th>
-            <th className="text-right">ນ້ຳໜັກ (g)</th>
-            <th className="text-right">ຈຳນວນ</th>
-            <th className="text-right">% ຄຳ</th>
-            <th className="text-right">ຕົ້ນທຶນເຂົ້າສາງ (ກີບ)</th>
-          </tr>
-        </thead>
-        <tbody>
+    <div tabIndex={0} role="region" aria-label="ຕາຕະລາງມອບຄຳ ຄຳຕົ້ມ">
+      <Table className="table">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>ລະຫັດລາຍການ</TableHead>
+            <TableHead>ລາຍການຄຳ</TableHead>
+            <TableHead className="text-right">ນ້ຳໜັກ (g)</TableHead>
+            <TableHead className="text-right">ຈຳນວນ</TableHead>
+            <TableHead className="text-right">% ຄຳ</TableHead>
+            <TableHead className="text-right">ຕົ້ນທຶນເຂົ້າສາງ (ກີບ)</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           <TableStateRow
             colSpan={6}
             isError={isError}
@@ -2498,31 +2701,44 @@ function BoilTable({
             onRetry={onRetry}
           />
           {boils.map((row) => (
-            <tr key={row.id}>
-              <td className="font-mono text-xs">
+            <TableRow key={row.id}>
+              <TableCell className="font-mono text-xs">
                 {row.code}
-                {multiDay && <><br /><span className="font-sans text-xs text-muted">ມອບ {formatDate(row.date)}</span></>}
-              </td>
-              <td>{row.nameLo}</td>
-              <td className="num text-right">{formatWeight(row.weightG)}</td>
-              <td className="num text-right">{row.quantity}</td>
-              <td className="num text-right">{row.goldPercent ? formatWeight(row.goldPercent, 2) : '—'}</td>
-              <td className="num text-right">{formatLak(row.cost)}</td>
-            </tr>
+                {multiDay && (
+                  <>
+                    <br />
+                    <span className="font-sans text-xs text-muted-foreground">ມອບ {formatDate(row.date)}</span>
+                  </>
+                )}
+              </TableCell>
+              <TableCell>{row.nameLo}</TableCell>
+              <TableCell className="num tabular-nums text-right">{formatWeight(row.weightG)}</TableCell>
+              <TableCell className="num tabular-nums text-right">{row.quantity}</TableCell>
+              <TableCell className="num tabular-nums text-right">
+                {row.goldPercent ? formatWeight(row.goldPercent, 2) : '—'}
+              </TableCell>
+              <TableCell className="num tabular-nums text-right">{formatLak(row.cost)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
+        </TableBody>
         {boils.length > 0 && (
-          <tfoot>
-            <tr>
-              <td colSpan={2} className="font-medium">ລວມ</td>
-              <td className="num text-right">{formatWeight(sumDec(boils.map((b) => b.weightG)))}</td>
-              <td className="num text-right">{boils.reduce((acc, b) => acc + b.quantity, 0)}</td>
-              <td className="text-right text-muted">—</td>
-              <td className="num text-right">{formatLak(sumDec(boils.map((b) => b.cost)))}</td>
-            </tr>
-          </tfoot>
+          <TableFooter>
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={2} className="font-semibold">ລວມ</TableCell>
+              <TableCell className="num tabular-nums text-right font-semibold">
+                {formatWeight(sumDec(boils.map((b) => b.weightG)))}
+              </TableCell>
+              <TableCell className="num tabular-nums text-right font-semibold">
+                {boils.reduce((acc, b) => acc + b.quantity, 0)}
+              </TableCell>
+              <TableCell className="text-right text-muted-foreground">—</TableCell>
+              <TableCell className="num tabular-nums text-right font-semibold">
+                {formatLak(sumDec(boils.map((b) => b.cost)))}
+              </TableCell>
+            </TableRow>
+          </TableFooter>
         )}
-      </table>
+      </Table>
     </div>
   );
 }

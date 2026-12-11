@@ -13,6 +13,20 @@ import { PageHead } from '@/components/page-head';
 import { Pagination, usePagination } from '@/components/pagination';
 import { TableStateRow } from '@/components/query-state';
 import { useToast } from '@/components/toast';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 type ApArSideOption = 'AP' | 'AR' | 'AP_AR';
 
@@ -135,27 +149,26 @@ export default function ApArCategoriesPage() {
       <PageHead
         title="ລາຍການ AP-AR (Cash)"
         subtitle="ປະເພດລາຍການທີ່ໃຊ້ຕອນເພີ່ມ AP (Cash) ແລະ AR (Cash)"
-        actions={<span className="badge recessed text-gold">TOR §9.1</span>}
+        actions={<Badge variant="gold">TOR §9.1</Badge>}
       />
 
-      <div data-fade className="card p-5">
+      <Card data-fade className="rounded-xl p-5">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="label" htmlFor="nameLo">ຊື່ປະເພດລາຍການ</label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="nameLo">ຊື່ປະເພດລາຍການ</Label>
+            <Input
               id="nameLo"
-              className="input"
               placeholder="ຄ່າແຮງຊ່າງ"
               aria-describedby={error ? 'catalog-error' : undefined}
               value={nameLo}
               onChange={(e) => setNameLo(e.target.value)}
             />
           </div>
-          <div>
-            <label className="label" htmlFor="side">
+          <div className="space-y-1.5">
+            <Label htmlFor="side">
               ດ້ານ
-              <span className="ml-1 text-xs text-muted">(ບໍ່ບັງຄັບ)</span>
-            </label>
+              <span className="ml-1 text-xs text-muted-foreground">(ບໍ່ບັງຄັບ)</span>
+            </Label>
             <select
               id="side"
               className="input"
@@ -174,43 +187,43 @@ export default function ApArCategoriesPage() {
         </div>
 
         {error && (
-          <div id="catalog-error" role="alert" className="notice status-danger mt-3">
+          <Alert id="catalog-error" variant="destructive" className="mt-3">
             {error}
-          </div>
+          </Alert>
         )}
 
         <div className="mt-4">
-          <button
+          <Button
             type="button"
-            className="btn-primary"
+            variant="default"
             disabled={!nameLo.trim() || create.isPending}
             onClick={() => create.mutate()}
           >
             {create.isPending ? 'ກຳລັງບັນທຶກ...' : 'ເພີ່ມປະເພດລາຍການ'}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      <div data-fade className="card">
-        <div className="card-header flex-wrap gap-2">
-          <h2 className="card-title">ລາຍການທັງໝົດ</h2>
-          <span className="badge recessed text-xs num">
+      <Card data-fade className="overflow-hidden rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-foreground">ລາຍການທັງໝົດ</h2>
+          <Badge variant="secondary" className="num tabular-nums text-xs font-normal">
             ໃຊ້ງານ {activeCount} / {rows.length} ລາຍການ
-          </span>
+          </Badge>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label="ລາຍການ AP-AR (Cash)">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>ຊື່ປະເພດລາຍການ</th>
-                <th>ດ້ານ</th>
-                <th>ສະຖານະ</th>
-                <th>ຜູ້ບັນທຶກ</th>
-                <th className="text-right">ຈັດການ</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div tabIndex={0} role="region" aria-label="ລາຍການ AP-AR (Cash)">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>ຊື່ປະເພດລາຍການ</TableHead>
+                <TableHead>ດ້ານ</TableHead>
+                <TableHead>ສະຖານະ</TableHead>
+                <TableHead>ຜູ້ບັນທຶກ</TableHead>
+                <TableHead className="text-right">ຈັດການ</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               <TableStateRow
                 colSpan={6}
                 isLoading={isLoading}
@@ -225,24 +238,24 @@ export default function ApArCategoriesPage() {
                 const isThisEditing = editing === row.id;
 
                 return (
-                  <tr key={row.id}>
-                    <td className="font-mono text-xs text-muted">{row.code}</td>
-                    <td className="font-medium">
+                  <TableRow key={row.id}>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{row.code}</TableCell>
+                    <TableCell className="font-medium">
                       {isThisEditing ? (
-                        <input
-                          className="input"
+                        <Input
+                          className="h-8 text-xs"
                           value={editName}
                           aria-label="ຊື່ປະເພດລາຍການ"
                           onChange={(e) => setEditName(e.target.value)}
                         />
                       ) : (
-                        <span className={isActive ? undefined : 'text-muted'}>{row.nameLo}</span>
+                        <span className={isActive ? undefined : 'text-muted-foreground'}>{row.nameLo}</span>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       {isThisEditing ? (
                         <select
-                          className="input"
+                          className="input h-8 py-0 text-xs"
                           value={editSide}
                           aria-label="ດ້ານ"
                           onChange={(e) => setEditSide(e.target.value as ApArSideOption)}
@@ -254,16 +267,16 @@ export default function ApArCategoriesPage() {
                           ))}
                         </select>
                       ) : (
-                        <span className={isActive ? undefined : 'text-muted'}>
+                        <Badge variant={row.side === 'AP' ? 'destructive' : row.side === 'AR' ? 'success' : 'secondary'}>
                           {row.side ? String(row.side) : 'ທັງສອງ'}
-                        </span>
+                        </Badge>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <CatalogStatusBadge isActive={isActive} />
-                    </td>
-                    <td className="text-muted">{row.createdBy ?? '—'}</td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.createdBy ?? '—'}</TableCell>
+                    <TableCell className="text-right">
                       <CatalogRowActions
                         id={row.id}
                         label={row.nameLo}
@@ -297,19 +310,19 @@ export default function ApArCategoriesPage() {
                         }}
                         onDelete={() => remove.mutate(row.id)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
         <Pagination {...pager} />
-        <p className="border-t border-line px-5 py-3 text-xs text-muted">
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
           ປະເພດລາຍການທີ່ເປີດໃຊ້ງານຢູ່ຈະປາກົດໃນລາຍການເລືອກ AP / AR (Cash). ລາຍການທີ່ຖືກໃຊ້ໃນທຸລະກຳແລ້ວ
           ຫາກກົດລຶບ ລະບົບຈະປ່ຽນສະຖານະເປັນ ປິດການນຳໃຊ້ (Active = false) ແທນເພື່ອຮັກສາປະຫວັດ.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

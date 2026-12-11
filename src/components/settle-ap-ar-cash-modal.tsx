@@ -10,6 +10,10 @@ import { Dialog } from './dialog';
 import { NumberInput } from './number-input';
 import { useToast } from './toast';
 import type { BankBalance, CashBalance } from './multi-payment';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 export interface ApArPartnerRow {
   partnerId: string;
@@ -189,17 +193,17 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
       title={titleLo}
       footer={
         <>
-          <button
+          <Button
             type="button"
-            className="btn-secondary"
+            variant="secondary"
             onClick={onClose}
             disabled={settle.isPending}
           >
             ຍົກເລີກ
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="btn-primary"
+            variant="default"
             disabled={!canConfirm}
             onClick={() => settle.mutate()}
           >
@@ -208,7 +212,7 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
               : side === 'AR'
                 ? 'ຢືນຢັນຮັບເງິນ'
                 : 'ຢືນຢັນຊຳຣະ'}
-          </button>
+          </Button>
         </>
       }
     >
@@ -221,26 +225,26 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
           className="space-y-4"
         >
           {error && (
-            <div id="settle-apar-error" role="alert" className="notice status-danger text-sm">
+            <Alert id="settle-apar-error" variant="destructive" className="text-sm">
               {error}
-            </div>
+            </Alert>
           )}
 
           {validationError && (
-            <div role="alert" className="notice status-danger text-xs">
+            <Alert variant="destructive" className="text-xs">
               {validationError}
-            </div>
+            </Alert>
           )}
 
           {/* Partner & Outstanding Summary */}
-          <div className="rounded-xl border border-line bg-recessed/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/60 p-3.5">
             <div>
-              <div className="text-xs text-muted">ແຫຼ່ງ / ຄູ່ຄ້າ</div>
-              <div className="font-semibold text-fg-strong mt-0.5">{row.partnerNameLo}</div>
+              <div className="text-xs text-muted-foreground">ແຫຼ່ງ / ຄູ່ຄ້າ</div>
+              <div className="mt-0.5 font-semibold text-foreground">{row.partnerNameLo}</div>
             </div>
             <div className="text-right">
-              <div className="text-xs text-muted">ຍອດຄ້າງປັດຈຸບັນ</div>
-              <div className="num text-base font-bold text-gold mt-0.5">
+              <div className="text-xs text-muted-foreground">ຍອດຄ້າງປັດຈຸບັນ</div>
+              <div className="num tabular-nums mt-0.5 text-base font-bold text-[var(--gold-text)]">
                 {formatByCurrency(row.current, row.currency)} {row.currency}
               </div>
             </div>
@@ -248,10 +252,10 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
 
           {/* Method & Bank */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="label" htmlFor="settle-method">
-                {side === 'AR' ? 'ຮັບເຂົ້າຊ່ອງທາງ' : 'ຈ່າຍອອກຈາກຊ່ອງທາງ'} <span className="text-danger">*</span>
-              </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="settle-method">
+                {side === 'AR' ? 'ຮັບເຂົ້າຊ່ອງທາງ' : 'ຈ່າຍອອກຈາກຊ່ອງທາງ'} <span className="text-destructive">*</span>
+              </Label>
               <select
                 id="settle-method"
                 className="input w-full font-medium"
@@ -270,10 +274,10 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
             </div>
 
             {method === 'BANK' && (
-              <div>
-                <label className="label" htmlFor="settle-bank">
-                  ທະນາຄານ <span className="text-danger">*</span>
-                </label>
+              <div className="space-y-1.5">
+                <Label htmlFor="settle-bank">
+                  ທະນາຄານ <span className="text-destructive">*</span>
+                </Label>
                 <select
                   id="settle-bank"
                   className="input w-full"
@@ -295,13 +299,13 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
 
           {/* Available Funds hint for AP */}
           {side === 'AP' && (method === 'CASH' || bankAccountId) && (
-            <div className="text-xs text-muted flex items-center justify-between px-1">
+            <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
               <span>
                 {method === 'CASH'
                   ? `ຍອດເງິນສົດ ${row.currency} ໃນຮ້ານ (Module Cash):`
                   : `ຍອດເງິນ ${row.currency} ໃນບັນຊີທີ່ເລືອກ:`}
               </span>
-              <span className="num font-semibold text-fg">
+              <span className="num tabular-nums font-semibold text-foreground">
                 {balancesLoading
                   ? 'ກຳລັງກວດສອບ...'
                   : availableFunds !== null
@@ -312,24 +316,26 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
           )}
 
           {/* Amount */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="label mb-0" htmlFor="settle-amount">
-                ຈຳນວນເງິນ ({row.currency}) <span className="text-danger">*</span>
-              </label>
-              <button
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="settle-amount">
+                ຈຳນວນເງິນ ({row.currency}) <span className="text-destructive">*</span>
+              </Label>
+              <Button
                 type="button"
-                className="text-xs font-medium text-gold hover:underline"
+                variant="link"
+                size="sm"
+                className="h-auto p-0 text-xs font-medium"
                 onClick={fillFullAmount}
                 disabled={settle.isPending}
               >
                 ເຕັມຈຳນວນ ({formatByCurrency(row.current, row.currency)})
-              </button>
+              </Button>
             </div>
             <div className="relative">
               <NumberInput
                 id="settle-amount"
-                className="input num w-full pr-14 text-right font-semibold"
+                className="input num tabular-nums w-full pr-14 text-right font-semibold"
                 decimals={row.currency === 'LAK' ? 0 : 2}
                 placeholder={row.currency === 'LAK' ? '0' : '0.00'}
                 value={amount}
@@ -337,25 +343,25 @@ export function SettleApArCashModal({ row, onClose, side }: SettleApArCashModalP
                 disabled={settle.isPending}
                 aria-describedby={error ? 'settle-apar-error' : undefined}
               />
-              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-muted">
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-muted-foreground">
                 {row.currency}
               </span>
             </div>
           </div>
 
           {/* Note */}
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="label mb-0" htmlFor="settle-note">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="settle-note">
                 ໝາຍເຫດ (Note)
-              </label>
-              <span className="text-[11px] text-muted">{note.length}/500</span>
+              </Label>
+              <span className="num tabular-nums text-[11px] text-muted-foreground">{note.length}/500</span>
             </div>
-            <textarea
+            <Textarea
               id="settle-note"
               rows={2}
               maxLength={500}
-              className="input w-full resize-none py-2"
+              className="min-h-[68px] resize-none"
               placeholder="ໝາຍເຫດການຊຳຣະ / ຮັບເງິນ (ຖ້າມີ)..."
               value={note}
               onChange={(e) => setNote(e.target.value)}

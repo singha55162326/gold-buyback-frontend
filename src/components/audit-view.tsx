@@ -8,6 +8,17 @@ import { TableStateRow } from '@/components/query-state';
 import { formatDateTime, formatLak, formatWeight } from '@/lib/format';
 import { Dialog } from '@/components/dialog';
 import { Pagination, usePagination } from './pagination';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 export interface AuditRow {
   id: string;
@@ -439,34 +450,34 @@ export function AuditView({
   }, [modalRow, entity]);
 
   return (
-    <div data-fade className="card">
-      <div className="card-header">
-        <h2 className="card-title">{titleLo}</h2>
-        <button className="btn-secondary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+    <Card data-fade className="overflow-hidden rounded-xl">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+        <h2 className="text-sm font-semibold text-foreground">{titleLo}</h2>
+        <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'ເຊື່ອງ' : 'ສະແດງ'}
-        </button>
+        </Button>
       </div>
 
       {open && (
         <>
-          <div className="table-wrap" tabIndex={0} role="region" aria-label={titleLo}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>ວັນທີ ແລະ ເວລາ</th>
-                  {showItemColumn && <th>ນ້ຳໜັກ</th>}
-                  <th>ຈັດການ</th>
+          <div tabIndex={0} role="region" aria-label={titleLo}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ວັນທີ ແລະ ເວລາ</TableHead>
+                  {showItemColumn && <TableHead>ນ້ຳໜັກ</TableHead>}
+                  <TableHead>ຈັດການ</TableHead>
                   {showValueColumns && (
                     <>
-                      <th className="text-right">ຄ່າກ່ອນ</th>
-                      <th className="text-right">ຄ່າຫຼັງແກ້</th>
+                      <TableHead className="text-right">ຄ່າກ່ອນ</TableHead>
+                      <TableHead className="text-right">ຄ່າຫຼັງແກ້</TableHead>
                     </>
                   )}
-                  <th>ຜູ້ແກ້ໄຂ</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
+                  <TableHead>ຜູ້ແກ້ໄຂ</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 <TableStateRow
                   colSpan={4 + (showItemColumn ? 1 : 0) + (showValueColumns ? 2 : 0)}
                   isLoading={isLoading}
@@ -477,10 +488,10 @@ export function AuditView({
                   onRetry={() => void refetch()}
                 />
                 {pager.pageItems.map((row) => (
-                  <tr key={row.id}>
-                    <td className="text-muted">{formatDateTime(row.createdAt)}</td>
+                  <TableRow key={row.id}>
+                    <TableCell className="num tabular-nums text-muted-foreground">{formatDateTime(row.createdAt)}</TableCell>
                     {showItemColumn && (
-                      <td className="font-medium text-fg">
+                      <TableCell className="font-medium text-foreground">
                         {row.weightLabel !== '—' ? (
                           <span className="inline-flex items-center gap-1.5 font-medium">
                             {row.weightLabel}
@@ -488,36 +499,37 @@ export function AuditView({
                         ) : (
                           '—'
                         )}
-                      </td>
+                      </TableCell>
                     )}
-                    <td>
-                      <span className="badge recessed text-fg">
+                    <TableCell>
+                      <Badge variant="secondary">
                         {ACTION_LO[row.action] ?? row.action}
-                      </span>
-                    </td>
+                      </Badge>
+                    </TableCell>
                     {showValueColumns && (
                       <>
-                        <td className="num text-right text-muted">{row.beforeFormatted}</td>
-                        <td className="num text-right font-semibold text-gold">
+                        <TableCell className="num tabular-nums text-right text-muted-foreground">{row.beforeFormatted}</TableCell>
+                        <TableCell className="num tabular-nums text-right font-semibold text-[var(--gold-text)]">
                           {row.afterFormatted}
-                        </td>
+                        </TableCell>
                       </>
                     )}
-                    <td className="text-muted">{row.actor?.fullName ?? '—'}</td>
-                    <td className="text-right">
-                      <button
+                    <TableCell className="text-muted-foreground">{row.actor?.fullName ?? '—'}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
                         type="button"
-                        className="btn-ghost"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setViewingRow(row)}
                         aria-label={`ເບິ່ງລາຍລະອຽດ ${row.id}`}
                       >
                         VIEW
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
           <Pagination {...pager} compact />
         </>
@@ -531,45 +543,45 @@ export function AuditView({
         size="lg"
         dismissOnScrim={true}
         footer={
-          <button
+          <Button
             type="button"
-            className="btn-secondary"
+            variant="secondary"
             onClick={() => setViewingRow(null)}
           >
             ປິດ (Close)
-          </button>
+          </Button>
         }
       >
         {modalRow && (
           <div className="space-y-4">
             {/* Meta summary card */}
-            <div className="rounded-lg border border-line bg-panel/40 p-3.5 text-xs">
+            <div className="rounded-xl border border-border bg-secondary/50 p-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
-                  <div className="text-muted">ການດຳເນີນການ</div>
-                  <div className="mt-1 font-semibold text-fg">
-                    <span className="badge recessed text-fg">
+                  <div className="text-muted-foreground">ການດຳເນີນການ</div>
+                  <div className="mt-1">
+                    <Badge variant="secondary">
                       {ACTION_LO[modalRow.action] ?? modalRow.action}
-                    </span>
+                    </Badge>
                   </div>
                 </div>
                 {showItemColumn && (
                   <div>
-                    <div className="text-muted">ນ້ຳໜັກ / ລາຍການ</div>
-                    <div className="mt-1 font-semibold text-gold">
+                    <div className="text-muted-foreground">ນ້ຳໜັກ / ລາຍການ</div>
+                    <div className="mt-1 font-semibold text-[var(--gold-text)]">
                       {modalRow.weightLabel}
                     </div>
                   </div>
                 )}
                 <div>
-                  <div className="text-muted">ວັນທີ & ເວລາ</div>
-                  <div className="mt-1 font-medium text-fg">
+                  <div className="text-muted-foreground">ວັນທີ & ເວລາ</div>
+                  <div className="num tabular-nums mt-1 font-medium text-foreground">
                     {formatDateTime(modalRow.createdAt)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-muted">ຜູ້ແກ້ໄຂ</div>
-                  <div className="mt-1 font-medium text-fg">
+                  <div className="text-muted-foreground">ຜູ້ແກ້ໄຂ</div>
+                  <div className="mt-1 font-medium text-foreground">
                     {modalRow.actor?.fullName ?? '—'}
                   </div>
                 </div>
@@ -578,29 +590,29 @@ export function AuditView({
 
             {/* Before vs After Visual Comparison Card */}
             {showValueColumns && (
-              <div className="rounded-xl border border-line bg-card/60 p-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted mb-3">
+              <div className="rounded-xl border border-border bg-card p-4">
+                <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   ປຽບທຽບລາຄາ / ຄ່າ (Before vs After)
                 </div>
                 <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[1fr,auto,1fr]">
                   {/* Before */}
-                  <div className="rounded-lg border border-line/60 bg-panel/60 p-3.5 text-center">
-                    <div className="text-xs text-muted mb-1 font-medium">ຄ່າກ່ອນແກ້ໄຂ (Before)</div>
-                    <div className="num text-lg font-semibold text-muted line-through">
+                  <div className="rounded-lg border border-border bg-secondary/50 p-3.5 text-center">
+                    <div className="mb-1 text-xs font-medium text-muted-foreground">ຄ່າກ່ອນແກ້ໄຂ (Before)</div>
+                    <div className="num tabular-nums text-lg font-semibold text-muted-foreground line-through">
                       {modalRow.beforeFormatted}
                     </div>
                   </div>
 
                   {/* Arrow Indicator */}
-                  <div className="flex justify-center text-gold">
+                  <div className="flex justify-center text-[var(--gold-text)]">
                     <span className="hidden text-xl font-bold sm:inline">➔</span>
                     <span className="text-xl font-bold sm:hidden">⬇</span>
                   </div>
 
                   {/* After */}
-                  <div className="rounded-lg border border-gold/40 bg-gold/10 p-3.5 text-center">
-                    <div className="text-xs text-gold mb-1 font-medium">ຄ່າຫຼັງແກ້ໄຂ (After)</div>
-                    <div className="num text-xl font-bold text-gold">
+                  <div className="rounded-lg border border-[var(--gold)]/40 bg-accent/70 p-3.5 text-center">
+                    <div className="mb-1 text-xs font-medium text-[var(--gold-text)]">ຄ່າຫຼັງແກ້ໄຂ (After)</div>
+                    <div className="num tabular-nums text-xl font-bold text-[var(--gold-text)]">
                       {modalRow.afterFormatted}
                     </div>
                   </div>
@@ -610,41 +622,41 @@ export function AuditView({
 
             {/* Note / Summary */}
             {modalRow.summary && (
-              <div className="rounded-lg border border-line/80 bg-panel/30 px-3.5 py-2.5 text-xs text-muted">
-                <span className="font-medium text-fg">ຄຳອະທິບາຍ:</span> {modalRow.summary}
+              <div className="rounded-lg border border-border bg-secondary/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">ຄຳອະທິບາຍ:</span> {modalRow.summary}
               </div>
             )}
 
             {/* Changed Fields breakdown (Friendly and readable for general users) */}
             {changedFields.length > 0 ? (
               <div className="space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted">
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   ລາຍການຂໍ້ມູນທີ່ມີການປ່ຽນແປງ (Changed Details)
                 </div>
-                <div className="overflow-hidden rounded-lg border border-line text-xs">
-                  <table className="table w-full">
-                    <thead>
-                      <tr className="bg-panel/50">
-                        <th>ລາຍການ / ຂໍ້ມູນ</th>
-                        <th>ຄ່າກ່ອນໜ້າ (Before)</th>
-                        <th>ຄ່າໃໝ່ (After)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="overflow-hidden rounded-xl border border-border bg-card text-xs">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>ລາຍການ / ຂໍ້ມູນ</TableHead>
+                        <TableHead>ຄ່າກ່ອນໜ້າ (Before)</TableHead>
+                        <TableHead>ຄ່າໃໝ່ (After)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {changedFields.map(({ key, label, fromFormatted, toFormatted }) => (
-                        <tr key={key}>
-                          <td className="font-medium text-fg">{label}</td>
-                          <td className="text-muted">{fromFormatted}</td>
-                          <td className="font-medium text-gold">{toFormatted}</td>
-                        </tr>
+                        <TableRow key={key}>
+                          <TableCell className="font-medium text-foreground">{label}</TableCell>
+                          <TableCell className="num tabular-nums text-muted-foreground">{fromFormatted}</TableCell>
+                          <TableCell className="num tabular-nums font-medium text-[var(--gold-text)]">{toFormatted}</TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </div>
             ) : (
               !showValueColumns && (
-                <div className="rounded-lg border border-line bg-panel/30 p-3 text-xs text-muted">
+                <div className="rounded-lg border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
                   {changeDetails(modalRow, entity)}
                 </div>
               )
@@ -652,6 +664,6 @@ export function AuditView({
           </div>
         )}
       </Dialog>
-    </div>
+    </Card>
   );
 }
