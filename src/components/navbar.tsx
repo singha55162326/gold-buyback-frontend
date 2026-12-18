@@ -40,7 +40,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { LogoMark } from './logo';
 import { NotificationBell } from './notification-bell';
 import { Sidebar } from './sidebar';
 import { ThemeToggle } from './theme-toggle';
@@ -212,17 +211,17 @@ export function Navbar({
 
             <Link
               href="/dashboard"
-              className="flex items-center gap-2.5 rounded-md py-1 pr-1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="ຮ້ານຄຳພູວົງ — ໜ້າຫຼັກ"
+              className="flex shrink-0 items-center rounded-md py-1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <LogoMark className="h-8 w-8 shrink-0 text-[var(--gold-bright)]" />
-              <div className="hidden min-w-0 sm:block">
-                <div className="truncate font-serif text-[16px] font-bold leading-tight text-[var(--nav-fg)]">
-                  ຄຳພູວົງ
-                </div>
-                <div className="font-latin text-[9.5px] font-semibold uppercase tracking-[0.34em] text-[var(--gold-bright)]">
-                  KPV
-                </div>
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/kpv-logo.png"
+                alt="ຮ້ານຄຳພູວົງ KHAMPHOUVONG"
+                width={1280}
+                height={527}
+                className="h-10 w-auto shrink-0 object-contain sm:h-11"
+              />
             </Link>
           </div>
 
@@ -357,7 +356,7 @@ export function Navbar({
               </kbd>
             </button>
 
-            <NotificationBell variant="navbar" />
+            <NotificationBell user={user} variant="navbar" />
             <ThemeToggle variant="navbar" />
 
             <DropdownMenu>

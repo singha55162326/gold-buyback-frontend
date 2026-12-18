@@ -108,6 +108,44 @@
 
     --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C6414' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
     --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2373665C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    /* ── Luxury Login Stage Tokens (Light: Quiet Luxury Champagne Silk) ── */
+    --login-bg:
+      radial-gradient(ellipse 70% 55% at 14% 12%, rgba(212, 168, 72, 0.2), transparent 64%),
+      radial-gradient(ellipse 65% 55% at 88% 88%, rgba(139, 30, 36, 0.14), transparent 62%),
+      radial-gradient(ellipse 95% 85% at 50% 0%, #FFFDF9 0%, #F6ECDA 56%, #EBD9BC 100%);
+    --login-brand-bg:
+      radial-gradient(circle at 50% 42%, rgba(236, 204, 118, 0.24) 0%, transparent 50%),
+      linear-gradient(160deg, #9C1E26 0%, #711218 54%, #42080C 100%);
+    --login-form-bg: linear-gradient(168deg, #FFFDF9 0%, #FAF4E9 100%);
+    --login-card-border: rgba(182, 134, 35, 0.28);
+    --login-card-shadow:
+      0 30px 75px -26px rgba(58, 24, 14, 0.26),
+      0 10px 24px -12px rgba(139, 30, 36, 0.12),
+      0 0 0 1px rgba(255, 253, 249, 0.7);
+    --login-inner-highlight: rgba(255, 253, 249, 0.92);
+    --login-cta-bg: linear-gradient(180deg, #9F2028 0%, #78131A 100%);
+    --login-cta-bg-hover: linear-gradient(180deg, #AE242D 0%, #86161E 100%);
+    --login-cta-shadow:
+      0 10px 24px -10px rgba(139, 30, 36, 0.52),
+      inset 0 1px 0 rgba(248, 226, 164, 0.36);
+    --login-cta-shadow-hover:
+      0 14px 30px -10px rgba(139, 30, 36, 0.68),
+      inset 0 1px 0 rgba(248, 226, 164, 0.5);
+    --login-geo-stroke: rgba(168, 120, 30, 0.24);
+    --login-geo-stroke-soft: rgba(168, 120, 30, 0.13);
+    --login-geo-fill-gold: rgba(206, 158, 56, 0.085);
+    --login-geo-fill-crimson: rgba(139, 30, 36, 0.065);
+
+    /* ── Authenticated App Ultra-Subtle Canvas Tokens (Light) ── */
+    --app-bg:
+      radial-gradient(ellipse 65% 45% at 8% 0%, rgba(212, 168, 72, 0.095), transparent 62%),
+      radial-gradient(ellipse 55% 45% at 94% 96%, rgba(139, 30, 36, 0.06), transparent 60%),
+      linear-gradient(180deg, #FCF9F4 0%, #FAF6EE 55%, #F5EFE4 100%);
+    --app-geo-stroke: rgba(168, 120, 30, 0.11);
+    --app-geo-stroke-soft: rgba(168, 120, 30, 0.06);
+    --app-geo-fill-gold: rgba(206, 158, 56, 0.04);
+    --app-geo-fill-crimson: rgba(139, 30, 36, 0.03);
   }
 
   /* ---------------------------------------------------------------- *
@@ -210,6 +248,44 @@
 
     --icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9B252' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
     --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B0A194' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    /* ── Luxury Login Stage Tokens (Dark: Quiet Luxury Velvet Burgundy) ── */
+    --login-bg:
+      radial-gradient(ellipse 70% 55% at 15% 12%, rgba(217, 178, 82, 0.18), transparent 60%),
+      radial-gradient(ellipse 68% 58% at 86% 88%, rgba(154, 24, 32, 0.3), transparent 62%),
+      radial-gradient(ellipse 110% 90% at 35% 0%, #4E0D12 0%, #260709 50%, #120405 100%);
+    --login-brand-bg:
+      radial-gradient(circle at 50% 42%, rgba(236, 204, 118, 0.24) 0%, transparent 50%),
+      linear-gradient(160deg, #7D161D 0%, #510C11 54%, #290508 100%);
+    --login-form-bg: linear-gradient(168deg, #261C19 0%, #1C1311 100%);
+    --login-card-border: rgba(232, 199, 110, 0.24);
+    --login-card-shadow:
+      0 34px 85px -26px rgba(10, 2, 3, 0.78),
+      0 12px 28px -12px rgba(217, 178, 82, 0.1),
+      0 0 0 1px rgba(232, 199, 110, 0.1);
+    --login-inner-highlight: rgba(248, 226, 164, 0.08);
+    --login-cta-bg: linear-gradient(180deg, #B3262F 0%, #86171F 100%);
+    --login-cta-bg-hover: linear-gradient(180deg, #C42B35 0%, #961A23 100%);
+    --login-cta-shadow:
+      0 10px 26px -10px rgba(179, 38, 47, 0.62),
+      inset 0 1px 0 rgba(248, 226, 164, 0.34);
+    --login-cta-shadow-hover:
+      0 16px 34px -10px rgba(196, 43, 53, 0.78),
+      inset 0 1px 0 rgba(248, 226, 164, 0.48);
+    --login-geo-stroke: rgba(232, 199, 110, 0.22);
+    --login-geo-stroke-soft: rgba(232, 199, 110, 0.11);
+    --login-geo-fill-gold: rgba(232, 199, 110, 0.065);
+    --login-geo-fill-crimson: rgba(179, 38, 47, 0.11);
+
+    /* ── Authenticated App Ultra-Subtle Canvas Tokens (Dark) ── */
+    --app-bg:
+      radial-gradient(ellipse 65% 45% at 10% 0%, rgba(217, 178, 82, 0.07), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 92% 96%, rgba(154, 24, 32, 0.1), transparent 60%),
+      linear-gradient(180deg, #1C1714 0%, #191411 55%, #15110E 100%);
+    --app-geo-stroke: rgba(232, 199, 110, 0.09);
+    --app-geo-stroke-soft: rgba(232, 199, 110, 0.045);
+    --app-geo-fill-gold: rgba(232, 199, 110, 0.03);
+    --app-geo-fill-crimson: rgba(179, 38, 47, 0.045);
   }
 
   /* Rich Crimson navigation / chrome surface override for legacy [data-surface="dark"] */
@@ -936,8 +1012,170 @@
     border-top: 1px solid #B5A898;
   }
 
+  .app-stage {
+    position: relative;
+    background-color: hsl(var(--background));
+    background-image: var(--app-bg);
+    background-attachment: fixed;
+    isolation: isolate;
+  }
+
+  .login-stage {
+    position: relative;
+    background-color: var(--page-base);
+    background-image: var(--login-bg);
+    isolation: isolate;
+  }
   .login-card {
-    border-radius: calc(var(--radius) + 6px);
+    border-radius: 24px;
+    border: 1px solid var(--login-card-border);
+    box-shadow: var(--login-card-shadow);
+  }
+  .login-brand-panel {
+    position: relative;
+    background-color: var(--nav-bg);
+    background-image: var(--login-brand-bg);
+  }
+  .login-form-panel {
+    background-color: hsl(var(--card));
+    background-image: var(--login-form-bg);
+    box-shadow: inset 0 1px 0 var(--login-inner-highlight);
+  }
+  .login-cta {
+    background-image: var(--login-cta-bg);
+    border: 1px solid rgba(232, 199, 110, 0.45);
+    color: #FFFBF4;
+    box-shadow: var(--login-cta-shadow);
+    transition:
+      background-image 0.18s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease,
+      filter 0.18s ease;
+  }
+  .login-cta:hover:not(:disabled) {
+    background-image: var(--login-cta-bg-hover);
+    border-color: rgba(245, 222, 158, 0.68);
+    box-shadow: var(--login-cta-shadow-hover);
+    filter: brightness(1.03);
+  }
+  .login-cta:active:not(:disabled) {
+    filter: brightness(0.98);
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Subtle Geometric Backdrop Motion (Gentle Float + Slow Tilt)
+   * GPU-composited transforms; disabled under prefers-reduced-motion.
+   * ---------------------------------------------------------------- */
+
+  .geo-float-a,
+  .geo-float-b,
+  .geo-tilt-slow,
+  .geo-pulse-ring,
+  .app-geo-float-a,
+  .app-geo-float-b,
+  .app-geo-tilt {
+    transform-box: fill-box;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .geo-float-a {
+    animation: kpv-geo-float-a 22s ease-in-out infinite;
+  }
+  .geo-float-b {
+    animation: kpv-geo-float-b 26s ease-in-out infinite;
+  }
+  .geo-tilt-slow {
+    animation: kpv-geo-tilt 30s ease-in-out infinite;
+  }
+  .geo-pulse-ring {
+    animation: kpv-geo-pulse-ring 24s ease-in-out infinite;
+  }
+
+  .app-geo-float-a {
+    animation: kpv-app-geo-float-a 32s ease-in-out infinite;
+  }
+  .app-geo-float-b {
+    animation: kpv-app-geo-float-b 38s ease-in-out infinite;
+  }
+  .app-geo-tilt {
+    animation: kpv-app-geo-tilt 36s ease-in-out infinite;
+  }
+
+  @keyframes kpv-geo-float-a {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    33% {
+      transform: translate3d(7px, -10px, 0) rotate(2.5deg);
+    }
+    66% {
+      transform: translate3d(-5px, 6px, 0) rotate(-1.8deg);
+    }
+  }
+
+  @keyframes kpv-geo-float-b {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    35% {
+      transform: translate3d(-8px, 9px, 0) rotate(-2.8deg);
+    }
+    70% {
+      transform: translate3d(6px, -7px, 0) rotate(2deg);
+    }
+  }
+
+  @keyframes kpv-geo-tilt {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(4px, -7px, 0) rotate(5.5deg);
+    }
+  }
+
+  @keyframes kpv-geo-pulse-ring {
+    0%,
+    100% {
+      transform: scale(1) rotate(0deg);
+    }
+    50% {
+      transform: scale(1.035) rotate(4deg);
+    }
+  }
+
+  @keyframes kpv-app-geo-float-a {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(5px, -6px, 0) rotate(1.8deg);
+    }
+  }
+
+  @keyframes kpv-app-geo-float-b {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(-6px, 5px, 0) rotate(-2deg);
+    }
+  }
+
+  @keyframes kpv-app-geo-tilt {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(3px, -4px, 0) rotate(3deg);
+    }
   }
 
   .stat-grid {
@@ -1250,12 +1488,22 @@ input[type='radio']:focus-visible,
   * {
     transition-duration: 0.01ms !important;
   }
+  .geo-float-a,
+  .geo-float-b,
+  .geo-tilt-slow,
+  .geo-pulse-ring,
+  .app-geo-float-a,
+  .app-geo-float-b,
+  .app-geo-tilt {
+    animation: none !important;
+  }
 }
 
 /* Print: clean plain paper */
 @media print {
   html,
-  body {
+  body,
+  .app-stage {
     background: #FFFDF9 !important; /* style-guard-ignore */
     color: #261E19 !important;
   }

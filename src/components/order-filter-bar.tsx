@@ -1,7 +1,8 @@
 'use client';
 
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
-import { Calendar, Search } from 'lucide-react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Calendar, Check, ChevronDown, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { canPickDates, type HistoryRangeState } from './date-range';
 import { ORDER_SEARCH_PLACEHOLDER } from './time-search-filter';
@@ -171,6 +172,105 @@ export function OrderFilterBar<T>({
           {history.isFetching && <span className="text-muted-foreground">ກຳລັງໂຫຼດ...</span>}
         </div>
       )}
+    </div>
+  );
+}
+
+export interface OrderFilterOption<T extends string = string> {
+  value: T;
+  labelLo: string;
+  dotColor: string;
+}
+
+/** Dropdown ກອງຂໍ້ມູນແບບ Radix ສຳລັບແຖບກອງປະຫວັດ. */
+export function OrderFilterDropdown<T extends string>({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  minWidthClass = 'min-w-[180px]',
+}: {
+  id: string;
+  label: string;
+  value: T;
+  options: OrderFilterOption<T>[];
+  onChange: (next: T) => void;
+  minWidthClass?: string;
+}) {
+  const labelId = `${id}-label`;
+  const activeOption = options.find((opt) => opt.value === value) ?? options[0];
+  const isFiltered = value !== '';
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="filter-select-label" id={labelId}>
+        {label}
+      </span>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <button
+            type="button"
+            id={id}
+            aria-labelledby={labelId}
+            className={`filter-date group inline-flex ${minWidthClass} cursor-pointer items-center justify-between gap-2.5 pr-3 text-left transition-colors ${
+              isFiltered ? '!border-primary !bg-primary/5' : ''
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: activeOption.dotColor }}
+              />
+              <span className={`truncate font-medium ${isFiltered ? 'text-primary' : 'text-foreground'}`}>
+                {activeOption.labelLo}
+              </span>
+            </span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-[var(--gold-text)] transition-transform duration-150 group-data-[state=open]:rotate-180"
+              aria-hidden="true"
+            />
+          </button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="start"
+            sideOffset={6}
+            className="z-50 min-w-[220px] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
+          >
+            <DropdownMenu.RadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
+              {options.map((opt) => {
+                const active = value === opt.value;
+                return (
+                  <DropdownMenu.RadioItem
+                    key={opt.value || 'ALL'}
+                    value={opt.value}
+                    className={`flex min-h-[38px] cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-sm outline-none transition-colors ${
+                      active
+                        ? 'bg-primary/10 font-semibold text-primary'
+                        : 'text-popover-foreground data-[highlighted]:bg-secondary data-[highlighted]:text-foreground'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5 truncate">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: opt.dotColor }}
+                      />
+                      <span className="truncate">{opt.labelLo}</span>
+                    </span>
+                    {active && (
+                      <Check
+                        className="h-4 w-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </DropdownMenu.RadioItem>
+                );
+              })}
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
     </div>
   );
 }

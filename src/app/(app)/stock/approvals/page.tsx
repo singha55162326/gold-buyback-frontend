@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, getStoredUser } from '@/lib/api';
+import { useRealtimeInvalidate } from '@/lib/realtime';
 import { useToast } from '@/components/toast';
 import { formatLak, formatWeight, formatDateTime } from '@/lib/format';
 import { PageHead } from '@/components/page-head';
@@ -124,9 +125,12 @@ const PENDING_RANGE = (() => {
  * Admin/Manager ກົດ Approve ຢູ່ໜ້ານີ້ (FACTORY ເປັນຂໍ້ຍົກເວັ້ນ — ໄປລໍຖ້າ
  * ການປະເມີນນ້ຳໜັກກ່ອນ). ການມອບຄຳເຂົ້າສາງ ສາງເປັນຜູ້ຢືນຢັນ.
  */
+const LIVE_KEYS = ['approvals', 'stock', 'ledger', 'notifications'] as const;
+
 export default function StockApprovalsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  useRealtimeInvalidate(LIVE_KEYS);
   const [activeTab, setActiveTab] = useState<'QUEUE' | 'HISTORY'>('QUEUE');
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState<string | null>(null);

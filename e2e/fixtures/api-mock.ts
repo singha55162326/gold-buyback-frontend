@@ -131,7 +131,24 @@ const GET: Record<string, unknown> = {
   },
   '/shifts/me': { id: 's1', status: 'OPEN', openedAt: D },
   '/shifts/pending': [{ id: 's2', openedAt: D, closedAt: D, user: { fullName: 'ນາງ ແສງ', role: 'VALUER' }, closingBalances: [{ id: 'cb1', currency: 'LAK', amount: '5000000' }] }],
-  '/notifications': [{ id: 'n1', title: 'ມີລາຍການລໍຖ້າອະນຸມັດ', body: 'Buyback BB-001', createdAt: D, readAt: null }],
+  '/notifications': {
+    items: [
+      {
+        id: 'n1',
+        kind: 'BUYBACK_CREATED',
+        title: 'ມີລາຍການລໍຖ້າອະນຸມັດ',
+        body: 'Buyback BB-001',
+        refType: 'Buyback',
+        refId: 'bb1',
+        createdAt: D,
+        readAt: null,
+        resolvedAt: null,
+        isRead: false,
+      },
+    ],
+    unreadCount: 1,
+    nextCursor: null,
+  },
   '/notifications/whatsapp/status': { enabled: true, configured: true, baseUrl: 'http://wa.mock', sessionId: 'kpv', reachable: true, live: true, sessionState: 'CONNECTED', detail: null },
   '/notifications/whatsapp/log': [
     { id: 'wl1', title: 'ແຈ້ງເຕືອນທົດສອບ', createdAt: D, whatsappStatus: 'SENT', whatsappTo: '8562055512345', whatsappSentAt: D, whatsappAttempts: 1, whatsappError: null },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io, type Socket } from 'socket.io-client';
 import { getToken } from '@/lib/api';
@@ -24,11 +24,16 @@ function acquire(): Socket | null {
   if (socket && socketToken !== token) {
     socket.disconnect();
     socket = null;
+    socketToken = null;
   }
 
   if (!socket) {
     const url = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-    socket = io(`${url}/ws`, { auth: { token }, transports: ['websocket'] });
+    socket = io(`${url}/ws`, {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+    });
     socketToken = token;
   }
 
@@ -46,47 +51,59 @@ function release(): void {
 }
 
 /**
- * ແລ່ນ `onEvent` ທຸກຄັ້ງທີ່ server ແຈ້ງເຕືອນ.
- *
- * ຜູ້ຮຽກບໍ່ຕ້ອງເຊື່ອ payload: event ເປັນພຽງສັນຍານວ່າ "ມີຫຍັງປ່ຽນ" ແລ້ວໜ້າຈໍ
- * ໄປຖາມ API ຄືນ. ສາຍຫຼຸດ = ຊ້າລົງ ບໍ່ແມ່ນຂໍ້ມູນຜິດ.
+ * ຕັດການເຊື່ອມຕໍ່ socket ທັນທີ (ໃຊ້ຕອນ logout / ປ່ຽນບັນຊີຜູ້ໃຊ້)
+ * ເພື່ອບໍ່ໃຫ້ຫ້ອງຂອງຜູ້ໃຊ້ເກົ່າຄ້າງຢູ່.
  */
-export function useRealtime(onEvent: () => void): void {
-  useEffect(() => {
-    const s = acquire();
-    if (!s) return;
-
-    s.on('notification', onEvent);
-    return () => {
-      s.off('notification', onEvent);
-      release();
-    };
-    // ຜູ້ຮຽກສົ່ງ callback ທີ່ຫຸ້ມດ້ວຍ `useCallback` ຫຼື ອ້າງອີງຄົງທີ່ມາ.
-  }, [onEvent]);
+export function disconnectRealtime(): void {
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+    socketToken = null;
+  }
+  listeners = 0;
 }
 
 /**
- * ແບບທີ່ໃຊ້ຫຼາຍທີ່ສຸດ: ມີ event ມາ → ໂຫຼດ query ເຫຼົ່ານີ້ຄືນ.
+ * ແລ່ນ `onEvent` ທຸກຄັ້ງທີ່ server ແຈ້ງເຕືອນ ຫຼື ເມື່ອ socket ເຊື່ອມຕໍ່ຄືນຫຼັງສາຍຫຼຸດ.
  *
- * `keys` ຕ້ອງເປັນຄ່າຄົງທີ່ນອກ component (ຫຼື `useMemo`) ບໍ່ດັ່ງນັ້ນ effect
- * ຈະຖືກສ້າງຄືນທຸກຮອບ render.
+ * ໃຊ້ ref ພາຍໃນ ເພື່ອບໍ່ໃຫ້ inline callback ຂອງໜ້າຕ່າງໆ ເຮັດໃຫ້ socket
+ * detach/re-attach ທຸກຮອບ render.
  */
-export function useRealtimeInvalidate(keys: readonly string[]): void {
-  const queryClient = useQueryClient();
+export function useRealtime(onEvent: () => void): void {
+  const onEventRef = useRef(onEvent);
+  onEventRef.current = onEvent;
 
   useEffect(() => {
     const s = acquire();
     if (!s) return;
 
     const handler = () => {
-      for (const key of keys) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
-      }
+      onEventRef.current();
     };
+
     s.on('notification', handler);
+    // ຖ້າສາຍຫຼຸດແລ້ວຕໍ່ຄືນໃໝ່ → ໂຫຼດຂໍ້ມູນຄືນທັນທີເພື່ອເກັບ event ທີ່ອາດພາດໄປ.
+    s.io.on('reconnect', handler);
+
     return () => {
       s.off('notification', handler);
+      s.io.off('reconnect', handler);
       release();
     };
-  }, [queryClient, keys]);
+  }, []);
+}
+
+/**
+ * ແບບທີ່ໃຊ້ຫຼາຍທີ່ສຸດ: ມີ event ມາ → ໂຫຼດ query ເຫຼົ່ານີ້ຄືນ.
+ */
+export function useRealtimeInvalidate(keys: readonly string[]): void {
+  const queryClient = useQueryClient();
+  const keysRef = useRef(keys);
+  keysRef.current = keys;
+
+  useRealtime(() => {
+    for (const key of keysRef.current) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  });
 }

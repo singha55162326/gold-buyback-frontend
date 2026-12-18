@@ -76,35 +76,36 @@ for (const theme of THEMES) {
     await check(page, 'stock movement dialog');
   });
 
-  test(`[state] buyback create modal open ${theme}`, async ({ page }) => {
+  test(`[state] buyback create page open ${theme}`, async ({ page }) => {
     await open(page, theme, DESKTOP, '/valuer/buyback');
-    await page.getByRole('button', { name: '+ ສ້າງລາຍການ Buyback' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await check(page, 'buyback create modal');
+    await page.getByRole('link', { name: 'ສ້າງລາຍການ Buyback' }).click();
+    await expect(page).toHaveURL(/\/valuer\/buyback\/new$/);
+    await expect(page.locator('#buyback-customer')).toBeVisible();
+    await expect(page.locator('#buyback-lines')).toBeVisible();
+    await expect(page.locator('#buyback-payment')).toBeVisible();
+    await check(page, 'buyback create page');
   });
 
-  test(`[state] buyback create modal multi-line scroll ${theme}`, async ({ page }) => {
+  test(`[state] buyback create page multi-line ${theme}`, async ({ page }) => {
     await open(page, theme, DESKTOP, '/valuer/buyback');
-    await page.getByRole('button', { name: '+ ສ້າງລາຍການ Buyback' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
+    await page.getByRole('link', { name: 'ສ້າງລາຍການ Buyback' }).click();
+    await expect(page).toHaveURL(/\/valuer\/buyback\/new$/);
+    await expect(page.locator('#buyback-lines')).toBeVisible();
 
-    const addBtn = dialog.getByRole('button', { name: 'ເພີ່ມແຖວຄຳ' });
+    const addBtn = page.getByRole('button', { name: 'ເພີ່ມລາຍການຄຳ' });
     await addBtn.click();
     await addBtn.click();
 
-    await expect(dialog.getByText('3 ລາຍການ · ເລື່ອນເບິ່ງໄດ້')).toBeVisible();
-    await expect(dialog.locator('#buyback-step-1')).toBeInViewport();
-    await expect(dialog.locator('#buyback-step-2')).toBeInViewport();
+    await expect(page.getByText('3 ລາຍການ', { exact: true })).toBeVisible();
+    await expect(page.locator('#buyback-customer')).toBeVisible();
+    await expect(page.locator('#buyback-lines')).toBeVisible();
 
-    const list = dialog.getByTestId('buyback-lines-list');
+    const list = page.getByTestId('buyback-lines-list');
     await expect(list).toBeVisible();
-    const dims = await list.evaluate((el) => ({
-      scrollHeight: el.scrollHeight,
-      clientHeight: el.clientHeight,
-    }));
-    expect(dims.scrollHeight).toBeGreaterThan(dims.clientHeight);
-    await check(page, 'buyback create modal multi-line');
+    await expect(list.locator('#buyback-line-card-0')).toBeVisible();
+    await expect(list.locator('#buyback-line-card-1')).toBeVisible();
+    await expect(list.locator('#buyback-line-card-2')).toBeInViewport();
+    await check(page, 'buyback create page multi-line');
   });
 
   test(`[state] buyback payment lak cap and foreign change ${theme}`, async ({ page }) => {
@@ -143,40 +144,40 @@ for (const theme of THEMES) {
       });
     });
 
-    await page.getByRole('button', { name: '+ ສ້າງລາຍການ Buyback' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
+    await page.getByRole('link', { name: 'ສ້າງລາຍການ Buyback' }).click();
+    await expect(page).toHaveURL(/\/valuer\/buyback\/new$/);
+    await expect(page.locator('#line-type-0')).toBeVisible();
 
-    await dialog.locator('#line-type-0').selectOption({ index: 1 });
-    await dialog.locator('#line-weight-0').fill('15');
-    await expect(dialog.getByText('36,200,000 LAK').first()).toBeVisible();
+    await page.locator('#line-type-0').selectOption({ index: 1 });
+    await page.locator('#line-weight-0').fill('15');
+    await expect(page.getByText('36,200,000 LAK').first()).toBeVisible();
 
     // LAK is capped at payableAmount (36,200,000)
-    const payAmt = dialog.locator('#pay-amt-0');
+    const payAmt = page.locator('#pay-amt-0');
     await expect(payAmt).toHaveAttribute('placeholder', '36,200,000');
     await payAmt.fill('40000000');
     await expect(payAmt).toHaveValue('36,200,000');
 
     // Switch to USD while CASH -> integer only (buyback rate 22,300 in mock) -> guideline shows 1,623 USD
     await payAmt.fill('');
-    await dialog.locator('#pay-cur-0').selectOption('USD');
+    await page.locator('#pay-cur-0').selectOption('USD');
     await expect(payAmt).toHaveAttribute('placeholder', '1,623');
-    await expect(dialog.getByText('ໃຫ້ຍອດຂາດເປັນ 0')).toBeVisible();
-    await expect(dialog.getByText('≈ 1,623 USD')).toBeVisible();
+    await expect(page.getByText('ໃຫ້ຍອດຂາດເປັນ 0')).toBeVisible();
+    await expect(page.getByText('≈ 1,623 USD')).toBeVisible();
     await payAmt.fill('100.75');
     await expect(payAmt).toHaveValue('100');
 
     // THB while CASH -> integer only (56,562 THB); switch to BANK -> allows 2 decimals (56,562.50 THB)
     await payAmt.fill('');
-    await dialog.locator('#pay-cur-0').selectOption('THB');
+    await page.locator('#pay-cur-0').selectOption('THB');
     await expect(payAmt).toHaveAttribute('placeholder', '56,562');
-    await expect(dialog.getByText('≈ 56,562 THB')).toBeVisible();
-    await dialog.locator('#pay-method-0').selectOption('BANK');
+    await expect(page.getByText('≈ 56,562 THB')).toBeVisible();
+    await page.locator('#pay-method-0').selectOption('BANK');
     await expect(payAmt).toHaveAttribute('placeholder', '56,562.50');
-    await expect(dialog.getByText('≈ 56,562.50 THB')).toBeVisible();
+    await expect(page.getByText('≈ 56,562.50 THB')).toBeVisible();
     await payAmt.fill('60000');
     await expect(payAmt).toHaveValue('56,562.5');
-    await dialog.locator('#pay-method-0').selectOption('CASH');
+    await page.locator('#pay-method-0').selectOption('CASH');
     await expect(payAmt).toHaveValue('56,562');
     await check(page, 'buyback payment foreign change');
   });
