@@ -2,7 +2,7 @@ name: Deploy Frontend
 
 on:
   push:
-    branches: [main, update_by_Ton]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -23,9 +23,9 @@ jobs:
             cd /opt/gold-buyback-frontend
 
             echo "==> Pull latest code"
-            git fetch origin update_by_Ton
-            git checkout update_by_Ton
-            git reset --hard origin/update_by_Ton
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
 
             echo "==> Install dependencies"
             npm ci
