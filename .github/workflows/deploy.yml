@@ -2,7 +2,7 @@ name: Deploy Frontend
 
 on:
   push:
-    branches: [main]
+    branches: [main, update_by_Ton]
   workflow_dispatch:
 
 jobs:
@@ -18,14 +18,14 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script_stop: true
           script: |
             set -e
             cd /opt/gold-buyback-frontend
 
             echo "==> Pull latest code"
-            git fetch origin main
-            git reset --hard origin/main
+            git fetch origin update_by_Ton
+            git checkout update_by_Ton
+            git reset --hard origin/update_by_Ton
 
             echo "==> Install dependencies"
             npm ci
